@@ -16,67 +16,67 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #F0F9FF; color: #0F172A; overflow: hidden;
+      background: #F4F8FB; color: #0F172A; overflow: hidden;
     }
     #appFrame {
       display: block; width: 100%; height: 100vh; height: 100dvh; border: none;
     }
     #offlineScreen {
       display: none; position: fixed; inset: 0; z-index: 50;
-      background: linear-gradient(160deg, #E0F2FE 0%, #F8FAFC 55%, #DBEAFE 100%);
+      background: linear-gradient(160deg, #E0F2FE 0%, #F8FAFC 55%, #EFF6FF 100%);
       padding: 24px 18px; align-items: center; justify-content: center;
     }
     #offlineScreen.show { display: flex; }
     .off-card {
-      width: 100%; max-width: 420px; background: #FFFFFF;
-      border-radius: 22px; padding: 26px 20px; text-align: center;
-      box-shadow: 0 18px 40px rgba(2, 132, 199, 0.14);
-      border: 1px solid #BAE6FD;
+      width: 100%; max-width: 400px; background: #FFFFFF;
+      border-radius: 26px; padding: 28px 22px; text-align: center;
+      box-shadow: 0 20px 44px rgba(2, 132, 199, 0.14);
     }
     .off-logo {
       width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
-      border: 3px solid #38BDF8; margin-bottom: 10px; background: #fff;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.18); margin-bottom: 12px; background: #fff;
     }
     .off-pill {
       display: inline-flex; align-items: center; gap: 6px;
-      background: #FEF3C7; color: #92400E; font-weight: 800; font-size: 13px;
-      padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+      background: #FEF3C7; color: #B45309; font-weight: 800; font-size: 12.5px;
+      padding: 5px 13px; border-radius: 999px; margin-bottom: 12px;
     }
-    .off-card h1 { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #0C4A6E; }
-    .off-card p { margin: 0 0 20px; font-size: 14px; color: #475569; line-height: 1.5; }
+    .off-card h1 { margin: 0 0 6px; font-size: 19px; font-weight: 800; color: #0F172A; }
+    .off-card p { margin: 0 0 22px; font-size: 14px; color: #64748B; line-height: 1.5; }
     .off-btn {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; border: none; border-radius: 14px; padding: 15px 16px;
-      font-size: 16px; font-weight: 800; cursor: pointer; text-decoration: none;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      width: 100%; border: none; border-radius: 16px; padding: 15px 16px;
+      font-size: 15.5px; font-weight: 800; cursor: pointer; text-decoration: none;
       margin-bottom: 10px;
     }
     .off-btn-qr {
       background: linear-gradient(135deg, #0284C7, #2563EB); color: #fff;
-      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.28);
     }
-    .off-btn-retry {
-      background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1;
-    }
+    .off-btn-retry { background: #F1F5F9; color: #334155; }
   </style>
 </head>
 <body>
   <iframe id="appFrame" allow="clipboard-read; clipboard-write" allowfullscreen></iframe>
 
-  <!-- Màn hình tự bật khi mất mạng / sóng yếu -->
   <div id="offlineScreen">
     <div class="off-card">
       <img class="off-logo" src="logo.png" alt="Đoàn trường CVA" onerror="this.style.display='none'">
-      <div><span class="off-pill">📡 Điện thoại đang không có mạng</span></div>
+      <div><span class="off-pill">Đang ở chế độ Ngoại tuyến</span></div>
       <h1>Đoàn trường THPT Chu Văn An A</h1>
-      <p>Hệ thống chính cần Internet để tải bảng xếp hạng, nhưng bạn vẫn có thể <b>Quét mã QR thẻ học sinh &amp; chấm điểm ngoại tuyến</b> ngay lúc này.</p>
-      <a class="off-btn off-btn-qr" href="./quetqr.html">📷 MỞ QUÉT QR NGOẠI TUYẾN NGAY</a>
-      <button class="off-btn off-btn-retry" onclick="retryLoadMainApp()">🔄 Thử kết nối lại bản chính V33.5</button>
+      <p>Hệ thống chính cần Internet để tải bảng xếp hạng, nhưng bạn vẫn có thể <b>Quét mã QR &amp; chấm điểm ngoại tuyến</b> ngay lúc này.</p>
+      <a class="off-btn off-btn-qr" href="https://doantruongcvaa-oss.github.io/THI_DUA_CVAA/quetqr.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>MỞ QUÉT QR NGOẠI TUYẾN</span>
+      </a>
+      <button class="off-btn off-btn-retry" onclick="retryLoadMainApp()">Thử kết nối lại bản chính</button>
     </div>
   </div>
 
   <script>
-    // THAY ĐƯỜNG LINK WEB APP ĐUÔI /EXEC MỚI NHẤT CỦA BẠN VÀO DÒNG DƯỚI
+    // THAY LINK WEB APP ĐUÔI /EXEC MỚI NHẤT CỦA BẠN VÀO DÒNG DƯỚI
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec';
+    const QR_ABS_URL = 'https://doantruongcvaa-oss.github.io/CVA/quetqr.html';
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -102,7 +102,7 @@
 
     function retryLoadMainApp() {
       if (!navigator.onLine) {
-        alert('Điện thoại vẫn chưa có 4G hoặc Wi-Fi. Bạn hãy bấm "Mở Quét QR Ngoại tuyến ngay" để chấm điểm bình thường nhé!');
+        alert('Điện thoại vẫn chưa có 4G/Wi-Fi. Bạn hãy bấm "Mở Quét QR Ngoại tuyến" để tiếp tục chấm điểm nhé!');
         return;
       }
       offScreen.classList.remove('show');
@@ -110,18 +110,15 @@
       frameLoaded = true;
     }
 
-    // Lắng nghe lệnh mở trang Quét QR từ bên trong bản V33.5 (để thoát khỏi iframe và bật Camera)
     window.addEventListener('message', (event) => {
       if (!event || !event.data || typeof event.data !== 'object') return;
       if (event.data.type === 'OPEN_QR_SCANNER') {
         const th = event.data.theme ? ('?theme=' + encodeURIComponent(event.data.theme)) : '';
-        window.location.href = './quetqr.html' + th;
+        window.location.href = QR_ABS_URL + th;
       }
     });
 
-    window.addEventListener('offline', () => {
-      offScreen.classList.add('show');
-    });
+    window.addEventListener('offline', () => offScreen.classList.add('show'));
     window.addEventListener('online', () => {
       if (!frameLoaded) mountMainApp();
       else offScreen.classList.remove('show');
