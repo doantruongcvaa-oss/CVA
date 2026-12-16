@@ -21,8 +21,18 @@
     #appFrame {
       display: block; width: 100%; height: 100vh; height: 100dvh; border: none;
     }
+    /* LỚP PHỦ QUÉT QR NỔI TRÊN V33.5 (KHÔNG TẠO TAB MỚI, GIỮ NGUYÊN ĐĂNG NHẬP) */
+    #qrOverlay {
+      position: fixed; inset: 0; z-index: 40;
+      background: #F4F8FB;
+      display: none;
+    }
+    #qrOverlay.show { display: block; }
+    #qrFrame {
+      display: block; width: 100%; height: 100%; border: none;
+    }
     #offlineScreen {
-      display: none; position: fixed; inset: 0; z-index: 50;
+      display: none; position: fixed; inset: 0; z-index: 60;
       background: linear-gradient(160deg, #E0F2FE 0%, #F8FAFC 55%, #EFF6FF 100%);
       padding: 24px 18px; align-items: center; justify-content: center;
     }
@@ -59,13 +69,17 @@
 <body>
   <iframe id="appFrame" allow="microphone; clipboard-read; clipboard-write" allowfullscreen></iframe>
 
+  <div id="qrOverlay">
+    <iframe id="qrFrame" allow="camera; microphone; clipboard-read; clipboard-write" allowfullscreen></iframe>
+  </div>
+
   <div id="offlineScreen">
     <div class="off-card">
       <img class="off-logo" src="logo.png" alt="Đoàn trường CVA" onerror="this.style.display='none'">
       <div><span class="off-pill">Đang ở chế độ Ngoại tuyến</span></div>
       <h1>Đoàn trường THPT Chu Văn An A</h1>
       <p>Hệ thống chính cần Internet để tải bảng xếp hạng, nhưng bạn vẫn có thể <b>Quét mã QR &amp; chấm điểm ngoại tuyến</b> ngay lúc này.</p>
-      <a class="off-btn off-btn-qr" href="https://doantruongcvaa-oss.github.io/CVA/quetqr.html">
+      <a class="off-btn off-btn-qr" href="./quetqr.html">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
         <span>MỞ QUÉT QR NGOẠI TUYẾN</span>
       </a>
@@ -74,9 +88,8 @@
   </div>
 
   <script>
-    // THAY LINK WEB APP ĐUÔI /EXEC MỚI NHẤT CỦA BẠN VÀO DÒNG DƯỚI
-    const GAS_WEBAPP_URL = 'DAN_LINK_WEB_APP_DUOI_EXEC_CUA_BAN_VAO_DAY';
-    const QR_ABS_URL = 'https://doantruongcvaa-oss.github.io/CVA/quetqr.html';
+    // CHỈ THAY LINK WEB APP ĐUÔI /EXEC CỦA BẠN VÀO DÒNG DƯỚI
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec';
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -85,8 +98,11 @@
     }
 
     const frame = document.getElementById('appFrame');
+    const qrOverlay = document.getElementById('qrOverlay');
+    const qrFrame = document.getElementById('qrFrame');
     const offScreen = document.getElementById('offlineScreen');
     let frameLoaded = false;
+    let qrLoaded = false;
 
     function mountMainApp() {
       if (!navigator.onLine) {
@@ -102,7 +118,7 @@
 
     function retryLoadMainApp() {
       if (!navigator.onLine) {
-        alert('Điện thoại vẫn chưa có 4G/Wi-Fi. Bạn hãy bấm "Mở Quét QR Ngoại tuyến" để tiếp tục chấm điểm nhé!');
+        alert('Thiết bị vẫn chưa có mạng. Hãy bấm "Mở Quét QR Ngoại tuyến" để tiếp tục chấm điểm nhé!');
         return;
       }
       offScreen.classList.remove('show');
@@ -110,9 +126,24 @@
       frameLoaded = true;
     }
 
+    function openQrOverlay(themeSlug) {
+      const th = themeSlug ? ('?theme=' + encodeURIComponent(themeSlug)) : '';
+      if (!qrLoaded) {
+        qrFrame.src = './quetqr.html' + th;
+        qrLoaded = true;
+      } else if (themeSlug && qrFrame.contentWindow) {
+        try { qrFrame.contentWindow.postMessage({ type: 'SYNC_THEME', theme: themeSlug }, '*'); } catch (e) {}
+      }
+      qrOverlay.classList.add('show');
+    }
+
+    function closeQrOverlay() {
+      qrOverlay.classList.remove('show');
+      if (!navigator.onLine && !frameLoaded) offScreen.classList.add('show');
+    }
+
     // =========================================================================
-    // CẦU NỐI THU ÂM GIỌNG NÓI (VOICE BRIDGE) CHO APP CHÍNH V33.5 TRONG IFRAME
-    // Chạy ở tầng HTTPS ngoài cùng để vượt rào chặn Micrô của Google Apps Script
+    // CẦU NỐI THU ÂM GIỌNG NÓI (VOICE BRIDGE) CHO APP CHÍNH V33.5
     // =========================================================================
     let bridgeRecog = null;
     let bridgeSourceWin = null;
@@ -125,10 +156,7 @@
     }
 
     function stopBridgeVoice() {
-      if (bridgeRecog) {
-        try { bridgeRecog.stop(); } catch (e) {}
-        bridgeRecog = null;
-      }
+      if (bridgeRecog) { try { bridgeRecog.stop(); } catch (e) {} bridgeRecog = null; }
       postToVoiceCaller({ type: 'VOICE_SEARCH_END' });
     }
 
@@ -138,14 +166,11 @@
       if (!SR) {
         postToVoiceCaller({
           type: 'VOICE_SEARCH_ERROR',
-          message: 'Trình duyệt này chưa hỗ trợ Micrô web (hãy dùng Chrome/Edge hoặc phím 🎤 trên bàn phím).'
+          message: 'Trình duyệt chưa hỗ trợ Micrô web (hãy dùng Chrome/Edge hoặc phím 🎤 bàn phím).'
         });
         return;
       }
-      if (bridgeRecog) {
-        try { bridgeRecog.abort(); } catch (e) {}
-        bridgeRecog = null;
-      }
+      if (bridgeRecog) { try { bridgeRecog.abort(); } catch (e) {} bridgeRecog = null; }
       try {
         bridgeRecog = new SR();
         bridgeRecog.lang = 'vi-VN';
@@ -153,66 +178,45 @@
         bridgeRecog.continuous = false;
         bridgeRecog.maxAlternatives = 1;
 
-        bridgeRecog.onstart = () => {
-          postToVoiceCaller({ type: 'VOICE_SEARCH_ACK' });
-        };
-
+        bridgeRecog.onstart = () => postToVoiceCaller({ type: 'VOICE_SEARCH_ACK' });
         bridgeRecog.onresult = (ev) => {
-          let txt = '';
-          let isFinal = false;
+          let txt = '', isFinal = false;
           for (let i = 0; i < ev.results.length; i++) {
             txt += ev.results[i][0].transcript;
             if (ev.results[i].isFinal) isFinal = true;
           }
-          if (txt.trim()) {
-            postToVoiceCaller({ type: 'VOICE_SEARCH_RESULT', text: txt.trim(), isFinal: isFinal });
-          }
+          if (txt.trim()) postToVoiceCaller({ type: 'VOICE_SEARCH_RESULT', text: txt.trim(), isFinal });
         };
-
         bridgeRecog.onerror = (ev) => {
           const code = (ev && ev.error) ? ev.error : '';
           let msg = 'Không thu được giọng nói (' + code + ').';
-          if (code === 'not-allowed' || code === 'service-not-allowed') {
-            msg = 'Bạn chưa cấp quyền Micrô! Bấm biểu tượng cài đặt bên trái thanh địa chỉ → Cho phép Micrô.';
-          } else if (code === 'no-speech') {
-            msg = 'Chưa nghe rõ giọng nói — hãy bấm 🎤 và đọc rõ tên học sinh hoặc lớp (vd: 10A1).';
-          } else if (code === 'audio-capture') {
-            msg = 'Không tìm thấy Micrô trên thiết bị (kiểm tra Cài đặt Quyền riêng tư Micrô).';
-          } else if (code === 'network') {
-            msg = 'Nhận diện giọng nói cần kết nối mạng ổn định.';
-          }
+          if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'Bạn chưa cấp quyền Micrô! Bấm biểu tượng cài đặt bên trái thanh địa chỉ → Cho phép Micrô.';
+          else if (code === 'no-speech') msg = 'Chưa nghe rõ giọng nói — bấm 🎤 và đọc rõ tên học sinh hoặc lớp.';
+          else if (code === 'audio-capture') msg = 'Không tìm thấy Micrô trên thiết bị.';
+          else if (code === 'network') msg = 'Nhận diện giọng nói cần kết nối mạng ổn định.';
           bridgeRecog = null;
           postToVoiceCaller({ type: 'VOICE_SEARCH_ERROR', message: msg });
         };
-
-        bridgeRecog.onend = () => {
-          bridgeRecog = null;
-          postToVoiceCaller({ type: 'VOICE_SEARCH_END' });
-        };
-
+        bridgeRecog.onend = () => { bridgeRecog = null; postToVoiceCaller({ type: 'VOICE_SEARCH_END' }); };
         bridgeRecog.start();
       } catch (err) {
         bridgeRecog = null;
-        postToVoiceCaller({
-          type: 'VOICE_SEARCH_ERROR',
-          message: 'Không mở được Micrô. Hãy mở trang bằng Chrome/Safari thay vì trình duyệt trong Zalo.'
-        });
+        postToVoiceCaller({ type: 'VOICE_SEARCH_ERROR', message: 'Không mở được Micrô. Hãy mở trang bằng Chrome/Safari thay vì Zalo.' });
       }
     }
 
     window.addEventListener('message', (event) => {
       if (!event || !event.data || typeof event.data !== 'object') return;
-      if (event.data.type === 'OPEN_QR_SCANNER') {
-        const th = event.data.theme ? ('?theme=' + encodeURIComponent(event.data.theme)) : '';
-        window.location.href = QR_ABS_URL + th;
-      } else if (event.data.type === 'START_VOICE_SEARCH') {
-        startBridgeVoice(event.source);
-      } else if (event.data.type === 'STOP_VOICE_SEARCH') {
-        stopBridgeVoice();
-      }
+      const t = event.data.type;
+      if (t === 'OPEN_QR_OVERLAY' || t === 'OPEN_QR_SCANNER') openQrOverlay(event.data.theme || '');
+      else if (t === 'CLOSE_QR_OVERLAY') closeQrOverlay();
+      else if (t === 'START_VOICE_SEARCH') startBridgeVoice(event.source);
+      else if (t === 'STOP_VOICE_SEARCH') stopBridgeVoice();
     });
 
-    window.addEventListener('offline', () => offScreen.classList.add('show'));
+    window.addEventListener('offline', () => {
+      if (!qrOverlay.classList.contains('show')) offScreen.classList.add('show');
+    });
     window.addEventListener('online', () => {
       if (!frameLoaded) mountMainApp();
       else offScreen.classList.remove('show');
