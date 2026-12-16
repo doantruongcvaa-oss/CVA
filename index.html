@@ -4,46 +4,130 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Thi Đua Nề Nếp - THPT Chu Văn An A</title>
-
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1E3A8A">
+  <meta name="theme-color" content="#0284C7">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Thi Đua CVA">
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="icon" type="image/png" href="logo.png">
-
   <style>
+    * { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #ffffff;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #F0F9FF; color: #0F172A; overflow: hidden;
     }
-    iframe {
-      display: block;
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
-      border: none;
+    #appFrame {
+      display: block; width: 100%; height: 100vh; height: 100dvh; border: none;
+    }
+    #offlineScreen {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: linear-gradient(160deg, #E0F2FE 0%, #F8FAFC 55%, #DBEAFE 100%);
+      padding: 24px 18px; align-items: center; justify-content: center;
+    }
+    #offlineScreen.show { display: flex; }
+    .off-card {
+      width: 100%; max-width: 420px; background: #FFFFFF;
+      border-radius: 22px; padding: 26px 20px; text-align: center;
+      box-shadow: 0 18px 40px rgba(2, 132, 199, 0.14);
+      border: 1px solid #BAE6FD;
+    }
+    .off-logo {
+      width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+      border: 3px solid #38BDF8; margin-bottom: 10px; background: #fff;
+    }
+    .off-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #FEF3C7; color: #92400E; font-weight: 800; font-size: 13px;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .off-card h1 { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #0C4A6E; }
+    .off-card p { margin: 0 0 20px; font-size: 14px; color: #475569; line-height: 1.5; }
+    .off-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; border: none; border-radius: 14px; padding: 15px 16px;
+      font-size: 16px; font-weight: 800; cursor: pointer; text-decoration: none;
+      margin-bottom: 10px;
+    }
+    .off-btn-qr {
+      background: linear-gradient(135deg, #0284C7, #2563EB); color: #fff;
+      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
+    }
+    .off-btn-retry {
+      background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1;
     }
   </style>
 </head>
 <body>
-  <iframe
-    src="https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec"
-    allow="clipboard-read; clipboard-write"
-    allowfullscreen>
-  </iframe>
+  <iframe id="appFrame" allow="clipboard-read; clipboard-write" allowfullscreen></iframe>
+
+  <!-- Màn hình tự bật khi mất mạng / sóng yếu -->
+  <div id="offlineScreen">
+    <div class="off-card">
+      <img class="off-logo" src="logo.png" alt="Đoàn trường CVA" onerror="this.style.display='none'">
+      <div><span class="off-pill">📡 Điện thoại đang không có mạng</span></div>
+      <h1>Đoàn trường THPT Chu Văn An A</h1>
+      <p>Hệ thống chính cần Internet để tải bảng xếp hạng, nhưng bạn vẫn có thể <b>Quét mã QR thẻ học sinh &amp; chấm điểm ngoại tuyến</b> ngay lúc này.</p>
+      <a class="off-btn off-btn-qr" href="./quetqr.html">📷 MỞ QUÉT QR NGOẠI TUYẾN NGAY</a>
+      <button class="off-btn off-btn-retry" onclick="retryLoadMainApp()">🔄 Thử kết nối lại bản chính V33.5</button>
+    </div>
+  </div>
 
   <script>
+    // THAY ĐƯỜNG LINK WEB APP ĐUÔI /EXEC MỚI NHẤT CỦA BẠN VÀO DÒNG DƯỚI
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec';
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js');
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+
+    const frame = document.getElementById('appFrame');
+    const offScreen = document.getElementById('offlineScreen');
+    let frameLoaded = false;
+
+    function mountMainApp() {
+      if (!navigator.onLine) {
+        offScreen.classList.add('show');
+        return;
+      }
+      offScreen.classList.remove('show');
+      if (!frameLoaded) {
+        frame.src = GAS_WEBAPP_URL;
+        frameLoaded = true;
+      }
+    }
+
+    function retryLoadMainApp() {
+      if (!navigator.onLine) {
+        alert('Điện thoại vẫn chưa có 4G hoặc Wi-Fi. Bạn hãy bấm "Mở Quét QR Ngoại tuyến ngay" để chấm điểm bình thường nhé!');
+        return;
+      }
+      offScreen.classList.remove('show');
+      frame.src = GAS_WEBAPP_URL + (GAS_WEBAPP_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
+      frameLoaded = true;
+    }
+
+    // Lắng nghe lệnh mở trang Quét QR từ bên trong bản V33.5 (để thoát khỏi iframe và bật Camera)
+    window.addEventListener('message', (event) => {
+      if (!event || !event.data || typeof event.data !== 'object') return;
+      if (event.data.type === 'OPEN_QR_SCANNER') {
+        const th = event.data.theme ? ('?theme=' + encodeURIComponent(event.data.theme)) : '';
+        window.location.href = './quetqr.html' + th;
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      offScreen.classList.add('show');
+    });
+    window.addEventListener('online', () => {
+      if (!frameLoaded) mountMainApp();
+      else offScreen.classList.remove('show');
+    });
+
+    mountMainApp();
   </script>
 </body>
 </html>
