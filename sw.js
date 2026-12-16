@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thidua-cva-offline-v36-qr3';
+const CACHE_NAME = 'thidua-cva-offline-v38-qr32';
 const CORE_ASSETS = [
   './',
   './index.html',
