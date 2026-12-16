@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thidua-cva-offline-v35-qr2';
+const CACHE_NAME = 'thidua-cva-offline-v36-qr3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -39,12 +39,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const reqUrl = event.request.url;
-  // Không chặn các lệnh gọi API sang Google Apps Script
   if (reqUrl.includes('script.google.com') || reqUrl.includes('script.googleusercontent.com')) {
     return;
   }
 
-  // HTML: Ưu tiên mạng để luôn nhận bản cập nhật mới nhất, mất mạng tự lấy từ bộ nhớ máy
   if (event.request.mode === 'navigate' || reqUrl.endsWith('.html')) {
     event.respondWith(
       fetch(event.request)
@@ -60,7 +58,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Tài nguyên tĩnh (logo, thư viện QR, manifest): Ưu tiên bộ nhớ đệm cho tốc độ tức thì
   if (reqUrl.startsWith(self.location.origin) || EXTERNAL_ASSETS.includes(reqUrl)) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
