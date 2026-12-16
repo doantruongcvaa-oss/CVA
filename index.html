@@ -57,7 +57,7 @@
   </style>
 </head>
 <body>
-  <iframe id="appFrame" allow="clipboard-read; clipboard-write" allowfullscreen></iframe>
+  <iframe id="appFrame" allow="microphone; clipboard-read; clipboard-write" allowfullscreen></iframe>
 
   <div id="offlineScreen">
     <div class="off-card">
@@ -75,7 +75,7 @@
 
   <script>
     // THAY LINK WEB APP ĐUÔI /EXEC MỚI NHẤT CỦA BẠN VÀO DÒNG DƯỚI
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec';
+    const GAS_WEBAPP_URL = 'DAN_LINK_WEB_APP_DUOI_EXEC_CUA_BAN_VAO_DAY';
     const QR_ABS_URL = 'https://doantruongcvaa-oss.github.io/CVA/quetqr.html';
 
     if ('serviceWorker' in navigator) {
@@ -110,11 +110,105 @@
       frameLoaded = true;
     }
 
+    // =========================================================================
+    // CẦU NỐI THU ÂM GIỌNG NÓI (VOICE BRIDGE) CHO APP CHÍNH V33.5 TRONG IFRAME
+    // Chạy ở tầng HTTPS ngoài cùng để vượt rào chặn Micrô của Google Apps Script
+    // =========================================================================
+    let bridgeRecog = null;
+    let bridgeSourceWin = null;
+
+    function postToVoiceCaller(payload) {
+      try {
+        if (bridgeSourceWin) bridgeSourceWin.postMessage(payload, '*');
+        else if (frame && frame.contentWindow) frame.contentWindow.postMessage(payload, '*');
+      } catch (e) {}
+    }
+
+    function stopBridgeVoice() {
+      if (bridgeRecog) {
+        try { bridgeRecog.stop(); } catch (e) {}
+        bridgeRecog = null;
+      }
+      postToVoiceCaller({ type: 'VOICE_SEARCH_END' });
+    }
+
+    function startBridgeVoice(sourceWin) {
+      bridgeSourceWin = sourceWin || (frame ? frame.contentWindow : null);
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        postToVoiceCaller({
+          type: 'VOICE_SEARCH_ERROR',
+          message: 'Trình duyệt này chưa hỗ trợ Micrô web (hãy dùng Chrome/Edge hoặc phím 🎤 trên bàn phím).'
+        });
+        return;
+      }
+      if (bridgeRecog) {
+        try { bridgeRecog.abort(); } catch (e) {}
+        bridgeRecog = null;
+      }
+      try {
+        bridgeRecog = new SR();
+        bridgeRecog.lang = 'vi-VN';
+        bridgeRecog.interimResults = true;
+        bridgeRecog.continuous = false;
+        bridgeRecog.maxAlternatives = 1;
+
+        bridgeRecog.onstart = () => {
+          postToVoiceCaller({ type: 'VOICE_SEARCH_ACK' });
+        };
+
+        bridgeRecog.onresult = (ev) => {
+          let txt = '';
+          let isFinal = false;
+          for (let i = 0; i < ev.results.length; i++) {
+            txt += ev.results[i][0].transcript;
+            if (ev.results[i].isFinal) isFinal = true;
+          }
+          if (txt.trim()) {
+            postToVoiceCaller({ type: 'VOICE_SEARCH_RESULT', text: txt.trim(), isFinal: isFinal });
+          }
+        };
+
+        bridgeRecog.onerror = (ev) => {
+          const code = (ev && ev.error) ? ev.error : '';
+          let msg = 'Không thu được giọng nói (' + code + ').';
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            msg = 'Bạn chưa cấp quyền Micrô! Bấm biểu tượng cài đặt bên trái thanh địa chỉ → Cho phép Micrô.';
+          } else if (code === 'no-speech') {
+            msg = 'Chưa nghe rõ giọng nói — hãy bấm 🎤 và đọc rõ tên học sinh hoặc lớp (vd: 10A1).';
+          } else if (code === 'audio-capture') {
+            msg = 'Không tìm thấy Micrô trên thiết bị (kiểm tra Cài đặt Quyền riêng tư Micrô).';
+          } else if (code === 'network') {
+            msg = 'Nhận diện giọng nói cần kết nối mạng ổn định.';
+          }
+          bridgeRecog = null;
+          postToVoiceCaller({ type: 'VOICE_SEARCH_ERROR', message: msg });
+        };
+
+        bridgeRecog.onend = () => {
+          bridgeRecog = null;
+          postToVoiceCaller({ type: 'VOICE_SEARCH_END' });
+        };
+
+        bridgeRecog.start();
+      } catch (err) {
+        bridgeRecog = null;
+        postToVoiceCaller({
+          type: 'VOICE_SEARCH_ERROR',
+          message: 'Không mở được Micrô. Hãy mở trang bằng Chrome/Safari thay vì trình duyệt trong Zalo.'
+        });
+      }
+    }
+
     window.addEventListener('message', (event) => {
       if (!event || !event.data || typeof event.data !== 'object') return;
       if (event.data.type === 'OPEN_QR_SCANNER') {
         const th = event.data.theme ? ('?theme=' + encodeURIComponent(event.data.theme)) : '';
         window.location.href = QR_ABS_URL + th;
+      } else if (event.data.type === 'START_VOICE_SEARCH') {
+        startBridgeVoice(event.source);
+      } else if (event.data.type === 'STOP_VOICE_SEARCH') {
+        stopBridgeVoice();
       }
     });
 
