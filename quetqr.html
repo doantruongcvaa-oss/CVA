@@ -14,35 +14,37 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     /* =========================================================================
-       HỆ THỐNG 6 CHỦ ĐỀ V33.5 — CLEAN SOFT UI (KHÔNG VIỀN THÔ • PASTEL ICON)
+       6 CHỦ ĐỀ V33.5 — FULL-BLEED ATMOSPHERIC CANVAS (TRÀN VIỀN 100% V3.2)
        ========================================================================= */
     :root, body[data-theme="youth"] {
-      --page-bg: #F4F8FB;
+      --canvas-bg: linear-gradient(180deg, #E0F2FE 0%, #F4F9FD 42%, #EEF6FF 100%);
+      --sheet-bg: transparent;
       --surface: #FFFFFF;
       --surface-soft: #F1F6FA;
-      --header-bg: linear-gradient(145deg, #0284C7 0%, #2563EB 100%);
+      --header-bg: linear-gradient(135deg, #0284C7 0%, #2563EB 100%);
       --fab-bg: linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%);
-      --fab-shadow: rgba(37, 99, 235, 0.38);
+      --fab-shadow: rgba(37, 99, 235, 0.36);
       --primary: #0284C7;
       --primary-soft: #E0F2FE;
       --primary-text: #0369A1;
       --text: #0F172A;
       --muted: #64748B;
-      --hairline: rgba(15, 23, 42, 0.06);
-      --card-shadow: 0 8px 26px rgba(15, 23, 42, 0.055);
+      --hairline: rgba(15, 23, 42, 0.07);
+      --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
       --pastel-1-bg: #E0F2FE; --pastel-1-fg: #0284C7;
-      --pastel-2-bg: #EDE9FE; --pastel-2-fg: #7C3AED;
+      --pastel-2-bg: #FEF3C7; --pastel-2-fg: #D97706;
       --pastel-3-bg: #DCFCE7; --pastel-3-fg: #059669;
       --ok-bg: #DCFCE7; --ok-fg: #047857;
       --err-bg: #FEE2E2; --err-fg: #DC2626;
       --warn-bg: #FEF3C7; --warn-fg: #B45309;
+      --dock-border: rgba(255, 255, 255, 0.9);
     }
 
     body[data-theme="berry"] {
-      --page-bg: #FDF5F9;
+      --canvas-bg: linear-gradient(180deg, #FCE7F3 0%, #FDF5FA 44%, #F5F0FF 100%);
       --surface: #FFFFFF;
       --surface-soft: #FDF2F8;
-      --header-bg: linear-gradient(145deg, #DB2777 0%, #9333EA 100%);
+      --header-bg: linear-gradient(135deg, #DB2777 0%, #9333EA 100%);
       --fab-bg: linear-gradient(135deg, #EC4899 0%, #9333EA 100%);
       --fab-shadow: rgba(219, 39, 119, 0.36);
       --primary: #DB2777;
@@ -50,18 +52,19 @@
       --primary-text: #BE185D;
       --text: #2E1065;
       --muted: #7E5A8A;
-      --hairline: rgba(219, 39, 119, 0.08);
-      --card-shadow: 0 8px 26px rgba(219, 39, 119, 0.08);
+      --hairline: rgba(219, 39, 119, 0.09);
+      --card-shadow: 0 8px 24px rgba(219, 39, 119, 0.08);
       --pastel-1-bg: #FCE7F3; --pastel-1-fg: #DB2777;
       --pastel-2-bg: #F3E8FF; --pastel-2-fg: #9333EA;
       --pastel-3-bg: #FFE4E6; --pastel-3-fg: #E11D48;
+      --dock-border: #FFFFFF;
     }
 
     body[data-theme="titanium"] {
-      --page-bg: #F3F5F8;
+      --canvas-bg: linear-gradient(180deg, #E2E8F0 0%, #F3F5F8 42%, #FFF7ED 100%);
       --surface: #FFFFFF;
       --surface-soft: #EEF2F6;
-      --header-bg: linear-gradient(145deg, #0F172A 0%, #1E293B 62%, #EA580C 100%);
+      --header-bg: linear-gradient(135deg, #0F172A 0%, #1E293B 62%, #EA580C 100%);
       --fab-bg: linear-gradient(135deg, #F97316 0%, #DC2626 100%);
       --fab-shadow: rgba(234, 88, 12, 0.38);
       --primary: #EA580C;
@@ -69,18 +72,19 @@
       --primary-text: #C2410C;
       --text: #0F172A;
       --muted: #64748B;
-      --hairline: rgba(15, 23, 42, 0.07);
+      --hairline: rgba(15, 23, 42, 0.08);
       --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
-      --pastel-1-bg: #FFEDD5; --pastel-1-fg: #EA580C;
-      --pastel-2-bg: #E2E8F0; --pastel-2-fg: #1E293B;
+      --pastel-1-bg: #E2E8F0; --pastel-1-fg: #1E293B;
+      --pastel-2-bg: #FFEDD5; --pastel-2-fg: #EA580C;
       --pastel-3-bg: #DCFCE7; --pastel-3-fg: #059669;
+      --dock-border: #FFFFFF;
     }
 
     body[data-theme="prism"] {
-      --page-bg: #F7F7FC;
+      --canvas-bg: linear-gradient(180deg, #E0E7FF 0%, #F7F7FC 45%, #FCE7F3 100%);
       --surface: #FFFFFF;
       --surface-soft: #F3F4FF;
-      --header-bg: linear-gradient(130deg, #2563EB 0%, #7C3AED 50%, #EC4899 100%);
+      --header-bg: linear-gradient(125deg, #2563EB 0%, #7C3AED 50%, #EC4899 100%);
       --fab-bg: linear-gradient(135deg, #4F46E5 0%, #EC4899 100%);
       --fab-shadow: rgba(124, 58, 237, 0.38);
       --primary: #6366F1;
@@ -88,18 +92,19 @@
       --primary-text: #4F46E5;
       --text: #1E1B4B;
       --muted: #6366F1;
-      --hairline: rgba(79, 70, 229, 0.08);
-      --card-shadow: 0 8px 26px rgba(79, 70, 229, 0.08);
+      --hairline: rgba(79, 70, 229, 0.09);
+      --card-shadow: 0 8px 24px rgba(79, 70, 229, 0.08);
       --pastel-1-bg: #E0E7FF; --pastel-1-fg: #4F46E5;
       --pastel-2-bg: #FCE7F3; --pastel-2-fg: #DB2777;
       --pastel-3-bg: #CCFBF1; --pastel-3-fg: #0D9488;
+      --dock-border: #FFFFFF;
     }
 
     body[data-theme="sage"] {
-      --page-bg: #F3FAF6;
+      --canvas-bg: linear-gradient(180deg, #D1FAE5 0%, #F3FAF6 45%, #ECFDF5 100%);
       --surface: #FFFFFF;
       --surface-soft: #ECFDF5;
-      --header-bg: linear-gradient(145deg, #047857 0%, #0D9488 100%);
+      --header-bg: linear-gradient(135deg, #047857 0%, #0D9488 100%);
       --fab-bg: linear-gradient(135deg, #10B981 0%, #0D9488 100%);
       --fab-shadow: rgba(5, 150, 105, 0.36);
       --primary: #059669;
@@ -107,18 +112,19 @@
       --primary-text: #047857;
       --text: #064E3B;
       --muted: #4B7F6E;
-      --hairline: rgba(5, 150, 105, 0.08);
+      --hairline: rgba(5, 150, 105, 0.09);
       --card-shadow: 0 8px 24px rgba(5, 150, 105, 0.07);
       --pastel-1-bg: #D1FAE5; --pastel-1-fg: #059669;
-      --pastel-2-bg: #CCFBF1; --pastel-2-fg: #0F766E;
-      --pastel-3-bg: #FEF3C7; --pastel-3-fg: #D97706;
+      --pastel-2-bg: #FEF3C7; --pastel-2-fg: #D97706;
+      --pastel-3-bg: #CCFBF1; --pastel-3-fg: #0F766E;
+      --dock-border: #FFFFFF;
     }
 
     body[data-theme="cyber"] {
-      --page-bg: #070B14;
+      --canvas-bg: radial-gradient(circle at 20% 0%, #1E1B4B 0%, #0B1120 45%, #070B14 100%);
       --surface: #111827;
       --surface-soft: #1B253A;
-      --header-bg: linear-gradient(145deg, #0B1120 0%, #1E1B4B 58%, #4C1D95 100%);
+      --header-bg: linear-gradient(135deg, #0B1120 0%, #1E1B4B 55%, #4C1D95 100%);
       --fab-bg: linear-gradient(135deg, #00E5FF 0%, #7C3AED 55%, #FF2A85 100%);
       --fab-shadow: rgba(0, 229, 255, 0.48);
       --primary: #00E5FF;
@@ -129,303 +135,336 @@
       --hairline: rgba(56, 189, 248, 0.18);
       --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
       --pastel-1-bg: rgba(0, 229, 255, 0.14); --pastel-1-fg: #22D3EE;
-      --pastel-2-bg: rgba(168, 85, 247, 0.16); --pastel-2-fg: #C084FC;
-      --pastel-3-bg: rgba(244, 63, 94, 0.16); --pastel-3-fg: #FB7185;
+      --pastel-2-bg: rgba(245, 158, 11, 0.16); --pastel-2-fg: #FBBF24;
+      --pastel-3-bg: rgba(16, 185, 129, 0.16); --pastel-3-fg: #34D399;
       --ok-bg: rgba(16, 185, 129, 0.18); --ok-fg: #34D399;
       --err-bg: rgba(244, 63, 94, 0.18); --err-fg: #FB7185;
       --warn-bg: rgba(245, 158, 11, 0.18); --warn-fg: #FBBF24;
+      --dock-border: #111827;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* GỠ overflow-x: hidden trên html/body -> dùng overflow-x: clip chống khóa cuộn dọc trên Android */
     html, body {
-      margin: 0; padding: 0; min-height: 100dvh; max-width: 100vw; overflow-x: hidden;
-      background: var(--page-bg); color: var(--text);
+      margin: 0; padding: 0; min-height: 100dvh; width: 100%;
+      background: var(--canvas-bg); background-attachment: fixed;
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 15.5px; line-height: 1.45; overscroll-behavior-y: contain;
+      font-size: 15.5px; line-height: 1.45;
     }
 
+    body.sheet-open { overflow: hidden; }
     input, select, textarea, button { font-size: 16px; font-family: inherit; touch-action: manipulation; }
     .hidden { display: none !important; }
 
+    /* KHỐI BAO TRÀN VIỀN 100% — KHÔNG CÒN CỘT TRẮNG CỤT 2 BÊN TRÊN MÁY TÍNH */
     .app-shell {
-      max-width: 540px; margin: 0 auto; min-height: 100dvh;
-      padding-bottom: 112px; position: relative;
+      width: 100%; min-height: 100dvh;
+      padding-bottom: 156px; position: relative;
+      overflow-x: clip;
     }
 
     /* =========================================================================
-       TẦNG 1: HEADER MÀU ĐẬM BO CONG + THANH TÌM HS KÍNH MỜ (MẪU 5 + MẪU 2)
+       TẦNG 1: HEADER CHUYỂN SẮC TRÀN VIỀN 100% CHIỀU RỘNG MÀN HÌNH
        ========================================================================= */
     .hero-header {
+      width: 100%;
       background: var(--header-bg); color: #FFFFFF;
-      padding: 12px 16px 38px;
+      padding: 12px 14px 40px;
+      border-radius: 0 0 30px 30px;
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.12);
       position: relative;
     }
-    .hdr-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    .hdr-inner { max-width: 680px; margin: 0 auto; }
+    .hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; cursor: pointer; }
+    .logo-slot {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: #FFFFFF; border: 2px solid rgba(255,255,255,0.85);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-    .brand img {
-      width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
-      background: #fff; border: 2px solid rgba(255,255,255,0.8); flex-shrink: 0;
-    }
+    .logo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .brand-txt { min-width: 0; }
-    .brand-name {
-      font-size: 15px; font-weight: 800; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.1px;
-    }
-    .brand-meta {
-      font-size: 11.5px; opacity: 0.9; display: flex; align-items: center; gap: 5px;
-    }
+    .brand-name { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-meta { font-size: 11px; opacity: 0.92; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
     .net-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; flex-shrink: 0; }
     .net-dot.offline { background: #FBBF24; }
 
-    .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .hdr-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .theme-pills {
       display: flex; align-items: center; gap: 4px;
       background: rgba(255,255,255,0.16); padding: 4px 6px; border-radius: 999px;
     }
     .t-dot {
-      width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.85);
+      width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.88);
       cursor: pointer; padding: 0; transition: transform 0.15s;
     }
     .t-dot.active { transform: scale(1.22); box-shadow: 0 0 0 2px #fff; }
-    .hdr-icon-btn {
-      width: 34px; height: 34px; border-radius: 11px; border: none;
-      background: rgba(255,255,255,0.18); color: #fff;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    .hdr-main-btn {
+      height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.18); color: #fff; text-decoration: none;
+      font-size: 11.5px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
     }
-    .hdr-icon-btn:active { transform: scale(0.94); }
+    .hdr-main-btn:active { transform: scale(0.95); }
 
-    /* Thanh tìm học sinh quên thẻ kính mờ nằm ngay trong Header */
-    .hdr-search-wrap {
-      margin-top: 13px; position: relative;
-    }
+    /* Ô TÌM HS QUÊN THẺ + NÚT MICRÔ CÓ HIỆU ỨNG SÓNG ĐANG NGHE */
+    .hdr-search-wrap { margin-top: 13px; position: relative; }
     .hdr-search-box {
       display: flex; align-items: center; gap: 8px;
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 15px; padding: 4px 6px 4px 12px;
+      background: rgba(255, 255, 255, 0.19);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 16px; padding: 3px 6px 3px 12px;
     }
     .hdr-search-box input {
       flex: 1; background: transparent; border: none; outline: none;
       color: #FFFFFF; font-size: 15px; padding: 7px 0; min-width: 0;
     }
-    .hdr-search-box input::placeholder { color: rgba(255, 255, 255, 0.8); }
+    .hdr-search-box input::placeholder { color: rgba(255, 255, 255, 0.84); }
     .hdr-mic-btn {
       width: 34px; height: 34px; border-radius: 11px; border: none;
-      background: rgba(255, 255, 255, 0.2); color: #fff;
+      background: rgba(255, 255, 255, 0.22); color: #fff;
       display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .hdr-mic-btn.listening {
+      background: #DC2626 !important; color: #FFFFFF !important;
+      animation: pulseMic 1s infinite;
+    }
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
     }
     .hdr-search-drop {
       position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60;
       background: var(--surface); color: var(--text);
-      border-radius: 18px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
-      max-height: 280px; overflow-y: auto; border: 1px solid var(--hairline);
+      border-radius: 18px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+      max-height: 300px; overflow-y: auto; border: 1px solid var(--hairline);
     }
 
     /* =========================================================================
-       TẦNG 2: TẤM NỀN BO TRÒN CHỒNG LÊN HEADER (SHEET OVERLAP — MẪU 5 + MẪU 11)
+       TẦNG 2: KHÔNG GIAN NỘI DUNG CĂN GIỮA HÀI HÒA TRÊN NỀN TRÀN VIỀN
        ========================================================================= */
     .main-sheet {
-      background: var(--page-bg);
-      border-radius: 26px 26px 0 0;
-      margin-top: -22px;
-      padding: 16px 14px 12px;
-      position: relative;
-      z-index: 10;
+      max-width: 680px; margin: -24px auto 0;
+      padding: 0 14px 12px; position: relative; z-index: 10;
     }
 
-    /* Dải thông tin người trực + đa chức danh kiêm nhiệm */
-    .actor-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 10px;
+    .actor-card {
+      background: var(--surface); border-radius: 22px;
+      padding: 13px 15px; margin-bottom: 12px;
+      box-shadow: var(--card-shadow); border: 1px solid var(--hairline);
     }
-    .actor-hello {
-      min-width: 0; cursor: pointer;
-    }
-    .actor-hello .hi-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .actor-hello .hi-name {
-      font-size: 15.5px; font-weight: 800; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .actor-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .actor-hello { min-width: 0; cursor: pointer; }
+    .actor-hello .hi-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .actor-hello .hi-name { font-size: 16px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .week-badge {
       background: var(--primary-soft); color: var(--primary-text);
-      font-size: 12.5px; font-weight: 800; padding: 6px 12px;
+      font-size: 12px; font-weight: 800; padding: 6px 12px;
       border-radius: 999px; white-space: nowrap; cursor: pointer;
       display: inline-flex; align-items: center; gap: 5px;
     }
-
-    .role-pills {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
-    }
+    .role-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
     .role-pill {
-      border: none; background: var(--surface); color: var(--muted);
-      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); cursor: pointer;
+      border: none; background: var(--surface-soft); color: var(--muted);
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .role-pill.active {
-      background: var(--fab-bg); color: #FFFFFF;
-      box-shadow: 0 5px 14px var(--fab-shadow);
+      background: var(--fab-bg); color: #FFFFFF; box-shadow: 0 5px 14px var(--fab-shadow);
     }
 
-    /* Thanh chuyển 2 chế độ dạng viên nang mềm */
     .mode-seg {
       display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
       background: var(--surface); padding: 4px; border-radius: 16px;
-      box-shadow: var(--card-shadow); margin-bottom: 14px;
+      box-shadow: var(--card-shadow); margin-bottom: 12px; border: 1px solid var(--hairline);
     }
     .mode-btn {
       border: none; background: transparent; color: var(--muted);
-      padding: 10px 8px; border-radius: 12px; font-size: 13px; font-weight: 800;
+      padding: 10px 6px; border-radius: 12px; font-size: 13px; font-weight: 800;
       cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
-      transition: all 0.16s;
     }
-    .mode-btn.active {
-      background: var(--primary-soft); color: var(--primary-text);
+    .mode-btn.active { background: var(--primary-soft); color: var(--primary-text); }
+
+    .pinned-banner {
+      background: var(--warn-bg); color: var(--warn-fg);
+      border-radius: 16px; padding: 9px 12px; margin-bottom: 11px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; font-weight: 800;
+    }
+    .pinned-banner button {
+      border: none; background: rgba(180, 83, 9, 0.14); color: var(--warn-fg);
+      padding: 5px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
     }
 
-    /* THẺ QUÉT CHÍNH HERO CARD (ICON MÁY ẢNH VECTOR TRONG KHUNG QR) */
     .hero-scan-card {
-      width: 100%; border: none; text-align: left; cursor: pointer;
+      width: 100%; border: 1px solid var(--hairline); text-align: left; cursor: pointer;
       background: var(--surface); color: var(--text);
-      border-radius: 22px; padding: 16px 18px;
+      border-radius: 22px; padding: 15px 16px;
       box-shadow: var(--card-shadow);
-      display: flex; align-items: center; gap: 15px;
-      margin-bottom: 12px; position: relative; overflow: hidden;
-      transition: transform 0.14s;
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 11px; transition: transform 0.14s;
     }
     .hero-scan-card:active { transform: scale(0.985); }
     .hero-scan-badge {
-      width: 62px; height: 62px; border-radius: 18px; flex-shrink: 0;
+      width: 60px; height: 60px; border-radius: 18px; flex-shrink: 0;
       background: var(--fab-bg); color: #FFFFFF;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 10px 22px var(--fab-shadow);
-      position: relative;
     }
-    .hero-scan-card h2 { margin: 0 0 3px; font-size: 16.5px; font-weight: 900; color: var(--text); }
+    .hero-scan-card h2 { margin: 0 0 3px; font-size: 16px; font-weight: 900; color: var(--text); }
     .hero-scan-card p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 
-    /* LƯỚI Ô VUÔNG BO MỀM NỀN PASTEL (MẪU 11 — EDUCATIONAL EXCELLENCE) */
-    .tile-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-      margin-bottom: 14px;
-    }
+    .tile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
     .soft-tile {
-      border: none; background: var(--surface); border-radius: 20px;
-      padding: 14px 8px 12px; text-align: center; cursor: pointer;
+      border: 1px solid var(--hairline); background: var(--surface); border-radius: 20px;
+      padding: 14px 6px 12px; text-align: center; cursor: pointer;
       box-shadow: var(--card-shadow);
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
       transition: transform 0.14s;
     }
     .soft-tile:active { transform: scale(0.96); }
-    .squircle {
-      width: 46px; height: 46px; border-radius: 15px;
-      display: flex; align-items: center; justify-content: center;
-    }
+    .squircle { width: 46px; height: 46px; border-radius: 15px; display: flex; align-items: center; justify-content: center; }
     .sq-1 { background: var(--pastel-1-bg); color: var(--pastel-1-fg); }
     .sq-2 { background: var(--pastel-2-bg); color: var(--pastel-2-fg); }
     .sq-3 { background: var(--pastel-3-bg); color: var(--pastel-3-fg); }
-    .soft-tile span { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.25; }
+    .soft-tile span { font-size: 12px; font-weight: 800; color: var(--text); line-height: 1.25; }
 
-    /* THẺ CHUNG CLEAN SOFT UI (KHÔNG VIỀN DÀY) */
     .soft-card {
       background: var(--surface); border-radius: 20px;
       padding: 14px; margin-bottom: 11px;
-      box-shadow: var(--card-shadow);
-      border: 1px solid var(--hairline);
+      box-shadow: var(--card-shadow); border: 1px solid var(--hairline);
     }
 
+    /* THẺ TÓM TẮT GỌN NHẸ KHI VỪA QUÉT LIÊN THANH (CHẠM ĐỂ MỞ BOTTOM SHEET THÊM LỖI) */
+    .last-scan-mini {
+      background: var(--surface); border-radius: 18px; padding: 11px 13px;
+      margin: 10px 0 6px; box-shadow: var(--card-shadow);
+      border: 1.5px solid var(--primary-soft);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      cursor: pointer;
+    }
+
+    .cr-footer { text-align: center; padding: 14px 10px 6px; cursor: pointer; user-select: none; }
+    .cr-line { width: 58%; height: 1px; margin: 0 auto 8px; background: var(--text); opacity: 0.12; }
+    .cr-txt { font-size: 11.5px; color: var(--muted); }
+    .cr-author { color: var(--primary-text); font-weight: 800; }
+
     /* =========================================================================
-       CHẾ ĐỘ CAMERA TOÀN KHUNG ĐỈNH (TOP-DOCKED IMMERSIVE SCANNER)
-       Khi bấm Quét: ẩn Header, đẩy Camera sát top: 0, nút Đóng (✕) nổi góc trên phải
+       CHẾ ĐỘ CAMERA ĐỈNH MÀN HÌNH (TOP-DOCKED)
        ========================================================================= */
     body.scanning-mode .hero-header,
-    body.scanning-mode #home-idle-area {
-      display: none !important;
-    }
-    body.scanning-mode .main-sheet {
-      margin-top: 0; border-radius: 0; padding: 0 0 14px;
-    }
+    body.scanning-mode #home-idle-area { display: none !important; }
+    body.scanning-mode .main-sheet { max-width: 680px; margin: 0 auto; padding: 0 0 14px; }
 
     .top-cam-stage {
       position: relative; width: 100%; background: #020617;
       overflow: hidden; border-radius: 0 0 26px 26px;
       box-shadow: 0 12px 30px rgba(2, 6, 23, 0.25);
-      transition: box-shadow 0.2s;
     }
     .top-cam-stage.flash-ok { box-shadow: inset 0 0 0 5px #10B981, 0 12px 30px rgba(16, 185, 129, 0.35); }
     .top-cam-stage.flash-pos { box-shadow: inset 0 0 0 5px #34D399, 0 12px 30px rgba(52, 211, 153, 0.45); }
     .top-cam-stage.flash-warn { box-shadow: inset 0 0 0 5px #F59E0B; }
-
     #qr-reader { width: 100%; }
     #qr-reader video { width: 100% !important; max-height: 44dvh; object-fit: cover; display: block; }
 
-    /* Thanh nổi trên đỉnh khung Camera: Chế độ bên trái + Nút Đóng (✕) ảo góc trên phải */
     .cam-top-overlay {
       position: absolute; top: 12px; left: 12px; right: 12px; z-index: 25;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      pointer-events: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
     }
     .cam-status-pill {
-      pointer-events: auto;
-      background: rgba(15, 23, 42, 0.56); color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 999px; padding: 6px 12px;
-      font-size: 12.5px; font-weight: 800;
-      display: inline-flex; align-items: center; gap: 6px;
-      cursor: pointer;
+      pointer-events: auto; background: rgba(15, 23, 42, 0.62); color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; padding: 6px 12px;
+      font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; max-width: calc(100% - 54px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .cam-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; }
+    .cam-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; flex-shrink: 0; }
     .cam-close-fab {
-      pointer-events: auto;
-      width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(15, 23, 42, 0.58); color: #FFFFFF;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+      pointer-events: auto; width: 40px; height: 40px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28); background: rgba(15, 23, 42, 0.6); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
     }
-    .cam-close-fab:active { transform: scale(0.92); background: rgba(220, 38, 38, 0.85); }
-
-    /* Cụm Flash + Zoom + Tìm quên thẻ nổi gọn dưới đáy khung Camera */
     .cam-bottom-overlay {
       position: absolute; bottom: 10px; left: 12px; right: 12px; z-index: 25;
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 7px;
     }
     .cam-glass-btn {
-      height: 36px; padding: 0 12px; border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.24);
-      background: rgba(15, 23, 42, 0.58); color: #FFFFFF;
-      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      height: 35px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.24); background: rgba(15, 23, 42, 0.6); color: #FFFFFF;
+      font-size: 12px; font-weight: 800; cursor: pointer;
       display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
     }
-    .cam-glass-btn.on { background: rgba(245, 158, 11, 0.88); color: #111827; }
+    .cam-glass-btn.on { background: rgba(245, 158, 11, 0.9); color: #111827; }
     .cam-zoom-pill {
-      flex: 1; height: 36px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.56); border: 1px solid rgba(255,255,255,0.2);
-      padding: 0 12px; display: flex; align-items: center; gap: 8px; color: #fff; font-size: 12px; font-weight: 800;
+      flex: 1; height: 35px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.58); border: 1px solid rgba(255,255,255,0.2);
+      padding: 0 10px; display: flex; align-items: center; gap: 7px; color: #fff; font-size: 12px; font-weight: 800;
     }
-    .cam-zoom-pill input[type="range"] { flex: 1; accent-color: #38BDF8; min-width: 60px; }
+    .cam-zoom-pill input[type="range"] { flex: 1; accent-color: #38BDF8; min-width: 50px; }
 
     /* =========================================================================
-       THẺ HỌC SINH VỪA QUÉT (GÕ TẮT LỖI/THƯỞNG SỐNG TỪ DANH_MUC_DIEM)
+       BOTTOM SHEET CHỌN LỖI / ĐIỂM THƯỞNG (CUỘN MƯỢT 100%, NỔI TRÊN THANH ĐÁY)
+       Chia 3 tầng cố định: Header (đối chiếu 4 thông tin) / Body (vuốt mượt) / Footer (nút Lưu)
        ========================================================================= */
-    .active-stu-wrap { padding: 12px 14px 0; }
-    .active-card {
-      background: var(--surface); border-radius: 22px; padding: 14px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.09);
-      border: 1.5px solid var(--primary-soft);
+    .sheet-backdrop {
+      position: fixed; inset: 0; z-index: 95;
+      background: rgba(15, 23, 42, 0.64);
+      display: flex; align-items: flex-end; justify-content: center;
     }
-    .stu-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    @media (min-width: 640px) {
+      .sheet-backdrop { align-items: center; padding: 18px; }
+    }
+    .student-sheet {
+      width: 100%; max-width: 580px;
+      height: 88dvh; max-height: 760px;
+      background: var(--surface); color: var(--text);
+      border-radius: 26px 26px 0 0;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.32);
+    }
+    @media (min-width: 640px) {
+      .student-sheet { border-radius: 24px; height: auto; max-height: 86dvh; }
+    }
+    .sheet-handle {
+      width: 42px; height: 4px; border-radius: 999px;
+      background: var(--muted); opacity: 0.28; margin: 9px auto 4px; flex-shrink: 0;
+    }
+    .sheet-hdr {
+      padding: 4px 16px 10px; flex-shrink: 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .sheet-body {
+      flex: 1 1 auto; min-height: 0;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 12px 16px 18px;
+    }
+    .sheet-ftr {
+      flex-shrink: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: var(--surface); border-top: 1px solid var(--hairline);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+
+    .stu-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .stu-name { font-size: 17.5px; font-weight: 900; color: var(--text); }
-    .stu-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .stu-cls-pill {
       background: var(--primary-soft); color: var(--primary-text);
       font-size: 12.5px; font-weight: 900; padding: 4px 10px; border-radius: 10px; white-space: nowrap;
     }
+    .stu-verify-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px;
+      margin-top: 7px; background: var(--surface-soft);
+      border-radius: 12px; padding: 7px 10px; font-size: 12px;
+    }
+    .stu-verify-grid span { color: var(--muted); }
+    .stu-verify-grid b { color: var(--text); }
 
-    .picked-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .picked-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
     .picked-tag {
       display: inline-flex; align-items: center; gap: 5px;
-      font-size: 12.5px; font-weight: 800; padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; padding: 6px 11px; border-radius: 999px;
       background: var(--err-bg); color: var(--err-fg); cursor: pointer;
     }
     .picked-tag.pos { background: var(--ok-bg); color: var(--ok-fg); }
@@ -439,13 +478,12 @@
     .soft-input:focus { border-color: var(--primary); background: var(--surface); }
 
     .suggest-box {
-      margin-top: 6px; max-height: 215px; overflow-y: auto;
+      margin-top: 6px; max-height: 220px; overflow-y: auto;
       background: var(--surface); border-radius: 16px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
-      border: 1px solid var(--hairline);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.10); border: 1px solid var(--hairline);
     }
     .suggest-row {
-      padding: 10px 13px; border-bottom: 1px solid var(--hairline);
+      padding: 9px 12px; border-bottom: 1px solid var(--hairline);
       display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
     }
     .suggest-row:last-child { border-bottom: none; }
@@ -462,6 +500,16 @@
       padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .q-chip.pos { background: var(--ok-bg); color: var(--ok-fg); }
+
+    .cat-filter-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-top: 11px; scrollbar-width: none; }
+    .cat-filter-row::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      border: none; background: var(--surface-soft); color: var(--muted);
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      white-space: nowrap; cursor: pointer;
+    }
+    .cat-pill.active { background: var(--primary-soft); color: var(--primary-text); }
+    .full-rules-list { margin-top: 6px; background: var(--surface-soft); border-radius: 14px; }
 
     /* BUTTONS */
     .btn {
@@ -480,11 +528,10 @@
       padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
     }
 
-    /* HÀNG CHỜ, LỊCH SỬ & THẺ CHÚC MỪNG ĐỒNG BỘ XONG (MẪU 11) */
+    /* HÀNG CHỜ & LỊCH SỬ */
     .list-item {
       background: var(--surface); border-radius: 18px; padding: 13px;
-      margin-bottom: 10px; box-shadow: var(--card-shadow);
-      border: 1px solid var(--hairline);
+      margin-bottom: 10px; box-shadow: var(--card-shadow); border: 1px solid var(--hairline);
     }
     .list-item.old-day { border-left: 4px solid #F59E0B; }
     .list-item.sent-item { border-left: 4px solid #10B981; }
@@ -495,26 +542,27 @@
     }
     .tag-mini.pos { background: var(--ok-bg); color: var(--ok-fg); }
     .tag-mini.zero { background: var(--surface-soft); color: var(--muted); }
-    .old-badge {
-      background: var(--warn-bg); color: var(--warn-fg);
-      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-left: 5px;
+    .old-badge { background: var(--warn-bg); color: var(--warn-fg); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-left: 5px; }
+    .congrats-card, .empty-card {
+      background: var(--surface); border-radius: 22px; padding: 24px 18px;
+      text-align: center; margin-bottom: 12px; box-shadow: var(--card-shadow); border: 1px solid var(--hairline);
     }
-
-    .congrats-card {
-      background: var(--surface); border-radius: 22px; padding: 20px 16px;
-      text-align: center; margin-bottom: 12px; box-shadow: var(--card-shadow);
+    .empty-ic {
+      width: 58px; height: 58px; border-radius: 20px; margin: 0 auto 12px;
+      background: var(--primary-soft); color: var(--primary-text);
+      display: flex; align-items: center; justify-content: center;
     }
     .prog-track { background: var(--surface-soft); height: 10px; border-radius: 999px; overflow: hidden; margin: 8px 0; }
     .prog-fill { height: 100%; width: 0%; background: var(--fab-bg); transition: width 0.2s; }
 
     /* =========================================================================
-       TẦNG 3: THANH ĐÁY VỚI NÚT QUÉT QR TRÒN NỔI Ở CHÍNH GIỮA (MẪU 2)
+       TẦNG 3: THANH ĐÁY 4+1 (FLOATING DOCK TRÊN MÁY TÍNH, FULL-WIDTH TRÊN MOBILE)
        ========================================================================= */
     .sync-float {
-      position: fixed; bottom: 78px; left: 0; right: 0; z-index: 42;
+      position: fixed; bottom: 82px; left: 0; right: 0; z-index: 42;
       padding: 0 14px; pointer-events: none;
     }
-    .sync-float-inner { max-width: 540px; margin: 0 auto; pointer-events: auto; }
+    .sync-float-inner { max-width: 680px; margin: 0 auto; pointer-events: auto; }
     .sync-float-btn {
       width: 100%; border: none; border-radius: 16px; padding: 13px 16px;
       background: linear-gradient(135deg, #059669, #10B981); color: #fff;
@@ -529,39 +577,47 @@
       box-shadow: 0 -6px 26px rgba(15, 23, 42, 0.08);
       border-top: 1px solid var(--hairline);
     }
+    @media (min-width: 720px) {
+      .bottom-nav {
+        bottom: 14px; left: 50%; right: auto; transform: translateX(-50%);
+        width: 640px; border-radius: 22px; border: 1px solid var(--hairline);
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+      }
+      .sync-float { bottom: 96px; }
+    }
     .bnav-inner {
-      max-width: 540px; margin: 0 auto; height: 64px;
-      display: grid; grid-template-columns: 1fr 84px 1fr; align-items: center;
-      padding: 0 10px;
+      max-width: 680px; margin: 0 auto; height: 64px;
+      display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center;
+      padding: 0 4px;
     }
     .bnav-tab {
       border: none; background: transparent; color: var(--muted);
-      height: 52px; border-radius: 14px; cursor: pointer;
+      height: 54px; border-radius: 12px; cursor: pointer; padding: 0 2px;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      font-size: 11.5px; font-weight: 800; position: relative;
+      font-size: 11px; font-weight: 800; position: relative; white-space: nowrap;
     }
     .bnav-tab.active { color: var(--primary-text); }
     .bnav-badge {
-      position: absolute; top: 4px; right: 26%;
-      background: #EF4444; color: #fff; font-size: 10.5px; font-weight: 900;
-      padding: 1px 6px; border-radius: 999px; min-width: 19px; text-align: center;
+      position: absolute; top: 4px; right: 16%;
+      background: #EF4444; color: #fff; font-size: 10px; font-weight: 900;
+      padding: 1px 5px; border-radius: 999px; min-width: 18px; text-align: center;
     }
-    .center-fab-slot { display: flex; justify-content: center; align-items: center; position: relative; }
+    .center-fab-slot { display: flex; justify-content: center; align-items: center; }
     .center-qr-fab {
-      width: 60px; height: 60px; border-radius: 50%; border: 4px solid var(--page-bg);
+      width: 58px; height: 58px; border-radius: 50%; border: 4px solid var(--dock-border);
       background: var(--fab-bg); color: #FFFFFF;
-      transform: translateY(-16px); cursor: pointer;
+      transform: translateY(-15px); cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 10px 26px var(--fab-shadow);
+      box-shadow: 0 10px 24px var(--fab-shadow);
       transition: transform 0.16s;
     }
-    .center-qr-fab:active { transform: translateY(-14px) scale(0.94); }
+    .center-qr-fab:active { transform: translateY(-13px) scale(0.94); }
 
-    /* TOAST THÔNG MINH CÓ NÚT HOÀN TÁC 4 GIÂY */
+    /* TOAST HOÀN TÁC 4 GIÂY */
     .toast {
-      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
       z-index: 120; background: #0F172A; color: #FFFFFF;
-      font-size: 13.5px; font-weight: 700; padding: 10px 14px;
+      font-size: 13px; font-weight: 700; padding: 10px 14px;
       border-radius: 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
       max-width: 92vw; display: flex; align-items: center; gap: 10px;
       opacity: 0; pointer-events: none; transition: opacity 0.2s;
@@ -572,24 +628,21 @@
     .toast.err { background: #DC2626; }
     .toast-undo-btn {
       border: none; background: rgba(255,255,255,0.22); color: #fff;
-      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 900;
-      cursor: pointer; white-space: nowrap;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
     }
 
-    /* MODAL */
+    /* MODAL PHỤ */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 42, 0.66);
-      display: flex; align-items: flex-end; justify-content: center; padding: 0;
+      position: fixed; inset: 0; z-index: 105; background: rgba(15, 23, 42, 0.66);
+      display: flex; align-items: flex-end; justify-content: center;
     }
-    @media (min-width: 540px) {
-      .modal-backdrop { align-items: center; padding: 16px; }
-    }
+    @media (min-width: 600px) { .modal-backdrop { align-items: center; padding: 16px; } }
     .modal-sheet {
-      width: 100%; max-width: 500px; background: var(--surface);
+      width: 100%; max-width: 520px; background: var(--surface);
       border-radius: 26px 26px 0 0; padding: 18px 16px 24px;
       max-height: 88dvh; overflow-y: auto; box-shadow: 0 -10px 40px rgba(0,0,0,0.25);
     }
-    @media (min-width: 540px) { .modal-sheet { border-radius: 24px; } }
+    @media (min-width: 600px) { .modal-sheet { border-radius: 24px; } }
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 12.5px; font-weight: 800; color: var(--muted); margin-bottom: 5px; }
     .switch-row {
@@ -597,7 +650,6 @@
       background: var(--surface-soft); padding: 10px 12px; border-radius: 14px;
       margin-bottom: 12px; font-size: 13.5px; font-weight: 700;
     }
-    .empty-box { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
     details summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--muted); padding: 8px 0; }
   </style>
 </head>
@@ -609,59 +661,60 @@
   </div>
 
   <div class="app-shell">
-    <!-- ==================== TẦNG 1: HEADER BO CONG + TÌM HS KÍNH MỜ ==================== -->
+    <!-- ==================== TẦNG 1: HEADER CHUYỂN SẮC TRÀN VIỀN 100% ==================== -->
     <header class="hero-header">
-      <div class="hdr-row">
-        <div class="brand">
-          <img src="logo.png" alt="CVA" onerror="this.style.display='none'">
-          <div class="brand-txt">
-            <div class="brand-name">Quét QR • CVA A</div>
-            <div class="brand-meta">
-              <span id="net-dot" class="net-dot"></span>
-              <span id="net-label">Trực tuyến</span>
-              <span>•</span>
-              <span id="catalog-status">Chưa nạp HS</span>
+      <div class="hdr-inner">
+        <div class="hdr-row">
+          <div class="brand" onclick="goHomeTab()" title="Quay về Trang chủ">
+            <div class="logo-slot" id="brand-logo-slot">
+              <img id="brand-logo-img" src="logo.png" alt="CVA" onerror="handleLogoFallback(this)">
+            </div>
+            <div class="brand-txt">
+              <div class="brand-name">Quét QR • CVA A</div>
+              <div class="brand-meta">
+                <span id="net-dot" class="net-dot"></span>
+                <span id="net-label">Trực tuyến</span>
+                <span>•</span>
+                <span id="catalog-status">Chưa nạp HS</span>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="hdr-right">
-          <div class="theme-pills" title="6 chủ đề V33.5">
-            <button class="t-dot" data-t="youth" style="background:linear-gradient(135deg,#0284C7,#38BDF8)" onclick="applyTheme('youth')" aria-label="Xanh Thanh niên"></button>
-            <button class="t-dot" data-t="berry" style="background:linear-gradient(135deg,#EC4899,#9333EA)" onclick="applyTheme('berry')" aria-label="Berry Pop"></button>
-            <button class="t-dot" data-t="titanium" style="background:linear-gradient(135deg,#1E293B,#EA580C)" onclick="applyTheme('titanium')" aria-label="Titanium"></button>
-            <button class="t-dot" data-t="prism" style="background:linear-gradient(135deg,#F59E0B,#10B981,#6366F1)" onclick="applyTheme('prism')" aria-label="Đa sắc"></button>
-            <button class="t-dot" data-t="sage" style="background:linear-gradient(135deg,#059669,#34D399)" onclick="applyTheme('sage')" aria-label="Dịu mắt"></button>
-            <button class="t-dot" data-t="cyber" style="background:linear-gradient(135deg,#090D16,#00E5FF)" onclick="applyTheme('cyber')" aria-label="Gaming Neon"></button>
+          <div class="hdr-right">
+            <div class="theme-pills" title="6 chủ đề V33.5">
+              <button class="t-dot" data-t="youth" style="background:linear-gradient(135deg,#0284C7,#38BDF8)" onclick="applyTheme('youth')" aria-label="Xanh Thanh niên"></button>
+              <button class="t-dot" data-t="berry" style="background:linear-gradient(135deg,#EC4899,#9333EA)" onclick="applyTheme('berry')" aria-label="Berry Pop"></button>
+              <button class="t-dot" data-t="titanium" style="background:linear-gradient(135deg,#1E293B,#EA580C)" onclick="applyTheme('titanium')" aria-label="Titanium"></button>
+              <button class="t-dot" data-t="prism" style="background:linear-gradient(135deg,#F59E0B,#10B981,#6366F1)" onclick="applyTheme('prism')" aria-label="Đa sắc"></button>
+              <button class="t-dot" data-t="sage" style="background:linear-gradient(135deg,#059669,#34D399)" onclick="applyTheme('sage')" aria-label="Dịu mắt"></button>
+              <button class="t-dot" data-t="cyber" style="background:linear-gradient(135deg,#090D16,#00E5FF)" onclick="applyTheme('cyber')" aria-label="Gaming Neon"></button>
+            </div>
+            <a class="hdr-main-btn" href="https://doantruongcvaa-oss.github.io/CVA/" title="Mở bản chính V33.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>V33.5</span>
+            </a>
           </div>
-          <button class="hdr-icon-btn" onclick="openSettingsModal()" aria-label="Cài đặt">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
         </div>
-      </div>
 
-      <!-- Ô TÌM NHANH HS QUÊN THẺ NGAY TRONG HEADER (KHÔNG CẦN MỞ HỘP THOẠI PHỤ) -->
-      <div class="hdr-search-wrap">
-        <div class="hdr-search-box">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="hdr-search-inp" type="search" placeholder="Quên thẻ? Gõ tên + lớp (vd: an 10a1)..." oninput="onHeaderSearchInput()" onfocus="onHeaderSearchInput()">
-          <button id="btn-voice" type="button" class="hdr-mic-btn" onclick="startVoiceSearch()" aria-label="Tìm bằng giọng nói">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-          </button>
+        <div class="hdr-search-wrap">
+          <div class="hdr-search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="hdr-search-inp" type="search" placeholder="Gõ tên + lớp (vd: an 10a1) hoặc 4 số VnEdu..." oninput="onHeaderSearchInput()" onfocus="onHeaderSearchInput()">
+            <button id="btn-voice" type="button" class="hdr-mic-btn" onclick="startVoiceSearch()" aria-label="Tìm bằng giọng nói">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+          </div>
+          <div id="hdr-search-drop" class="hdr-search-drop hidden"></div>
         </div>
-        <div id="hdr-search-drop" class="hdr-search-drop hidden"></div>
       </div>
     </header>
 
-    <!-- ==================== TẦNG 2: TẤM NỀN CHỒNG LÊN HEADER ==================== -->
+    <!-- ==================== TẦNG 2: KHÔNG GIAN NỘI DUNG ==================== -->
     <main class="main-sheet">
-
-      <!-- ============== TAB 1: MÀN HÌNH QUÉT & GHI NHẬN ============== -->
+      <!-- ============== TAB 1: TRANG CHỦ & QUÉT THẺ ============== -->
       <section id="tab-scan">
-        <!-- KHUNG CAMERA ĐẨY LÊN ĐỈNH MÀN HÌNH KHI BẤM QUÉT (TOP-DOCKED) -->
+        <!-- KHUNG CAMERA ĐẨY LÊN ĐỈNH MÀN HÌNH -->
         <div id="top-cam-panel" class="top-cam-stage hidden">
           <div id="qr-reader"></div>
-
-          <!-- Nổi góc trên: Chế độ (trái) + Nút Đóng ảo ✕ (góc trên phải) -->
           <div class="cam-top-overlay">
             <button type="button" class="cam-status-pill" onclick="toggleModeInsideCam()">
               <span class="cam-live-dot"></span>
@@ -671,12 +724,14 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
-
-          <!-- Nổi đáy khung Camera: Đèn Flash + Thanh Zoom -->
           <div class="cam-bottom-overlay">
             <button id="btn-flash" type="button" class="cam-glass-btn" onclick="toggleFlash()" disabled>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               <span id="flash-lbl">Flash</span>
+            </button>
+            <button type="button" class="cam-glass-btn" onclick="openPinRuleModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+              <span id="cam-pin-lbl">Ghim lỗi</span>
             </button>
             <div id="zoom-bar" class="cam-zoom-pill hidden">
               <span id="zoom-val">1.5x</span>
@@ -685,30 +740,37 @@
           </div>
         </div>
 
-        <!-- GIAO DIỆN CHỜ SẠCH ĐẸP (ẨN KHI ĐANG BẬT CAMERA) -->
+        <!-- THẺ TÓM TẮT NHỎ KHI VỪA QUÉT LIÊN THANH (CHẠM ĐỂ MỞ BOTTOM SHEET THÊM LỖI) -->
+        <div id="last-scan-mini" class="last-scan-mini hidden" onclick="reopenLastScanSheet()">
+          <div style="min-width:0;">
+            <div style="font-size:11px;font-weight:900;color:var(--primary-text);text-transform:uppercase;">Vừa quét • Chạm để thêm/đổi lỗi</div>
+            <div id="last-scan-name" style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">---</div>
+            <div id="last-scan-sub" style="font-size:12px;color:var(--muted);">---</div>
+          </div>
+          <span id="last-scan-pts" class="pts-pill pts-neg">-2đ</span>
+        </div>
+
+        <!-- GIAO DIỆN TRANG CHỦ -->
         <div id="home-idle-area">
-          <!-- Tên người trực + Tuần học -->
-          <div class="actor-row">
-            <div class="actor-hello" onclick="openSettingsModal()">
-              <div class="hi-lbl">Người trực hiện tại</div>
-              <div id="lbl-actor-name" class="hi-name">Chạm để chọn tên của bạn</div>
+          <div class="actor-card">
+            <div class="actor-row">
+              <div class="actor-hello" onclick="openSettingsModal()">
+                <div class="hi-lbl">Người trực hiện tại</div>
+                <div id="lbl-actor-name" class="hi-name">Chạm để chọn tên của bạn</div>
+              </div>
+              <div id="lbl-week-pill" class="week-badge" onclick="openSettingsModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span id="lbl-week-txt">Tuần 15</span>
+              </div>
             </div>
-            <div id="lbl-week-pill" class="week-badge" onclick="openSettingsModal()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span id="lbl-week-txt">Tuần 15</span>
-            </div>
+            <div id="role-pills-bar" class="role-pills hidden"></div>
           </div>
 
-          <!-- 2-4 thẻ chức danh kiêm nhiệm -->
-          <div id="role-pills-bar" class="role-pills hidden"></div>
-
-          <!-- Cảnh báo nếu chưa tải dữ liệu 25 lớp -->
           <div id="need-sync-banner" class="soft-card hidden" style="background:var(--warn-bg);color:var(--warn-fg);">
-            <div style="font-size:13px;font-weight:800;margin-bottom:8px;">Chưa tải danh sách 25 lớp &amp; Bảng điểm thật từ trường</div>
-            <button type="button" class="btn btn-primary btn-sm" onclick="syncCatalogFromServer(false)">Tải dữ liệu ngay (chỉ làm 1 lần)</button>
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px;">Chưa tải danh sách 25 lớp &amp; Bảng điểm thật V33.5</div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="syncCatalogFromServer(false)">Tải dữ liệu ngay (1 lần duy nhất)</button>
           </div>
 
-          <!-- Chuyển nhanh 2 chế độ -->
           <div class="mode-seg">
             <button id="mode-btn-gate" type="button" class="mode-btn active" onclick="setWorkMode('GATE')">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -716,11 +778,15 @@
             </button>
             <button id="mode-btn-spot" type="button" class="mode-btn" onclick="setWorkMode('SPOT')">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span>Điểm danh / Gõ tắt</span>
+              <span>Điểm danh / Sân trường</span>
             </button>
           </div>
 
-          <!-- THẺ QUÉT CHÍNH HERO CARD (ICON MÁY ẢNH TRONG KHUNG NGẮM QR) -->
+          <div id="pinned-rule-banner" class="pinned-banner hidden">
+            <span id="pinned-rule-txt">Đang ghim lỗi...</span>
+            <button type="button" onclick="clearPinnedRule()">Bỏ ghim</button>
+          </div>
+
           <button type="button" class="hero-scan-card" onclick="startScanner()">
             <div class="hero-scan-badge">
               <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
@@ -732,12 +798,11 @@
               </svg>
             </div>
             <div>
-              <h2>Quét mã QR / Mã vạch</h2>
-              <p>Đẩy Camera lên đỉnh màn hình • Quét liên thanh không cần mạng</p>
+              <h2 id="hero-scan-title">Quét mã QR / Mã vạch</h2>
+              <p id="hero-scan-desc">Đẩy Camera lên đỉnh màn hình • Quét liên thanh không cần mạng</p>
             </div>
           </button>
 
-          <!-- 3 Ô VUÔNG BO MỀM NỀN PASTEL (SVG VECTOR) -->
           <div class="tile-grid">
             <button type="button" class="soft-tile" onclick="document.getElementById('photo-batch-input').click()">
               <div class="squircle sq-1">
@@ -746,11 +811,11 @@
               <span>Quét nhiều ảnh</span>
             </button>
 
-            <button type="button" class="soft-tile" onclick="focusHeaderSearch()">
+            <button type="button" class="soft-tile" onclick="openPinRuleModal()">
               <div class="squircle sq-2">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M8.5 11h5M11 8.5v5"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
               </div>
-              <span>Tìm quên thẻ</span>
+              <span>Ghim lỗi quét</span>
             </button>
 
             <button type="button" class="soft-tile" onclick="syncCatalogFromServer(false)">
@@ -764,53 +829,13 @@
 
         <input type="file" id="photo-batch-input" accept="image/*" multiple class="hidden" onchange="handleImageFilesScan(event)">
 
-        <!-- THẺ HỌC SINH VỪA QUÉT (HIỆN SÁT DƯỚI CAMERA HOẶC TRÊN TRANG CHỦ) -->
-        <div id="active-stu-wrap" class="active-stu-wrap hidden">
-          <div id="active-student-card" class="active-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span id="active-card-title" style="font-size:12px;font-weight:900;color:var(--primary-text);text-transform:uppercase;">Vừa ghi nhận</span>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span id="active-sum-badge" class="pts-pill pts-zero">0 mục</span>
-                <button type="button" class="mini-btn" onclick="dismissActiveStudent()" aria-label="Đóng">✕</button>
-              </div>
-            </div>
-
-            <div class="stu-head">
-              <div>
-                <div id="act-name" class="stu-name">---</div>
-                <div id="act-meta" class="stu-sub">---</div>
-              </div>
-              <span id="act-class" class="stu-cls-pill">---</span>
-            </div>
-
-            <!-- Danh sách lỗi/thưởng đã chọn -->
-            <div id="act-picked-tags" class="picked-tags"></div>
-
-            <!-- Ô gõ tắt lỗi/thưởng đọc 100% từ DANH_MUC_DIEM thật -->
-            <div style="margin-top:10px;">
-              <input id="rule-quick-input" type="text" class="soft-input"
-                placeholder="Gõ tắt: sp, sk, phep, kp, tt, bt, sv, tuc, 10, nhat..."
-                oninput="onRuleQuickSearch()" onfocus="onRuleQuickSearch()">
-              <div id="rule-suggest-box" class="suggest-box hidden"></div>
-            </div>
-
-            <!-- Dãy nút bấm tắt động theo điểm thật -->
-            <div id="quick-shortcut-chips" class="quick-chips"></div>
-
-            <div style="margin-top:9px;">
-              <input id="act-note" type="text" class="soft-input" placeholder="Ghi chú thêm (không bắt buộc)..." oninput="onActiveNoteInput(this.value)">
-            </div>
-
-            <!-- Nút Lưu cho chế độ Điểm danh / Gõ tắt -->
-            <div id="spot-save-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-              <button type="button" class="btn btn-soft btn-sm" onclick="commitActiveStudent(false)">Lưu hàng chờ</button>
-              <button type="button" class="btn btn-ok btn-sm" onclick="commitActiveStudent(true)">Lưu &amp; Gửi ngay</button>
-            </div>
-          </div>
+        <div class="cr-footer" onclick="openAuthorModal()">
+          <div class="cr-line"></div>
+          <div class="cr-txt">Phường Chơn Thành, TP. Đồng Nai • © 2026 • Thiết kế bởi <span class="cr-author">Đặng Ngọc Phú</span></div>
         </div>
       </section>
 
-      <!-- ============== TAB 2: HÀNG CHỜ LƯU 1 LẦN ============== -->
+      <!-- ============== TAB 2: HÀNG CHỜ ============== -->
       <section id="tab-queue" class="hidden">
         <div id="sync-progress-card" class="soft-card hidden">
           <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:800;">
@@ -833,7 +858,6 @@
 
       <!-- ============== TAB 3: ĐÃ GỬI HÔM NAY ============== -->
       <section id="tab-history" class="hidden">
-        <!-- Thẻ chúc mừng nhẹ kiểu Educational Excellence khi vừa đồng bộ xong -->
         <div id="sync-congrats-card" class="congrats-card hidden">
           <svg width="52" height="52" viewBox="0 0 64 64" fill="none" style="margin-bottom:6px;">
             <circle cx="32" cy="32" r="28" fill="var(--ok-bg)"/>
@@ -856,7 +880,70 @@
     </main>
   </div>
 
-  <!-- THANH ĐỒNG BỘ NỔI CHỈ HIỆN KHI HÀNG CHỜ > 0 -->
+  <!-- ==================== BOTTOM SHEET CHỌN LỖI / ĐIỂM THƯỞNG (CUỘN MƯỢT 100%) ==================== -->
+  <div id="student-sheet-modal" class="sheet-backdrop hidden" onclick="if(event.target===this)dismissActiveStudent()">
+    <div class="student-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+
+      <!-- PHẦN 1 (CỐ ĐỊNH TRÊN): ĐỐI CHIẾU 4 THÔNG TIN HỌC SINH -->
+      <div class="sheet-hdr">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span id="active-card-title" style="font-size:11.5px;font-weight:900;color:var(--primary-text);text-transform:uppercase;">Chọn lỗi / điểm thưởng V33.5</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="active-sum-badge" class="pts-pill pts-zero">0 mục</span>
+            <button type="button" class="mini-btn" onclick="dismissActiveStudent()" aria-label="Đóng">✕</button>
+          </div>
+        </div>
+
+        <div class="stu-head">
+          <div id="act-name" class="stu-name">---</div>
+          <span id="act-class" class="stu-cls-pill">---</span>
+        </div>
+
+        <div class="stu-verify-grid">
+          <div><span>Mã VnEdu:</span> <b id="act-mahs">---</b></div>
+          <div><span>Ngày sinh:</span> <b id="act-dob">---</b></div>
+          <div><span>GVCN:</span> <b id="act-gvcn">---</b></div>
+          <div><span>Thời điểm:</span> <b id="act-time">---</b></div>
+        </div>
+      </div>
+
+      <!-- PHẦN 2 (CUỘN LÊN XUỐNG MƯỢT MÀ ĐỘC LẬP): LỖI ĐÃ CHỌN + GÕ TẮT + TRỌN BẢNG V33.5 -->
+      <div class="sheet-body" id="sheet-scroll-body">
+        <div id="act-picked-tags" class="picked-tags"></div>
+
+        <input id="rule-quick-input" type="text" class="soft-input"
+          placeholder="Gõ tắt: sp, sk, phep, kp, sv, bt, dep, toc, tuc, dtdd, 10..."
+          oninput="onRuleQuickSearch()" onfocus="onRuleQuickSearch()">
+        <div id="rule-suggest-box" class="suggest-box hidden"></div>
+
+        <div id="quick-shortcut-chips" class="quick-chips"></div>
+
+        <div class="cat-filter-row" id="cat-filter-row">
+          <button type="button" class="cat-pill active" data-cat="ALL" onclick="setRulesBrowserCat('ALL')">Tất cả V33.5</button>
+          <button type="button" class="cat-pill" data-cat="ATT" onclick="setRulesBrowserCat('ATT')">Chuyên cần</button>
+          <button type="button" class="cat-pill" data-cat="MINUS" onclick="setRulesBrowserCat('MINUS')">Nề nếp / Tác phong</button>
+          <button type="button" class="cat-pill" data-cat="PLUS" onclick="setRulesBrowserCat('PLUS')">Điểm cộng</button>
+        </div>
+        <div id="full-rules-list" class="full-rules-list"></div>
+
+        <div style="margin-top:10px;">
+          <input id="act-note" type="text" class="soft-input" placeholder="Ghi chú thêm (không bắt buộc)..." oninput="onActiveNoteInput(this.value)">
+        </div>
+      </div>
+
+      <!-- PHẦN 3 (CỐ ĐỊNH DƯỚI): NÚT LƯU KHÔNG BAO GIỜ BỊ CHE -->
+      <div id="sheet-ftr-spot" class="sheet-ftr">
+        <button type="button" class="btn btn-soft btn-sm" onclick="commitActiveStudent(false)">Lưu hàng chờ</button>
+        <button type="button" class="btn btn-ok btn-sm" onclick="commitActiveStudent(true)">Lưu &amp; Gửi ngay</button>
+      </div>
+      <div id="sheet-ftr-auto" class="sheet-ftr hidden" style="grid-template-columns:1fr;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="dismissActiveStudent()">Xong (Đã cập nhật vào Hàng chờ)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- THANH ĐỒNG BỘ NỔI (TỰ ẨN KHI ĐANG MỞ BOTTOM SHEET HOẶC CAMERA) -->
   <div id="sync-float-bar" class="sync-float hidden">
     <div class="sync-float-inner">
       <button id="btn-save-all" type="button" class="sync-float-btn" onclick="syncAllQueueToServer(false)">
@@ -866,18 +953,23 @@
     </div>
   </div>
 
-  <!-- ==================== TẦNG 3: THANH ĐÁY VỚI NÚT QUÉT QR TRÒN NỔI Ở GIỮA ==================== -->
+  <!-- ==================== TẦNG 3: THANH ĐÁY 4+1 ==================== -->
   <nav class="bottom-nav">
     <div class="bnav-inner">
+      <button id="bnav-home" type="button" class="bnav-tab active" onclick="goHomeTab()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>Trang chủ</span>
+      </button>
+
       <button id="bnav-queue" type="button" class="bnav-tab" onclick="switchTab('queue')">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
         <span>Hàng chờ</span>
         <span id="nav-queue-badge" class="bnav-badge hidden">0</span>
       </button>
 
       <div class="center-fab-slot">
         <button id="center-qr-btn" type="button" class="center-qr-fab" onclick="onCenterFabClick()" aria-label="Quét mã QR">
-          <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+          <svg width="27" height="27" viewBox="0 0 36 36" fill="none">
             <path d="M5 12V8a3 3 0 0 1 3-3h4M24 5h4a3 3 0 0 1 3 3v4M31 24v4a3 3 0 0 1-3 3h-4M12 31H8a3 3 0 0 1-3-3v-4" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
             <rect x="10" y="13.5" width="16" height="11.5" rx="3" stroke="#FFFFFF" stroke-width="2.1"/>
             <circle cx="18" cy="19.2" r="2.8" fill="#FFFFFF"/>
@@ -886,38 +978,60 @@
       </div>
 
       <button id="bnav-history" type="button" class="bnav-tab" onclick="switchTab('history')">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         <span>Đã gửi</span>
+      </button>
+
+      <button id="bnav-settings" type="button" class="bnav-tab" onclick="openSettingsModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Cài đặt</span>
       </button>
     </div>
   </nav>
 
-  <!-- ==================== MODAL CÀI ĐẶT 1 LẦN (ĐA CHỨC DANH & DỌN BỘ NHỚ) ==================== -->
-  <div id="settings-modal" class="modal-backdrop hidden">
+  <!-- ==================== MODAL GHIM LỖI QUÉT NHANH SÂN TRƯỜNG ==================== -->
+  <div id="pin-rule-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closePinRuleModal()">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b style="font-size:16px;">Ghim lỗi quét liên thanh sân trường</b>
+        <button type="button" class="mini-btn" onclick="closePinRuleModal()">✕</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+        Chọn 1 lỗi dưới đây rồi bật Camera — cứ quét thẻ học sinh là tự ghi ngay lỗi đã ghim vào Hàng chờ (phù hợp kiểm tra tác phong dọc sân trường).
+      </div>
+      <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px;">Lỗi sân trường hay dùng:</div>
+      <div id="pin-preset-chips" class="quick-chips" style="margin-top:0;margin-bottom:10px;"></div>
+      <input id="pin-search-inp" type="text" class="soft-input" placeholder="Hoặc gõ tìm bất kỳ lỗi/thưởng nào trong V33.5..." oninput="renderPinRuleList()">
+      <div id="pin-rule-list" class="suggest-box" style="max-height:220px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-soft btn-sm" onclick="clearPinnedRule();closePinRuleModal();">Bỏ ghim (Chọn tay)</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closePinRuleModal();startScanner();">Bật Camera quét ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CÀI ĐẶT 1 LẦN ==================== -->
+  <div id="settings-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettingsModal()">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <b style="font-size:16.5px;">Thiết lập người trực &amp; Bộ nhớ</b>
         <button type="button" class="mini-btn" onclick="closeSettingsModal()">✕</button>
       </div>
-
       <div class="form-group">
         <label>1. Chọn nhanh tên của bạn (gõ 2–3 chữ):</label>
         <input id="set-staff-search" type="text" class="soft-input" placeholder="VD: phu, bao 11c2, phuc..." oninput="onStaffSearchInput()">
         <div id="set-staff-results" class="suggest-box hidden" style="max-height:170px;"></div>
       </div>
-
       <div class="form-group">
         <label>Họ tên hiển thị khi chấm:</label>
         <input id="set-reporter-name" type="text" class="soft-input" placeholder="Nhập hoặc chọn tên phía trên">
       </div>
-
       <div class="form-group">
         <label>Lớp phụ trách (nếu là BCS / Sao đỏ / GVCN):</label>
         <input id="set-reporter-class" type="text" class="soft-input" placeholder="VD: 11C2 (để trống nếu là Admin / Bảo vệ)">
       </div>
-
       <div class="form-group">
-        <label>Các chức danh kiêm nhiệm (chạm đổi 1 chạm ngoài màn hình):</label>
+        <label>Các chức danh kiêm nhiệm:</label>
         <div id="set-roles-list" class="picked-tags" style="margin-top:4px;margin-bottom:8px;"></div>
         <div style="display:flex;gap:6px;">
           <select id="set-add-role-sel" class="soft-input" style="flex:1;">
@@ -935,22 +1049,18 @@
           <button type="button" class="mini-btn" style="padding:0 14px;" onclick="addRoleInSettings()">+ Thêm</button>
         </div>
       </div>
-
       <div class="form-group">
         <label>2. Tuần học (tự động nhảy tuần mới):</label>
         <select id="set-week" class="soft-input"></select>
       </div>
-
       <label class="switch-row" style="cursor:pointer;">
         <span>Tự bật Camera ngay khi mở ứng dụng</span>
         <input type="checkbox" id="set-auto-cam" style="width:20px;height:20px;accent-color:var(--primary);">
       </label>
-
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
         <button type="button" class="btn btn-soft btn-sm" onclick="syncCatalogFromServer(false)">Nạp mới dữ liệu</button>
         <button type="button" class="btn btn-primary btn-sm" onclick="saveSettings()">Lưu thiết lập</button>
       </div>
-
       <div style="border-top:1px solid var(--hairline);padding-top:12px;">
         <div style="font-size:13px;font-weight:800;margin-bottom:8px;">
           Bộ nhớ máy đang dùng: <span id="storage-kb-label" style="color:var(--primary-text);">0 KB</span>
@@ -961,7 +1071,6 @@
         </div>
         <a href="https://doantruongcvaa-oss.github.io/CVA/" class="btn btn-soft btn-sm" style="text-decoration:none;">Quay lại bản chính V33.5</a>
       </div>
-
       <details style="margin-top:8px;border-top:1px solid var(--hairline);padding-top:4px;">
         <summary>Cài đặt nâng cao (Admin)</summary>
         <div class="form-group" style="margin-top:6px;">
@@ -969,6 +1078,24 @@
           <input id="set-api-url" type="url" class="soft-input" placeholder="https://script.google.com/macros/s/.../exec">
         </div>
       </details>
+      <div class="cr-footer" style="padding-top:10px;" onclick="closeSettingsModal();openAuthorModal();">
+        <div class="cr-txt">© 2026 • Thiết kế bởi <span class="cr-author">Đặng Ngọc Phú</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL GIỚI THIỆU & BẢN QUYỀN ==================== -->
+  <div id="author-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeAuthorModal()">
+    <div class="modal-sheet" style="text-align:center;">
+      <div style="font-size:11.5px;font-weight:900;letter-spacing:1.4px;color:var(--primary-text);text-transform:uppercase;">Bản quyền &amp; Tác giả Phần mềm</div>
+      <h3 style="margin:6px 0 3px;font-size:18px;">Hệ thống Quản trị Thi đua 25 Chi đoàn</h3>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Đoàn trường THPT Chu Văn An A • Năm học 2026 – 2027</div>
+      <div class="soft-card" style="text-align:left;font-size:13px;line-height:1.65;margin-bottom:14px;">
+        <div>• <b>Thiết kế &amp; Phát triển:</b> <span class="cr-author">Đặng Ngọc Phú</span></div>
+        <div>• <b>Phiên bản:</b> Quét QR Ngoại tuyến V3.2 (Full-Bleed &amp; Bottom Sheet) đồng bộ V33.5</div>
+        <div>• <b>Địa chỉ:</b> Phường Chơn Thành, TP. Đồng Nai</div>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeAuthorModal()">Đóng</button>
     </div>
   </div>
 
@@ -976,14 +1103,28 @@
 
   <script>
     // =========================================================================
-    // 1. THAY ĐƯỜNG LINK WEB APP ĐUÔI /EXEC CỦA BẠN VÀO DÒNG DƯỚI
+    // 1. CHỈ THAY ĐƯỜNG LINK WEB APP ĐUÔI /EXEC CỦA BẠN VÀO DÒNG DUY NHẤT NÀY
     // =========================================================================
-    const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec';
+    const DEFAULT_GAS_API_URL = 'DAN_LINK_WEB_APP_DUOI_EXEC_CUA_BAN_VAO_DAY';
+    const DRIVE_LOGO_FALLBACK = 'https://drive.google.com/thumbnail?id=1POxR45vOA3PW49epsk69bC8Yfz6qZOZd&sz=w160';
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
+    }
+
+    function handleLogoFallback(imgEl) {
+      const step = Number(imgEl.getAttribute('data-fb') || '0');
+      if (step === 0) {
+        imgEl.setAttribute('data-fb', '1');
+        imgEl.src = DRIVE_LOGO_FALLBACK;
+      } else {
+        const slot = document.getElementById('brand-logo-slot');
+        if (slot) {
+          slot.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#0284C7"/><path d="M12 5.5l1.9 4.1 4.5.5-3.3 3.1.9 4.4L12 15.4 8 17.6l.9-4.4-3.3-3.1 4.5-.5L12 5.5z" fill="#FDE047"/></svg>';
+        }
+      }
     }
 
     const STORAGE_KEYS = {
@@ -997,7 +1138,6 @@
       AUTO_CAM: 'CVA_QR_AUTO_CAM_V3'
     };
 
-    // Từ điển từ khóa viết tắt -> ánh xạ 100% sang MÃ THẬT trong DANH_MUC_DIEM của trường
     const CODE_KEYWORD_ALIASES = {
       '1001': ['bv', 'benh', 'benh vien', 'nam vien', 'nhap vien', 'mien tru'],
       '1002': ['tang', 'tang che', 'hieu', 'mien tru'],
@@ -1010,7 +1150,7 @@
       '1009': ['sk', 'kp', 'sang', 'kp sang', 'khong phep sang', 'vang sang'],
       '1010': ['ck', 'kp', 'chieu', 'kp chieu', 'khong phep chieu', 'vang chieu'],
       '2001': ['tre', 'di tre', 'muon', 'di muon', 'dt', 'vao lop tre'],
-      '2002': ['tp', 'tac phong', 'toc', 'toc dai', 'nhuom', 'son mong'],
+      '2002': ['tp', 'tac phong', 'toc', 'toc dai', 'nhuom', 'nhuom toc', 'son mong'],
       '2003': ['bt', 'bang ten', 'the', 'sv', 'so vin', 'dp', 'dong phuc', 'dep', 'dep le', 'ao dai'],
       '2004': ['thuoc', 'hut thuoc', 'vape', 'pod', 'thuoc la'],
       '2005': ['vo le', 'chong doi', 'danh', 'danh nhau', 'cai'],
@@ -1027,9 +1167,10 @@
     };
 
     const SUBDETAIL_SHORTCUTS = [
-      { code: '2003', detail: 'Thiếu bảng tên / Thẻ học sinh', aliases: ['bt', 'bang ten', 'thieu bang ten', 'the', 'quen the'] },
       { code: '2003', detail: 'Không sơ vin', aliases: ['sv', 'so vin', 'khong so vin', 'bo ao ngoai'] },
-      { code: '2003', detail: 'Đi dép lê / Sai giày quy định', aliases: ['dep', 'dep le', 'giay'] },
+      { code: '2003', detail: 'Thiếu bảng tên / Thẻ học sinh', aliases: ['bt', 'bang ten', 'thieu bang ten', 'the', 'quen the'] },
+      { code: '2003', detail: 'Đi dép lê / Đạp quai hậu', aliases: ['dep', 'dep le', 'giay'] },
+      { code: '2002', detail: 'Nhuộm tóc / Tóc dài sai quy định', aliases: ['toc', 'nhuom', 'nhuom toc', 'toc dai'] },
       { code: '2007', detail: 'Sử dụng điện thoại trong giờ học', aliases: ['dtdd', 'dien thoai', 'bam dien thoai'] },
       { code: '2007', detail: 'Mất trật tự / Ngủ gật / Mang đồ ăn', aliases: ['mtt', 'ngu', 'do an', 'mat trat tu'] }
     ];
@@ -1037,6 +1178,8 @@
     const STATE = {
       activeTab: 'scan',
       workMode: 'GATE',
+      pinnedRule: null,
+      rulesBrowserCat: 'ALL',
       catalog: null,
       studentsFlat: [],
       studentByCode: new Map(),
@@ -1046,14 +1189,13 @@
       queue: [],
       history: [],
       profile: {
-        hoTen: '',
-        lop: '',
+        hoTen: '', lop: '',
         roles: [{ label: 'Sao đỏ Chi đoàn', roleCode: 'SAO_DO' }],
-        activeRoleIdx: 0,
-        week: 'Tuần 15'
+        activeRoleIdx: 0, week: 'Tuần 15'
       },
       draftSettingsRoles: [],
       activeDraft: null,
+      lastScannedQueueId: null,
       lastUndoQueueId: null,
       recentScanTimes: new Map(),
       scanner: null,
@@ -1061,11 +1203,12 @@
       flashOn: false,
       isSyncing: false,
       wakeLock: null,
-      audioCtx: null
+      audioCtx: null,
+      voiceRecog: null
     };
 
     // =========================================================================
-    // 2. TIỆN ÍCH CHUNG, 6 CHỦ ĐỀ, WAKE LOCK & QUICK UNDO TOAST
+    // 2. TIỆN ÍCH CHUNG, 6 CHỦ ĐỀ, WAKE LOCK & TOAST HOÀN TÁC
     // =========================================================================
     function getApiUrl() {
       const saved = (localStorage.getItem(STORAGE_KEYS.API_URL) || '').trim();
@@ -1079,15 +1222,20 @@
     }
 
     function normalizeVN(str) {
-      return String(str || '')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd').replace(/Đ/g, 'D')
-        .toLowerCase().replace(/\s+/g, ' ').trim();
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function cleanVoiceTranscript(raw) {
+      return String(raw || '')
+        .replace(/[.,!?;:]+$/g, '')
+        .replace(/\b(10|11|12)\s*([a-eA-E])\s*(\d)\b/g, (m, g, l, n) => g + l.toUpperCase() + n)
+        .replace(/\s+/g, ' ')
+        .trim();
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
@@ -1126,17 +1274,12 @@
 
     function showToast(msg, type, undoQueueId) {
       const el = document.getElementById('toast');
-      const msgEl = document.getElementById('toast-msg');
-      const undoBtn = document.getElementById('toast-undo');
-      msgEl.textContent = msg;
+      document.getElementById('toast-msg').textContent = msg;
       STATE.lastUndoQueueId = undoQueueId || null;
-      undoBtn.classList.toggle('hidden', !undoQueueId);
+      document.getElementById('toast-undo').classList.toggle('hidden', !undoQueueId);
       el.className = 'toast show' + (type ? ' ' + type : '');
       clearTimeout(el._timer);
-      el._timer = setTimeout(() => {
-        el.classList.remove('show');
-        STATE.lastUndoQueueId = null;
-      }, undoQueueId ? 4200 : 2600);
+      el._timer = setTimeout(() => { el.classList.remove('show'); STATE.lastUndoQueueId = null; }, undoQueueId ? 4200 : 2800);
     }
 
     function undoLastScanToast() {
@@ -1158,9 +1301,7 @@
     }
 
     async function releaseScreenWakeLock() {
-      try {
-        if (STATE.wakeLock) { await STATE.wakeLock.release(); STATE.wakeLock = null; }
-      } catch (e) {}
+      try { if (STATE.wakeLock) { await STATE.wakeLock.release(); STATE.wakeLock = null; } } catch (e) {}
     }
 
     function playBeep(type) {
@@ -1196,14 +1337,13 @@
     }
 
     function vibratePhone(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
-
     function safeSetLocal(key, valStr) {
       try { localStorage.setItem(key, valStr); return true; }
       catch (e) { showToast('Bộ nhớ tạm đầy! Hãy đồng bộ lên hệ thống.', 'err'); return false; }
     }
 
     // =========================================================================
-    // 3. TỰ NHẢY TUẦN 2 LỚP + TỰ DỌN RÁC THEO NGÀY + NẠP DANH MỤC SỐNG
+    // 3. TỰ NHẢY TUẦN + DỌN RÁC THEO NGÀY + NẠP DANH MỤC SỐNG V33.5
     // =========================================================================
     function autoSwitchWeekOfflineLayer() {
       if (!STATE.catalog || !STATE.catalog.schedule || !Array.isArray(STATE.catalog.schedule.weeks)) return;
@@ -1243,8 +1383,7 @@
       sel.innerHTML = '';
       for (let i = 1; i <= 35; i++) {
         const opt = document.createElement('option');
-        opt.value = 'Tuần ' + i;
-        opt.textContent = 'Tuần ' + i;
+        opt.value = 'Tuần ' + i; opt.textContent = 'Tuần ' + i;
         sel.appendChild(opt);
       }
     }
@@ -1258,10 +1397,7 @@
 
       const hasCat = STATE.catalog && STATE.catalog.studentsByClass;
       document.getElementById('need-sync-banner').classList.toggle('hidden', !!hasCat);
-      if (!hasCat) {
-        document.getElementById('catalog-status').textContent = 'Chưa nạp HS';
-        return;
-      }
+      if (!hasCat) { document.getElementById('catalog-status').textContent = 'Chưa nạp HS'; return; }
 
       const byCls = STATE.catalog.studentsByClass || {};
       const clsMeta = STATE.catalog.classMeta || {};
@@ -1303,7 +1439,7 @@
         if (!seenUid.has(uid)) {
           seenUid.add(uid);
           STATE.searchableRules.push({
-            uid, code, label: ten, detail: ten, diem, phanHe: base.phanHe,
+            uid, code, label: ten, detail: ten, nhom: base.nhom, diem, phanHe: base.phanHe,
             aliasesNorm: aliases.map(normalizeVN),
             fullNorm: normalizeVN(code + ' ' + ten + ' ' + base.nhom + ' ' + aliases.join(' '))
           });
@@ -1316,7 +1452,7 @@
             if (seenUid.has(suid)) return;
             seenUid.add(suid);
             STATE.searchableRules.push({
-              uid: suid, code, label: ten, detail: sc, diem, phanHe: base.phanHe,
+              uid: suid, code, label: ten, detail: sc, nhom: base.nhom, diem, phanHe: base.phanHe,
               aliasesNorm: [], fullNorm: normalizeVN(code + ' ' + ten + ' ' + sc)
             });
           });
@@ -1330,7 +1466,7 @@
         if (seenUid.has(suid)) return;
         seenUid.add(suid);
         STATE.searchableRules.unshift({
-          uid: suid, code: sc.code, label: parent.ten, detail: sc.detail,
+          uid: suid, code: sc.code, label: parent.ten, detail: sc.detail, nhom: parent.nhom,
           diem: parent.diem, phanHe: parent.phanHe,
           aliasesNorm: sc.aliases.map(normalizeVN),
           fullNorm: normalizeVN(sc.code + ' ' + parent.ten + ' ' + sc.detail + ' ' + sc.aliases.join(' '))
@@ -1339,6 +1475,7 @@
 
       STATE.staffDirectory = Array.isArray(STATE.catalog.staffDirectory) ? STATE.catalog.staffDirectory : [];
       renderQuickShortcutChips();
+      renderFullRulesBrowser();
     }
 
     async function syncCatalogFromServer(silent) {
@@ -1347,10 +1484,10 @@
         return;
       }
       if (!navigator.onLine) {
-        if (!silent) showToast('Đang mất mạng — dùng dữ liệu đã lưu sẵn trên máy', 'warn');
+        if (!silent) showToast('Đang mất mạng — dùng dữ liệu đã lưu trên máy', 'warn');
         return;
       }
-      if (!silent) showToast('Đang nạp 25 lớp & Bảng điểm thật...', 'warn');
+      if (!silent) showToast('Đang nạp 25 lớp & Bảng điểm V33.5...', 'warn');
       try {
         const res = await fetch(getApiUrl() + '?action=get_offline_catalog');
         const data = await res.json();
@@ -1363,9 +1500,9 @@
           STATE.profile.week = data.schedule.currentWeek;
           safeSetLocal(STORAGE_KEYS.PROFILE, JSON.stringify(STATE.profile));
           renderActorBar();
-          showToast('Đã tự động chuyển sang ' + STATE.profile.week, 'ok');
+          showToast('Tự động chuyển sang ' + STATE.profile.week, 'ok');
         } else if (!silent) {
-          showToast('Đã nạp ' + STATE.studentsFlat.length + ' HS & ' + STATE.rulesByCode.size + ' mục điểm!', 'ok');
+          showToast('Đã nạp ' + STATE.studentsFlat.length + ' HS & ' + STATE.rulesByCode.size + ' mục điểm V33.5!', 'ok');
         }
         document.getElementById('storage-kb-label').textContent = calcStorageUsageKB() + ' KB';
       } catch (err) {
@@ -1374,7 +1511,7 @@
     }
 
     // =========================================================================
-    // 4. ĐA CHỨC DANH KIÊM NHIỆM & TÌM NHANH TRONG HEADER
+    // 4. ĐA CHỨC DANH, TÌM NHANH HS & THU ÂM GIỌNG NÓI CHUẨN TIẾNG VIỆT
     // =========================================================================
     function getActiveRoleObj() {
       const roles = (STATE.profile.roles && STATE.profile.roles.length) ? STATE.profile.roles : [{ label: 'Sao đỏ Chi đoàn', roleCode: 'SAO_DO' }];
@@ -1393,9 +1530,8 @@
 
     function renderActorBar() {
       const nameEl = document.getElementById('lbl-actor-name');
-      const weekEl = document.getElementById('lbl-week-txt');
+      document.getElementById('lbl-week-txt').textContent = STATE.profile.week || 'Tuần 15';
       const pillsBar = document.getElementById('role-pills-bar');
-      weekEl.textContent = STATE.profile.week || 'Tuần 15';
 
       if (!STATE.profile.hoTen) {
         nameEl.textContent = 'Chạm để chọn tên của bạn';
@@ -1408,8 +1544,7 @@
         pillsBar.classList.remove('hidden');
         pillsBar.innerHTML = roles.map((r, i) =>
           '<button type="button" class="role-pill ' + (i === (STATE.profile.activeRoleIdx || 0) ? 'active' : '') + '" onclick="selectActiveRole(' + i + ')">' +
-            escapeHtml(r.label) +
-          '</button>'
+            escapeHtml(r.label) + '</button>'
         ).join('');
       } else {
         pillsBar.classList.add('hidden');
@@ -1436,18 +1571,12 @@
       }
     }
 
-    function focusHeaderSearch() {
-      switchTab('scan');
-      const inp = document.getElementById('hdr-search-inp');
-      if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    }
-
     function onHeaderSearchInput() {
       const q = normalizeVN(document.getElementById('hdr-search-inp').value);
       const drop = document.getElementById('hdr-search-drop');
       if (q.length < 2) { drop.classList.add('hidden'); drop.innerHTML = ''; return; }
       const tokens = q.split(' ').filter(Boolean);
-      const matches = STATE.studentsFlat.filter(s => tokens.every(t => s.searchKey.includes(t))).slice(0, 14);
+      const matches = STATE.studentsFlat.filter(s => tokens.every(t => s.searchKey.includes(t))).slice(0, 15);
       drop.classList.remove('hidden');
       if (!matches.length) {
         drop.innerHTML = '<div style="padding:12px;text-align:center;color:var(--muted);font-size:13px;">Không tìm thấy học sinh khớp "' + escapeHtml(q) + '"</div>';
@@ -1457,7 +1586,7 @@
         '<div class="suggest-row" data-si="' + idx + '">' +
           '<div>' +
             '<div style="font-weight:800;font-size:14.5px;">' + escapeHtml(s.hoTen) + '</div>' +
-            '<div style="font-size:11.5px;color:var(--muted);">Mã: ' + escapeHtml(s.maHS) + (s.ngaySinh ? ' • NS: ' + escapeHtml(s.ngaySinh) : '') + '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);">Mã: <b>' + escapeHtml(s.maHS) + '</b> • NS: <b>' + escapeHtml(s.ngaySinh || '---') + '</b></div>' +
           '</div>' +
           '<span class="stu-cls-pill">' + escapeHtml(s.lop) + '</span>' +
         '</div>'
@@ -1469,57 +1598,187 @@
           drop.classList.add('hidden');
           document.getElementById('hdr-search-inp').blur();
           switchTab('scan');
-          handleStudentPicked(st);
+          // Khi tìm HS bằng tay -> luôn mở thẳng Bottom Sheet để chọn lỗi / điểm thưởng ngay
+          handleStudentPicked(st, true);
         };
       });
     }
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('.hdr-search-wrap')) {
-        document.getElementById('hdr-search-drop').classList.add('hidden');
-      }
+      if (!e.target.closest('.hdr-search-wrap')) document.getElementById('hdr-search-drop').classList.add('hidden');
     });
 
     function startVoiceSearch() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { showToast('Trình duyệt không hỗ trợ giọng nói', 'warn'); return; }
-      const recog = new SR();
-      recog.lang = 'vi-VN';
       const btn = document.getElementById('btn-voice');
-      btn.style.background = 'rgba(239, 68, 68, 0.85)';
-      recog.onresult = (e) => {
-        document.getElementById('hdr-search-inp').value = e.results[0][0].transcript || '';
-        onHeaderSearchInput();
-      };
-      recog.onend = () => { btn.style.background = ''; };
-      recog.start();
+      // Bấm lần 2 để dừng nghe
+      if (STATE.voiceRecog) {
+        try { STATE.voiceRecog.stop(); } catch (e) {}
+        STATE.voiceRecog = null;
+        btn.classList.remove('listening');
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Trình duyệt chưa hỗ trợ Micrô web (hãy dùng Chrome/Edge hoặc phím 🎤 trên bàn phím)', 'warn');
+        return;
+      }
+      try {
+        const recog = new SR();
+        STATE.voiceRecog = recog;
+        recog.lang = 'vi-VN';
+        recog.interimResults = true;
+        recog.continuous = false;
+        recog.maxAlternatives = 1;
+
+        recog.onstart = () => {
+          btn.classList.add('listening');
+          showToast('🎤 Đang nghe... Hãy đọc tên học sinh + lớp (vd: An 10A1)', '');
+        };
+        recog.onresult = (e) => {
+          let txt = '';
+          for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+          const cleaned = cleanVoiceTranscript(txt);
+          if (cleaned) {
+            document.getElementById('hdr-search-inp').value = cleaned;
+            onHeaderSearchInput();
+          }
+        };
+        recog.onerror = (e) => {
+          btn.classList.remove('listening');
+          STATE.voiceRecog = null;
+          const code = (e && e.error) ? e.error : '';
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            showToast('Chưa cấp quyền Micrô! Bấm biểu tượng cài đặt bên trái thanh địa chỉ → Cho phép Micrô.', 'err');
+          } else if (code === 'no-speech') {
+            showToast('Chưa nghe rõ giọng nói — bấm 🎤 và đọc rõ gần điện thoại hơn nhé.', 'warn');
+          } else if (code === 'network') {
+            showToast('Tìm kiếm giọng nói cần có kết nối Internet.', 'warn');
+          } else {
+            showToast('Lỗi Micrô (' + code + '). Hãy mở bằng Chrome/Safari thay vì Zalo.', 'warn');
+          }
+        };
+        recog.onend = () => {
+          btn.classList.remove('listening');
+          STATE.voiceRecog = null;
+        };
+        recog.start();
+      } catch (err) {
+        btn.classList.remove('listening');
+        STATE.voiceRecog = null;
+        showToast('Không mở được Micrô — hãy kiểm tra quyền Micrô trên Chrome/Safari.', 'err');
+      }
     }
 
     // =========================================================================
-    // 5. CAMERA TOÀN KHUNG ĐỈNH (TOP-DOCKED) + QUÉT NHIỀU ẢNH
+    // 5. CHẾ ĐỘ GHIM LỖI QUÉT NHANH SÂN TRƯỜNG & CAMERA ĐỈNH MÀN HÌNH
     // =========================================================================
+    function updateModeLabelsUI() {
+      document.getElementById('mode-btn-gate').classList.toggle('active', STATE.workMode === 'GATE');
+      document.getElementById('mode-btn-spot').classList.toggle('active', STATE.workMode === 'SPOT');
+
+      const pinBanner = document.getElementById('pinned-rule-banner');
+      const heroTitle = document.getElementById('hero-scan-title');
+      const heroDesc = document.getElementById('hero-scan-desc');
+      const camPill = document.getElementById('cam-mode-pill-txt');
+      const camPinLbl = document.getElementById('cam-pin-lbl');
+
+      if (STATE.workMode === 'SPOT' && STATE.pinnedRule) {
+        const p = STATE.pinnedRule;
+        const pts = (p.diem > 0 ? '+' : '') + p.diem + 'đ';
+        pinBanner.classList.remove('hidden');
+        document.getElementById('pinned-rule-txt').textContent = 'Đang ghim: ' + (p.detail || p.label) + ' (' + pts + ')';
+        heroTitle.textContent = 'Quét nhanh: ' + (p.detail || p.label);
+        heroDesc.textContent = 'Đưa thẻ vào là tự ghi lỗi đã ghim (' + pts + ') liên thanh';
+        camPill.textContent = 'Ghim: ' + (p.detail || p.label);
+        camPinLbl.textContent = 'Đổi lỗi';
+      } else {
+        pinBanner.classList.add('hidden');
+        if (STATE.workMode === 'GATE') {
+          heroTitle.textContent = 'Quét mã QR / Mã vạch';
+          heroDesc.textContent = 'Trực cổng (tự ghi Đi trễ) • Đẩy Camera lên đỉnh màn hình';
+          camPill.textContent = 'Trực cổng (Trễ)';
+        } else {
+          heroTitle.textContent = 'Quét thẻ chọn lỗi / thưởng';
+          heroDesc.textContent = 'Quét thẻ → Bật khung vuốt chọn trọn danh mục điểm V33.5';
+          camPill.textContent = 'Sân trường (Chọn lỗi)';
+        }
+        camPinLbl.textContent = 'Ghim lỗi';
+      }
+    }
+
     function setWorkMode(mode) {
       STATE.workMode = mode;
-      document.getElementById('mode-btn-gate').classList.toggle('active', mode === 'GATE');
-      document.getElementById('mode-btn-spot').classList.toggle('active', mode === 'SPOT');
-      document.getElementById('cam-mode-pill-txt').textContent = mode === 'GATE' ? 'Trực cổng (Trễ)' : 'Điểm danh / Gõ tắt';
       if (mode === 'GATE') applySmartDefaultRole('');
+      updateModeLabelsUI();
     }
 
     function toggleModeInsideCam() {
       setWorkMode(STATE.workMode === 'GATE' ? 'SPOT' : 'GATE');
-      showToast('Đã chuyển sang: ' + (STATE.workMode === 'GATE' ? 'Trực cổng (Tự gán Đi trễ)' : 'Điểm danh / Gõ tắt'), '');
+      showToast('Chế độ: ' + document.getElementById('cam-mode-pill-txt').textContent, '');
     }
 
+    function openPinRuleModal() {
+      document.getElementById('pin-search-inp').value = '';
+      renderPinPresetChips();
+      renderPinRuleList();
+      document.getElementById('pin-rule-modal').classList.remove('hidden');
+    }
+    function closePinRuleModal() { document.getElementById('pin-rule-modal').classList.add('hidden'); }
+
+    function renderPinPresetChips() {
+      const box = document.getElementById('pin-preset-chips');
+      const presets = [
+        { code: '2003', detail: 'Không sơ vin' },
+        { code: '2003', detail: 'Thiếu bảng tên / Thẻ học sinh' },
+        { code: '2003', detail: 'Đi dép lê / Đạp quai hậu' },
+        { code: '2002', detail: 'Nhuộm tóc / Tóc dài sai quy định' },
+        { code: '2017', detail: 'Nói tục / Chửi thề' },
+        { code: '2007', detail: 'Sử dụng điện thoại trong giờ học' },
+        { code: '1009', detail: null },
+        { code: '3001', detail: null }
+      ];
+      box.innerHTML = presets.map(p => {
+        const live = STATE.rulesByCode.get(p.code);
+        if (!live) return '';
+        const lbl = p.detail || live.ten;
+        const pts = (live.diem > 0 ? '+' : '') + live.diem + 'đ';
+        return '<button type="button" class="q-chip ' + (live.diem > 0 ? 'pos' : '') + '" onclick="pinRuleForFieldScan(\'' + p.code + '\',\'' + escapeHtml(lbl) + '\')">' +
+          escapeHtml(lbl) + ' (' + pts + ')</button>';
+      }).filter(Boolean).join('');
+    }
+
+    function renderPinRuleList() {
+      const q = normalizeVN(document.getElementById('pin-search-inp').value);
+      const tokens = q ? q.split(' ').filter(Boolean) : [];
+      const list = STATE.searchableRules.filter(r => !tokens.length || tokens.every(t => r.fullNorm.includes(t))).slice(0, 30);
+      const box = document.getElementById('pin-rule-list');
+      box.innerHTML = list.map((r, i) => {
+        const pCls = r.diem > 0 ? 'pts-pos' : (r.diem === 0 ? 'pts-zero' : 'pts-neg');
+        const pStr = (r.diem > 0 ? '+' : '') + r.diem + 'đ';
+        return '<div class="suggest-row" data-pi="' + i + '">' +
+          '<div><div style="font-weight:800;font-size:13.5px;">' + escapeHtml(r.detail) + '</div>' +
+          '<div style="font-size:11px;color:var(--muted);">[' + escapeHtml(r.code) + '] ' + escapeHtml(r.label) + '</div></div>' +
+          '<span class="pts-pill ' + pCls + '">' + pStr + '</span></div>';
+      }).join('');
+      box.querySelectorAll('.suggest-row').forEach((el, i) => {
+        el.onclick = () => pinRuleForFieldScan(list[i].code, list[i].detail);
+      });
+    }
+
+    function pinRuleForFieldScan(code, customDetail) {
+      STATE.pinnedRule = buildLiveRuleObj(code, customDetail);
+      STATE.workMode = 'SPOT';
+      updateModeLabelsUI();
+      closePinRuleModal();
+      showToast('Đã ghim: ' + (STATE.pinnedRule.detail || STATE.pinnedRule.label), 'ok');
+    }
+
+    function clearPinnedRule() { STATE.pinnedRule = null; updateModeLabelsUI(); }
+
     function onCenterFabClick() {
-      if (STATE.activeTab !== 'scan') {
-        switchTab('scan');
-        startScanner();
-      } else if (STATE.isScanning) {
-        stopScanner();
-      } else {
-        startScanner();
-      }
+      if (STATE.activeTab !== 'scan') { switchTab('scan'); startScanner(); }
+      else if (STATE.isScanning) { stopScanner(); }
+      else { startScanner(); }
     }
 
     function findStudentByScannedCode(rawText) {
@@ -1540,11 +1799,10 @@
     async function startScanner() {
       if (STATE.isScanning) return;
       if (!STATE.studentsFlat.length) {
-        showToast('Chưa nạp 25 lớp! Đang tải dữ liệu...', 'warn');
+        showToast('Đang tải danh sách 25 lớp...', 'warn');
         if (navigator.onLine) await syncCatalogFromServer(false);
         if (!STATE.studentsFlat.length) return;
       }
-
       switchTab('scan');
       document.body.classList.add('scanning-mode');
       document.getElementById('top-cam-panel').classList.remove('hidden');
@@ -1561,24 +1819,19 @@
           experimentalFeatures: { useBarCodeDetectorIfSupported: true },
           verbose: false
         });
-
         await STATE.scanner.start(
           { facingMode: 'environment' },
           {
             fps: 12,
-            qrbox: (w, h) => ({
-              width: Math.max(190, Math.floor(Math.min(w * 0.8, 300))),
-              height: Math.max(140, Math.floor(Math.min(h * 0.65, 200)))
-            }),
+            qrbox: (w, h) => ({ width: Math.max(190, Math.floor(Math.min(w * 0.8, 300))), height: Math.max(140, Math.floor(Math.min(h * 0.65, 200))) }),
             videoConstraints: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
           },
-          onCodeDecoded,
-          () => {}
+          onCodeDecoded, () => {}
         );
-
         STATE.isScanning = true;
         requestScreenWakeLock();
         setupCameraCapabilities();
+        renderQueueUI();
       } catch (err) {
         document.body.classList.remove('scanning-mode');
         document.getElementById('top-cam-panel').classList.add('hidden');
@@ -1587,12 +1840,7 @@
     }
 
     async function stopScanner() {
-      try {
-        if (STATE.scanner && STATE.isScanning) {
-          await STATE.scanner.stop();
-          await STATE.scanner.clear();
-        }
-      } catch (e) {}
+      try { if (STATE.scanner && STATE.isScanning) { await STATE.scanner.stop(); await STATE.scanner.clear(); } } catch (e) {}
       STATE.isScanning = false;
       STATE.flashOn = false;
       releaseScreenWakeLock();
@@ -1601,14 +1849,13 @@
       document.getElementById('zoom-bar').classList.add('hidden');
       document.getElementById('top-cam-panel').classList.add('hidden');
       document.body.classList.remove('scanning-mode');
+      renderQueueUI();
     }
 
     function setupCameraCapabilities() {
       try {
         const caps = STATE.scanner.getRunningTrackCameraCapabilities();
-        if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
-          document.getElementById('btn-flash').disabled = false;
-        }
+        if (caps && caps.torchFeature && caps.torchFeature().isSupported()) document.getElementById('btn-flash').disabled = false;
         if (caps && caps.zoomFeature && caps.zoomFeature().isSupported()) {
           const zf = caps.zoomFeature();
           const slider = document.getElementById('zoom-slider');
@@ -1668,7 +1915,7 @@
       const lastTs = STATE.recentScanTimes.get(student.maHS) || 0;
       if (nowMs - lastTs < 8000) return;
       STATE.recentScanTimes.set(student.maHS, nowMs);
-      handleStudentPicked(student);
+      handleStudentPicked(student, false);
     }
 
     async function handleImageFilesScan(event) {
@@ -1682,14 +1929,14 @@
         verbose: false
       });
 
-      const lateRule = buildLiveRuleObj('2001', 'Đi học trễ');
+      const autoRule = (STATE.workMode === 'SPOT' && STATE.pinnedRule) ? STATE.pinnedRule : buildLiveRuleObj('2001', 'Đi học trễ');
       let ok = 0;
       showToast('Đang đọc ' + files.length + ' ảnh thẻ...', 'warn');
       for (const f of files) {
         try {
           const code = await fileScanner.scanFile(f, false);
           const st = findStudentByScannedCode(code);
-          if (st) { pushRecordToQueue(st, [lateRule], '', null); ok++; }
+          if (st) { pushRecordToQueue(st, [autoRule], '', null); ok++; }
         } catch (e) {}
       }
       try { await fileScanner.clear(); } catch (e) {}
@@ -1703,7 +1950,7 @@
     }
 
     // =========================================================================
-    // 6. XỬ LÝ HỌC SINH VỪA QUÉT & GÕ TẮT LỖI/THƯỞNG SỐNG
+    // 6. BOTTOM SHEET CHỌN LỖI / ĐIỂM THƯỞNG (CUỘN MƯỢT 100%, KHÔNG BỊ CHE)
     // =========================================================================
     function buildLiveRuleObj(code, customDetail) {
       const r = STATE.rulesByCode.get(String(code));
@@ -1711,52 +1958,94 @@
       return { code: String(code), label: customDetail || ('Mã ' + code), detail: customDetail || ('Mã ' + code), diem: 0, phanHe: '' };
     }
 
-    function handleStudentPicked(student) {
-      const nowInfo = captureNowVN();
-      applySmartDefaultRole(student.lop);
-      playBeep('ok'); vibratePhone(80); flashCamStage('flash-ok');
-
-      if (STATE.workMode === 'GATE') {
-        const initRules = [buildLiveRuleObj('2001', 'Đi học trễ')];
-        const qItem = pushRecordToQueue(student, initRules, '', nowInfo);
-        STATE.activeDraft = { linkedQueueId: qItem.id, student, nowInfo, selectedRules: [...qItem.rules], note: '' };
-        renderActiveStudentCard(true);
-        showToast(student.hoTen + ' (' + student.lop + ') — Trễ ' + nowInfo.timeVN, 'ok', qItem.id);
-      } else {
-        STATE.activeDraft = { linkedQueueId: null, student, nowInfo, selectedRules: [], note: '' };
-        renderActiveStudentCard(false);
-        showToast(student.hoTen + ' (' + student.lop + ') — Gõ tắt lỗi/thưởng', '');
-        setTimeout(() => { const inp = document.getElementById('rule-quick-input'); if (inp) inp.focus(); }, 100);
-      }
+    function updateLastScanMiniCard(qItem) {
+      const box = document.getElementById('last-scan-mini');
+      if (!qItem) { box.classList.add('hidden'); return; }
+      STATE.lastScannedQueueId = qItem.id;
+      const totalPts = (qItem.rules || []).reduce((s, r) => s + (Number(r.diem) || 0), 0);
+      const summary = (qItem.rules || []).map(r => r.detail || r.label).join(', ');
+      document.getElementById('last-scan-name').textContent = qItem.hoTen + ' (' + qItem.lop + ')';
+      document.getElementById('last-scan-sub').textContent = qItem.timeVN + ' • ' + summary;
+      const ptsEl = document.getElementById('last-scan-pts');
+      ptsEl.textContent = (totalPts > 0 ? '+' : '') + totalPts + 'đ';
+      ptsEl.className = 'pts-pill ' + (totalPts > 0 ? 'pts-pos' : (totalPts < 0 ? 'pts-neg' : 'pts-zero'));
+      box.classList.remove('hidden');
     }
 
-    function renderActiveStudentCard(isGateAutoSaved) {
-      const wrap = document.getElementById('active-stu-wrap');
+    function reopenLastScanSheet() {
+      if (STATE.lastScannedQueueId) editQueueItem(STATE.lastScannedQueueId);
+    }
+
+    function handleStudentPicked(student, forceOpenSheet) {
+      const nowInfo = captureNowVN();
+      applySmartDefaultRole(student.lop);
+
+      const isAutoMode = (STATE.workMode === 'GATE') || (STATE.workMode === 'SPOT' && STATE.pinnedRule);
+      if (isAutoMode && !forceOpenSheet) {
+        // Quét liên thanh (Trực cổng / Ghim lỗi sân trường): lưu ngay vào Hàng chờ, hiện thẻ tóm tắt nhỏ để không cản Camera
+        const autoRule = (STATE.workMode === 'GATE') ? buildLiveRuleObj('2001', 'Đi học trễ') : Object.assign({}, STATE.pinnedRule);
+        playBeep(autoRule.diem > 0 ? 'pos' : 'ok');
+        vibratePhone(80);
+        flashCamStage(autoRule.diem > 0 ? 'flash-pos' : 'flash-ok');
+
+        const qItem = pushRecordToQueue(student, [autoRule], '', nowInfo);
+        updateLastScanMiniCard(qItem);
+        showToast(student.hoTen + ' (' + student.lop + ') — ' + (autoRule.detail || autoRule.label), 'ok', qItem.id);
+        return;
+      }
+
+      // Chế độ Chọn lỗi/thưởng (hoặc tìm HS quên thẻ bằng tay): mở Bottom Sheet cuộn mượt nổi trên cùng
+      playBeep('ok'); vibratePhone(70); flashCamStage('flash-ok');
+      const initRules = (STATE.workMode === 'GATE')
+        ? [buildLiveRuleObj('2001', 'Đi học trễ')]
+        : (STATE.pinnedRule ? [Object.assign({}, STATE.pinnedRule)] : []);
+
+      STATE.activeDraft = { linkedQueueId: null, student, nowInfo, selectedRules: initRules, note: '' };
+      STATE.rulesBrowserCat = 'ALL';
+      openStudentSheetUI(false);
+    }
+
+    function openStudentSheetUI(isLinkedQueueEdit) {
+      const modal = document.getElementById('student-sheet-modal');
       const d = STATE.activeDraft;
-      if (!d) { wrap.classList.add('hidden'); return; }
-      wrap.classList.remove('hidden');
+      if (!d) { dismissActiveStudent(); return; }
+
+      document.body.classList.add('sheet-open');
+      modal.classList.remove('hidden');
+      document.getElementById('sync-float-bar').classList.add('hidden');
 
       const totalPts = d.selectedRules.reduce((s, r) => s + (Number(r.diem) || 0), 0);
-      document.getElementById('active-card-title').textContent = isGateAutoSaved ? 'Đã vào hàng chờ (gắn thêm lỗi nếu cần)' : 'Gõ tắt lỗi / điểm thưởng';
+      document.getElementById('active-card-title').textContent = isLinkedQueueEdit
+        ? 'Đổi / Thêm lỗi cho lượt trong Hàng chờ'
+        : 'Chọn lỗi / điểm thưởng V33.5';
       const badge = document.getElementById('active-sum-badge');
       badge.textContent = d.selectedRules.length ? (d.selectedRules.length + ' mục • ' + (totalPts > 0 ? '+' : '') + totalPts + 'đ') : '0 mục';
       badge.className = 'pts-pill ' + (totalPts > 0 ? 'pts-pos' : (totalPts < 0 ? 'pts-neg' : 'pts-zero'));
 
       document.getElementById('act-name').textContent = d.student.hoTen;
-      document.getElementById('act-meta').textContent = 'Mã: ' + (d.student.maHS || '---') + ' • ' + d.nowInfo.timeVN + ' (' + d.nowInfo.dateVN + ')' + (d.student.ngaySinh ? ' • NS: ' + d.student.ngaySinh : '');
       document.getElementById('act-class').textContent = d.student.lop;
+      document.getElementById('act-mahs').textContent = d.student.maHS || '---';
+      document.getElementById('act-dob').textContent = d.student.ngaySinh || 'Chưa có';
+      document.getElementById('act-gvcn').textContent = d.student.gvcn || '---';
+      document.getElementById('act-time').textContent = d.nowInfo.timeVN + ' (' + d.nowInfo.dateVN + ')';
 
       const noteInp = document.getElementById('act-note');
       if (document.activeElement !== noteInp) noteInp.value = d.note || '';
-      document.getElementById('spot-save-actions').classList.toggle('hidden', isGateAutoSaved);
+
+      document.getElementById('sheet-ftr-spot').classList.toggle('hidden', isLinkedQueueEdit);
+      document.getElementById('sheet-ftr-auto').classList.toggle('hidden', !isLinkedQueueEdit);
+
       renderPickedTags();
+      setRulesBrowserCat(STATE.rulesBrowserCat);
+      const scrollBody = document.getElementById('sheet-scroll-body');
+      if (scrollBody) scrollBody.scrollTop = 0;
     }
 
     function renderPickedTags() {
       const d = STATE.activeDraft;
       const box = document.getElementById('act-picked-tags');
       if (!d || !d.selectedRules.length) {
-        box.innerHTML = '<span style="font-size:12px;color:var(--muted);">Gõ tắt bên dưới (sp, sk, phep, kp, bt, sv, 10...) hoặc chạm nhanh:</span>';
+        box.innerHTML = '<span style="font-size:12px;color:var(--muted);">Gõ tắt bên dưới hoặc vuốt chọn trực tiếp trong danh mục V33.5:</span>';
         return;
       }
       box.innerHTML = d.selectedRules.map((r, i) => {
@@ -1769,12 +2058,14 @@
     function renderQuickShortcutChips() {
       const box = document.getElementById('quick-shortcut-chips');
       const presets = [
+        { code: '2001', detail: 'Đi học trễ', short: 'Đi trễ' },
+        { code: '2003', detail: 'Không sơ vin', short: 'Không sơ vin' },
+        { code: '2003', detail: 'Thiếu bảng tên / Thẻ học sinh', short: 'Thiếu thẻ' },
+        { code: '2003', detail: 'Đi dép lê / Đạp quai hậu', short: 'Dép lê' },
+        { code: '2002', detail: 'Nhuộm tóc / Tóc dài sai quy định', short: 'Nhuộm tóc' },
+        { code: '2017', detail: null, short: 'Nói tục' },
         { code: '1007', detail: null, short: 'CP Sáng' },
         { code: '1009', detail: null, short: 'KP Sáng' },
-        { code: '1006', detail: null, short: 'Trốn tiết' },
-        { code: '2003', detail: 'Thiếu bảng tên / Thẻ học sinh', short: 'Thiếu thẻ' },
-        { code: '2003', detail: 'Không sơ vin', short: 'Không sơ vin' },
-        { code: '2017', detail: null, short: 'Nói tục' },
         { code: '3001', detail: null, short: '+ Điểm 10' },
         { code: '3003', detail: null, short: '+ Việc tốt' }
       ];
@@ -1791,6 +2082,39 @@
       addRuleToActiveDraft(buildLiveRuleObj(code, customDetail || null));
     }
 
+    function setRulesBrowserCat(cat) {
+      STATE.rulesBrowserCat = cat;
+      document.querySelectorAll('#cat-filter-row .cat-pill').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-cat') === cat);
+      });
+      renderFullRulesBrowser();
+    }
+
+    function renderFullRulesBrowser() {
+      const box = document.getElementById('full-rules-list');
+      if (!box) return;
+      const cat = STATE.rulesBrowserCat;
+      const allLive = Array.from(STATE.rulesByCode.values());
+      const filtered = allLive.filter(r => {
+        if (cat === 'ATT') return /^10/.test(r.code);
+        if (cat === 'MINUS') return r.diem < 0 && !/^10/.test(r.code);
+        if (cat === 'PLUS') return r.diem > 0;
+        return true;
+      });
+      if (!filtered.length) {
+        box.innerHTML = '<div style="padding:10px;text-align:center;color:var(--muted);font-size:12.5px;">Chưa có mục điểm trong nhóm này</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(r => {
+        const pCls = r.diem > 0 ? 'pts-pos' : (r.diem === 0 ? 'pts-zero' : 'pts-neg');
+        const pStr = (r.diem > 0 ? '+' : '') + r.diem + 'đ';
+        return '<div class="suggest-row" onclick="pickQuickChip(\'' + escapeHtml(r.code) + '\',\'\')">' +
+          '<div><div style="font-weight:800;font-size:13px;">[' + escapeHtml(r.code) + '] ' + escapeHtml(r.ten) + '</div>' +
+          '<div style="font-size:11px;color:var(--muted);">' + escapeHtml(r.nhom || '') + '</div></div>' +
+          '<span class="pts-pill ' + pCls + '">' + pStr + '</span></div>';
+      }).join('');
+    }
+
     function onRuleQuickSearch() {
       const raw = document.getElementById('rule-quick-input').value;
       const q = normalizeVN(raw);
@@ -1805,7 +2129,7 @@
         else if (tokens.every(t => r.fullNorm.includes(t))) text.push(r);
       });
 
-      const merged = exact.concat(prefix, text).slice(0, 14);
+      const merged = exact.concat(prefix, text).slice(0, 16);
       box.classList.remove('hidden');
       if (!merged.length) {
         box.innerHTML = '<div style="padding:10px;text-align:center;color:var(--muted);font-size:13px;">Không khớp "' + escapeHtml(raw) + '"</div>';
@@ -1815,8 +2139,8 @@
         const pCls = r.diem > 0 ? 'pts-pos' : (r.diem === 0 ? 'pts-zero' : 'pts-neg');
         const pStr = (r.diem > 0 ? '+' : '') + r.diem + 'đ';
         return '<div class="suggest-row" data-i="' + i + '">' +
-          '<div><div style="font-weight:800;font-size:14px;">' + escapeHtml(r.detail) + '</div>' +
-          '<div style="font-size:11.5px;color:var(--muted);">[' + escapeHtml(r.code) + '] ' + escapeHtml(r.label) + '</div></div>' +
+          '<div><div style="font-weight:800;font-size:13.5px;">' + escapeHtml(r.detail) + '</div>' +
+          '<div style="font-size:11px;color:var(--muted);">[' + escapeHtml(r.code) + '] ' + escapeHtml(r.label) + '</div></div>' +
           '<span class="pts-pill ' + pCls + '">' + pStr + '</span></div>';
       }).join('');
 
@@ -1836,12 +2160,17 @@
       if (!d.selectedRules.some(r => r.code === ruleObj.code && r.detail === ruleObj.detail)) {
         d.selectedRules.push(ruleObj);
       }
-      if (ruleObj.diem > 0) { playBeep('pos'); flashCamStage('flash-pos'); }
+      if (ruleObj.diem > 0) playBeep('pos');
       if (d.linkedQueueId) {
         const q = STATE.queue.find(x => x.id === d.linkedQueueId);
-        if (q) { q.rules = [...d.selectedRules]; saveQueueToStorage(); }
+        if (q) { q.rules = [...d.selectedRules]; saveQueueToStorage(); updateLastScanMiniCard(q); }
       }
-      renderActiveStudentCard(!!d.linkedQueueId);
+      // Cập nhật badge & tag mà không nhảy thanh cuộn
+      const totalPts = d.selectedRules.reduce((s, r) => s + (Number(r.diem) || 0), 0);
+      const badge = document.getElementById('active-sum-badge');
+      badge.textContent = d.selectedRules.length + ' mục • ' + (totalPts > 0 ? '+' : '') + totalPts + 'đ';
+      badge.className = 'pts-pill ' + (totalPts > 0 ? 'pts-pos' : (totalPts < 0 ? 'pts-neg' : 'pts-zero'));
+      renderPickedTags();
     }
 
     function removePickedRule(idx) {
@@ -1854,9 +2183,13 @@
       d.selectedRules.splice(idx, 1);
       if (d.linkedQueueId) {
         const q = STATE.queue.find(x => x.id === d.linkedQueueId);
-        if (q) { q.rules = [...d.selectedRules]; saveQueueToStorage(); }
+        if (q) { q.rules = [...d.selectedRules]; saveQueueToStorage(); updateLastScanMiniCard(q); }
       }
-      renderActiveStudentCard(!!d.linkedQueueId);
+      const totalPts = d.selectedRules.reduce((s, r) => s + (Number(r.diem) || 0), 0);
+      const badge = document.getElementById('active-sum-badge');
+      badge.textContent = d.selectedRules.length ? (d.selectedRules.length + ' mục • ' + (totalPts > 0 ? '+' : '') + totalPts + 'đ') : '0 mục';
+      badge.className = 'pts-pill ' + (totalPts > 0 ? 'pts-pos' : (totalPts < 0 ? 'pts-neg' : 'pts-zero'));
+      renderPickedTags();
     }
 
     function onActiveNoteInput(val) {
@@ -1871,20 +2204,23 @@
 
     function dismissActiveStudent() {
       STATE.activeDraft = null;
-      document.getElementById('active-stu-wrap').classList.add('hidden');
+      document.body.classList.remove('sheet-open');
+      document.getElementById('student-sheet-modal').classList.add('hidden');
       document.getElementById('rule-quick-input').value = '';
       document.getElementById('rule-suggest-box').classList.add('hidden');
+      renderQueueUI();
     }
 
     async function commitActiveStudent(tryPushNow) {
       const d = STATE.activeDraft;
       if (!d) return;
       if (!d.selectedRules.length) {
-        showToast('Vui lòng gõ tắt hoặc chọn ít nhất 1 lỗi / điểm thưởng', 'warn');
+        showToast('Vui lòng chọn ít nhất 1 lỗi hoặc điểm thưởng', 'warn');
         document.getElementById('rule-quick-input').focus();
         return;
       }
       const qItem = pushRecordToQueue(d.student, d.selectedRules, d.note, d.nowInfo);
+      updateLastScanMiniCard(qItem);
       const name = d.student.hoTen, cls = d.student.lop;
       const isReward = d.selectedRules.every(r => r.diem > 0);
       dismissActiveStudent();
@@ -1924,6 +2260,10 @@
 
     function removeQueueItem(id) {
       STATE.queue = STATE.queue.filter(q => q.id !== id);
+      if (STATE.lastScannedQueueId === id) {
+        STATE.lastScannedQueueId = null;
+        document.getElementById('last-scan-mini').classList.add('hidden');
+      }
       if (STATE.activeDraft && STATE.activeDraft.linkedQueueId === id) dismissActiveStudent();
       saveQueueToStorage();
     }
@@ -1937,14 +2277,15 @@
         nowInfo: { dayVN: q.dayVN, dateVN: q.dateVN, timeVN: q.timeVN },
         selectedRules: [...(q.rules || [])], note: q.note || ''
       };
-      switchTab('scan');
-      renderActiveStudentCard(true);
-      document.getElementById('active-stu-wrap').scrollIntoView({ behavior: 'smooth' });
+      STATE.rulesBrowserCat = 'ALL';
+      openStudentSheetUI(true);
     }
 
     function clearAllQueue() {
       if (!STATE.queue.length || !confirm('Xóa toàn bộ ' + STATE.queue.length + ' mục chưa gửi?')) return;
       STATE.queue = [];
+      STATE.lastScannedQueueId = null;
+      document.getElementById('last-scan-mini').classList.add('hidden');
       dismissActiveStudent();
       saveQueueToStorage();
     }
@@ -1955,8 +2296,8 @@
       badge.textContent = cnt;
       badge.classList.toggle('hidden', cnt === 0);
 
-      const floatBar = document.getElementById('sync-float-bar');
-      floatBar.classList.toggle('hidden', cnt === 0 || STATE.isScanning);
+      const sheetOpen = document.body.classList.contains('sheet-open');
+      document.getElementById('sync-float-bar').classList.toggle('hidden', cnt === 0 || STATE.isScanning || sheetOpen);
       if (!STATE.isSyncing) {
         document.getElementById('btn-save-all').disabled = cnt === 0;
         document.getElementById('save-all-txt').textContent = 'ĐỒNG BỘ LÊN HỆ THỐNG (' + cnt + ' MỤC)';
@@ -1965,7 +2306,13 @@
       document.getElementById('queue-summary-title').textContent = cnt + ' mục đang chờ đồng bộ';
       const listEl = document.getElementById('queue-list');
       if (!cnt) {
-        listEl.innerHTML = '<div class="empty-box">Hàng chờ trống.<br>Chạm nút <b>Quét QR tròn ở giữa</b> để bắt đầu trực.</div>';
+        listEl.innerHTML =
+          '<div class="empty-card">' +
+            '<div class="empty-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></div>' +
+            '<div style="font-weight:800;font-size:15px;margin-bottom:4px;">Hàng chờ đang trống</div>' +
+            '<div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Các lượt quét ngoại tuyến sẽ tự lưu an toàn tại đây trước khi đẩy lên Google Sheets.</div>' +
+            '<button type="button" class="btn btn-primary btn-sm" style="max-width:220px;" onclick="startScanner()">Bắt đầu quét thẻ ngay</button>' +
+          '</div>';
         return;
       }
 
@@ -1977,25 +2324,21 @@
           const pts = r.diem !== 0 ? (' (' + (r.diem > 0 ? '+' : '') + r.diem + 'đ)') : '';
           return '<span class="tag-mini ' + cls + '">' + escapeHtml(r.detail || r.label) + pts + '</span>';
         }).join('');
-
         return '<div class="list-item ' + (isOldDay ? 'old-day' : '') + '">' +
           '<div class="stu-head">' +
             '<div>' +
-              '<div style="font-weight:800;font-size:15px;">' + (idx + 1) + '. ' + escapeHtml(item.hoTen) +
-                (isOldDay ? '<span class="old-badge">Ngày cũ chưa gửi</span>' : '') +
-              '</div>' +
-              '<div class="stu-sub">' + escapeHtml(item.timeVN) + ' (' + escapeHtml(item.dateVN) + ') • ' + escapeHtml(item.week) + ' • ' + escapeHtml(item.actorName || '') + '</div>' +
+              '<div style="font-weight:800;font-size:15px;">' + (idx + 1) + '. ' + escapeHtml(item.hoTen) + (isOldDay ? '<span class="old-badge">Ngày cũ chưa gửi</span>' : '') + '</div>' +
+              '<div style="font-size:11.5px;color:var(--muted);">' + escapeHtml(item.timeVN) + ' (' + escapeHtml(item.dateVN) + ') • ' + escapeHtml(item.week) + ' • ' + escapeHtml(item.actorName || '') + '</div>' +
             '</div>' +
             '<span class="stu-cls-pill">' + escapeHtml(item.lop) + '</span>' +
           '</div>' +
           '<div style="margin-top:6px;">' + tags + '</div>' +
-          (item.note ? '<div style="font-size:12.5px;color:var(--muted);margin-top:5px;">Ghi chú: ' + escapeHtml(item.note) + '</div>' : '') +
-          (item.lastError ? '<div style="font-size:12px;color:var(--err-fg);margin-top:5px;">' + escapeHtml(item.lastError) + '</div>' : '') +
+          (item.note ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">Ghi chú: ' + escapeHtml(item.note) + '</div>' : '') +
+          (item.lastError ? '<div style="font-size:12px;color:var(--err-fg);margin-top:4px;">' + escapeHtml(item.lastError) + '</div>' : '') +
           '<div style="display:flex;gap:6px;margin-top:9px;">' +
             '<button type="button" class="mini-btn" onclick="editQueueItem(\'' + item.id + '\')">Đổi / Thêm lỗi</button>' +
             '<button type="button" class="mini-btn" style="color:var(--err-fg);" onclick="removeQueueItem(\'' + item.id + '\')">Xóa</button>' +
-          '</div>' +
-        '</div>';
+          '</div></div>';
       }).join('');
     }
 
@@ -2005,13 +2348,9 @@
       if (!STATE.profile.hoTen) { showToast('Vui lòng chọn tên người trực trước khi đồng bộ!', 'warn'); openSettingsModal(); return; }
       if (!navigator.onLine) { showToast('Đang mất mạng — dữ liệu vẫn an toàn, sẽ tự gửi khi có sóng!', 'warn'); return; }
 
-      if (!stayOnScan) {
-        if (STATE.isScanning) await stopScanner();
-        switchTab('queue');
-      }
+      if (!stayOnScan) { if (STATE.isScanning) await stopScanner(); switchTab('queue'); }
 
-      const tasks = [];
-      const groupMap = new Map();
+      const tasks = [], groupMap = new Map();
       STATE.queue.forEach(item => {
         const actor = item.actorName || getFormattedActorString();
         const role = item.actorRole || getActiveRoleObj().roleCode;
@@ -2022,23 +2361,18 @@
             const t = {
               itemIds: [item.id],
               payload: {
-                clientTxId: 'QRV3_' + item.id + '_' + r.code + '_' + rIdx,
-                week: item.week || STATE.profile.week,
-                className: item.lop,
+                clientTxId: 'QRV32_' + item.id + '_' + r.code + '_' + rIdx,
+                week: item.week || STATE.profile.week, className: item.lop,
                 students: [{ maHS: item.maHS, hoTen: item.hoTen }],
-                ruleCode: String(r.code),
-                subReason: subText || r.label,
-                customDetail: subText || r.label,
+                ruleCode: String(r.code), subReason: subText || r.label, customDetail: subText || r.label,
                 forceRepeat: true,
-                modeTab: r.phanHe || (String(r.code) === '2001' ? '1_TRUC_TAI_CONG' : (['1001','1002','1003','1004','1005','1006','1007','1008','1009','1010'].includes(String(r.code)) ? '2_DIEM_DANH' : '3_CAP_NHAT_DOT_XUAT')),
-                modeLabel: 'Quét QR V3',
+                modeTab: r.phanHe || (String(r.code) === '2001' ? '1_TRUC_TAI_CONG' : (/^10/.test(String(r.code)) ? '2_DIEM_DANH' : '3_CAP_NHAT_DOT_XUAT')),
+                modeLabel: 'Quét QR V3.2',
                 capturedDay: item.dayVN, capturedDate: item.dateVN, capturedTime: item.timeVN,
-                customDate: item.dateVN, customTime: item.timeVN,
-                userName: actor, userRole: role
+                customDate: item.dateVN, customTime: item.timeVN, userName: actor, userRole: role
               }
             };
-            groupMap.set(key, t);
-            tasks.push(t);
+            groupMap.set(key, t); tasks.push(t);
           } else {
             const t = groupMap.get(key);
             t.itemIds.push(item.id);
@@ -2061,8 +2395,7 @@
         progFill.style.width = Math.round(((i + 1) / tasks.length) * 100) + '%';
         try {
           const res = await fetch(getApiUrl(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(tasks[i].payload)
           });
           const data = await res.json();
@@ -2077,18 +2410,15 @@
 
       const remaining = [], syncedNow = [], syncedAt = captureNowVN().timeVN;
       STATE.queue.forEach(item => {
-        if (failedById.has(item.id)) {
-          item.lastError = failedById.get(item.id);
-          remaining.push(item);
-        } else {
-          syncedNow.push({
-            hoTen: item.hoTen, lop: item.lop, timeVN: item.timeVN, dateVN: item.dateVN,
-            rules: item.rules, note: item.note, actorName: item.actorName, syncedAt
-          });
-        }
+        if (failedById.has(item.id)) { item.lastError = failedById.get(item.id); remaining.push(item); }
+        else { syncedNow.push({ hoTen: item.hoTen, lop: item.lop, timeVN: item.timeVN, dateVN: item.dateVN, rules: item.rules, note: item.note, actorName: item.actorName, syncedAt }); }
       });
 
       STATE.queue = remaining;
+      if (!remaining.length) {
+        STATE.lastScannedQueueId = null;
+        document.getElementById('last-scan-mini').classList.add('hidden');
+      }
       STATE.history = syncedNow.concat(STATE.history).slice(0, 100);
       safeSetLocal(STORAGE_KEYS.HISTORY, JSON.stringify(STATE.history));
       saveQueueToStorage();
@@ -2113,7 +2443,13 @@
     function renderHistoryUI() {
       const box = document.getElementById('history-list');
       if (!STATE.history.length) {
-        box.innerHTML = '<div class="empty-box">Chưa có lượt nào được gửi trong ca hôm nay.</div>';
+        box.innerHTML =
+          '<div class="empty-card">' +
+            '<div class="empty-ic" style="background:var(--ok-bg);color:var(--ok-fg);"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>' +
+            '<div style="font-weight:800;font-size:15px;margin-bottom:4px;">Chưa có lượt nào gửi hôm nay</div>' +
+            '<div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Sau khi đồng bộ thành công, danh sách xác nhận trong ngày sẽ hiển thị tại đây.</div>' +
+            '<button type="button" class="btn btn-primary btn-sm" style="max-width:220px;" onclick="goHomeTab()">Về Trang chủ quét thẻ</button>' +
+          '</div>';
         return;
       }
       box.innerHTML = STATE.history.map((h, idx) => {
@@ -2123,20 +2459,20 @@
         }).join('');
         return '<div class="list-item sent-item">' +
           '<div class="stu-head">' +
-            '<div>' +
-              '<div style="font-weight:800;font-size:15px;">' + (idx + 1) + '. ' + escapeHtml(h.hoTen) + '</div>' +
-              '<div class="stu-sub">Quét ' + escapeHtml(h.timeVN) + ' • Đẩy ' + escapeHtml(h.syncedAt) + ' • ' + escapeHtml(h.actorName || '') + '</div>' +
-            '</div>' +
+            '<div><div style="font-weight:800;font-size:15px;">' + (idx + 1) + '. ' + escapeHtml(h.hoTen) + '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);">Quét ' + escapeHtml(h.timeVN) + ' • Đẩy ' + escapeHtml(h.syncedAt) + ' • ' + escapeHtml(h.actorName || '') + '</div></div>' +
             '<span class="stu-cls-pill" style="background:var(--ok-bg);color:var(--ok-fg);">' + escapeHtml(h.lop) + '</span>' +
           '</div>' +
-          '<div style="margin-top:5px;">' + tags + '</div>' +
-        '</div>';
+          '<div style="margin-top:5px;">' + tags + '</div></div>';
       }).join('');
     }
 
     // =========================================================================
-    // 8. CÀI ĐẶT 1 LẦN (DANH BẠ ĐA CHỨC DANH) & DỌN BỘ NHỚ
+    // 8. CÀI ĐẶT, BẢN QUYỀN & ĐIỀU HƯỚNG 4+1
     // =========================================================================
+    function openAuthorModal() { document.getElementById('author-modal').classList.remove('hidden'); }
+    function closeAuthorModal() { document.getElementById('author-modal').classList.add('hidden'); }
+
     function openSettingsModal() {
       document.getElementById('set-staff-search').value = '';
       document.getElementById('set-staff-results').classList.add('hidden');
@@ -2152,7 +2488,6 @@
       document.getElementById('storage-kb-label').textContent = calcStorageUsageKB() + ' KB';
       document.getElementById('settings-modal').classList.remove('hidden');
     }
-
     function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
 
     function onStaffSearchInput() {
@@ -2176,7 +2511,6 @@
           '<div style="font-size:11.5px;color:var(--muted);">' + escapeHtml((p.roles || []).map(r => r.label).join(' • ')) + '</div></div>' +
           '<span class="pts-pill pts-pos">Chọn</span></div>'
       ).join('');
-
       box.querySelectorAll('.suggest-row').forEach((el, i) => {
         el.onclick = () => {
           const p = matches[i];
@@ -2195,19 +2529,13 @@
         '<span class="picked-tag pos" onclick="removeRoleInSettings(' + i + ')">' + escapeHtml(r.label) + ' ✕</span>'
       ).join('');
     }
-
     function addRoleInSettings() {
       const [label, roleCode] = document.getElementById('set-add-role-sel').value.split('|');
-      if (!STATE.draftSettingsRoles.some(r => r.label === label)) {
-        STATE.draftSettingsRoles.push({ label, roleCode });
-        renderSettingsRolesList();
-      }
+      if (!STATE.draftSettingsRoles.some(r => r.label === label)) { STATE.draftSettingsRoles.push({ label, roleCode }); renderSettingsRolesList(); }
     }
-
     function removeRoleInSettings(idx) {
       if (STATE.draftSettingsRoles.length <= 1) { showToast('Cần giữ ít nhất 1 chức danh', 'warn'); return; }
-      STATE.draftSettingsRoles.splice(idx, 1);
-      renderSettingsRolesList();
+      STATE.draftSettingsRoles.splice(idx, 1); renderSettingsRolesList();
     }
 
     function saveSettings() {
@@ -2243,10 +2571,7 @@
     }
 
     async function hardResetDeviceStorage() {
-      if (STATE.queue.length > 0) {
-        showToast('Không thể đặt lại khi vẫn còn ' + STATE.queue.length + ' mục chưa gửi!', 'err');
-        return;
-      }
+      if (STATE.queue.length > 0) { showToast('Không thể đặt lại khi vẫn còn ' + STATE.queue.length + ' mục chưa gửi!', 'err'); return; }
       if (!confirm('Xóa toàn bộ bộ nhớ tạm, danh sách lớp & cài đặt trên máy này?')) return;
       Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
       if ('caches' in window) {
@@ -2256,15 +2581,17 @@
       location.reload();
     }
 
-    // =========================================================================
-    // 9. ĐIỀU HƯỚNG & KHỞI TẠO
-    // =========================================================================
+    function goHomeTab() {
+      if (STATE.isScanning) stopScanner();
+      switchTab('scan');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function switchTab(name) {
       if (name !== 'scan' && STATE.isScanning) stopScanner();
       STATE.activeTab = name;
-      ['scan', 'queue', 'history'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
-      });
+      ['scan', 'queue', 'history'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+      document.getElementById('bnav-home').classList.toggle('active', name === 'scan');
       document.getElementById('bnav-queue').classList.toggle('active', name === 'queue');
       document.getElementById('bnav-history').classList.toggle('active', name === 'history');
       renderQueueUI();
@@ -2300,6 +2627,7 @@
       buildIndexesFromCatalog();
       autoSwitchWeekOfflineLayer();
       renderActorBar();
+      updateModeLabelsUI();
       renderQueueUI();
       renderHistoryUI();
       updateNetworkUI();
