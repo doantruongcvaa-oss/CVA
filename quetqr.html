@@ -2460,123 +2460,152 @@
       else if (localStorage.getItem(STORAGE_KEYS.AUTO_CAM) === '1' && STATE.studentsFlat.length > 0) setTimeout(() => startScanner(), 300);
     });
   </script>
-  <!-- GÓI BƯỚC 3 (V35.3): CHỐNG TREO 15S + CẢNH BÁO ZALO + CHẾ ĐỘ QUÉT QR ĐIỂM DANH SAO ĐỎ -->
+ <!-- GÓI BƯỚC 3 (V35.4): KHÔI PHỤC LOGO + LƯỚI 2x2 ĐỒNG BỘ 6 CHỦ ĐỀ + QUÉT QR SAO ĐỎ SIÊU TỐC -->
 <style>
-  #sdQrLaunchBtn {
-    position: fixed; left: 12px; bottom: calc(82px + env(safe-area-inset-bottom, 0px));
-    z-index: 9990; height: 42px; padding: 0 13px; border-radius: 999px;
-    border: 1.5px solid rgba(255,255,255,0.65);
-    background: linear-gradient(135deg, #D97706 0%, #EA580C 100%); color: #FFFFFF;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 12.5px; font-weight: 800; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 6px;
-    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.42);
+  /* Bổ sung màu Pastel thẻ thứ 4 (Điểm danh Sao đỏ) cho đủ 6 chủ đề */
+  :root, body[data-theme="youth"]    { --bento-4: linear-gradient(155deg, #EEF2FF 0%, #E0E7FF 100%); --bento-4-fg: #3730A3; }
+  body[data-theme="berry"]           { --bento-4: linear-gradient(155deg, #FFF7ED 0%, #FFEDD5 100%); --bento-4-fg: #C2410C; }
+  body[data-theme="titanium"]        { --bento-4: linear-gradient(155deg, #EFF6FF 0%, #DBEAFE 100%); --bento-4-fg: #1D4ED8; }
+  body[data-theme="prism"]           { --bento-4: linear-gradient(155deg, #FFFBEB 0%, #FEF3C7 100%); --bento-4-fg: #B45309; }
+  body[data-theme="sage"]            { --bento-4: linear-gradient(155deg, #EFF6FF 0%, #DBEAFE 100%); --bento-4-fg: #1D4ED8; }
+  body[data-theme="cyber"]           { --bento-4: rgba(168, 85, 247, 0.16); --bento-4-fg: #E879F9; }
+
+  /* Nâng cấp lưới 3 thẻ -> Lưới 2x2 cân đối tuyệt đối, không còn nút cam lạc lõng */
+  .tile-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+  .bento-tile { min-height: 98px !important; padding: 13px 12px 11px !important; }
+  .bento-tile.bt-4 { background: var(--bento-4); color: var(--bento-4-fg); position: relative; }
+  .sd-tile-badge {
+    background: #EF4444; color: #FFFFFF; font-size: 10.5px; font-weight: 900;
+    padding: 2px 7px; border-radius: 999px; display: none;
   }
-  #sdQrLaunchBadge {
-    background: #FFFFFF; color: #C2410C; border-radius: 999px;
-    padding: 1px 6px; font-size: 11px; font-weight: 900; display: none;
-  }
+
+  /* Giao diện Chế độ Điểm danh Sao đỏ đồng bộ 100% 6 chủ đề V35 */
   #sdQrOverlay {
-    position: fixed; inset: 0; z-index: 10050; background: #F8FAFC; color: #0F172A;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    position: fixed; inset: 0; z-index: 10050;
+    background: var(--canvas-bg); color: var(--text);
     display: none; flex-direction: column; overflow: hidden;
   }
   #sdQrOverlay.open { display: flex; }
   .sdq-hd {
-    background: linear-gradient(105deg, #1E3A8A 0%, #2563EB 55%, #06B6D4 100%);
-    color: #FFF; padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--header-bg); color: #FFFFFF;
+    padding: 12px 14px 18px; border-radius: 0 0 24px 24px;
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.18);
   }
-  .sdq-bd { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 11px 11px 88px; max-width: 680px; width: 100%; margin: 0 auto; }
-  .sdq-box {
-    background: #FFF; border: 1.5px solid #DBEAFE; border-radius: 14px; padding: 11px 12px;
-    margin-bottom: 10px; box-shadow: 0 4px 12px rgba(15,23,42,0.05);
+  .sdq-hd-inner {
+    max-width: 680px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
-  /* Ô thông báo trạng thái nền bo tròn 4 góc */
+  .sdq-hd-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .sdq-hd-logo {
+    width: 36px; height: 36px; border-radius: 50%; background: #FFF;
+    border: 2px solid rgba(255,255,255,0.9); object-fit: cover; flex-shrink: 0;
+  }
+  .sdq-close-btn {
+    border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.18);
+    color: #FFFFFF; border-radius: 999px; padding: 6px 12px;
+    font-size: 12.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .sdq-bd {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px 14px calc(92px + env(safe-area-inset-bottom, 0px));
+    max-width: 680px; width: 100%; margin: 0 auto;
+  }
+  .sdq-card {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 20px; padding: 13px 14px; margin-bottom: 11px;
+    box-shadow: var(--card-shadow);
+  }
+  /* Ô thông báo trạng thái nền bo tròn 4 góc đồng bộ 6 chủ đề */
   .sdq-status-pill {
-    border-radius: 14px; padding: 10px 13px; margin-bottom: 10px;
-    border: 1.5px solid #93C5FD; background: #EFF6FF; color: #1E3A8A;
+    border-radius: 14px; padding: 10px 13px; margin-bottom: 11px;
+    border: 1.5px solid var(--primary); background: var(--primary-soft); color: var(--primary-text);
     font-size: 13px; line-height: 1.42;
   }
-  .sdq-st-ontime { background: #ECFDF5 !important; border-color: #10B981 !important; color: #065F46 !important; }
-  .sdq-st-near   { background: #EFF6FF !important; border-color: #3B82F6 !important; color: #1E40AF !important; }
-  .sdq-st-late   { background: #FFFBEB !important; border-color: #F59E0B !important; color: #92400E !important; }
-  .sdq-st-err    { background: #FFF1F2 !important; border-color: #F43F5E !important; color: #9F1239 !important; }
+  .sdq-st-ontime { background: var(--ok-bg) !important; border-color: var(--ok-fg) !important; color: var(--ok-fg) !important; }
+  .sdq-st-near   { background: var(--primary-soft) !important; border-color: var(--primary) !important; color: var(--primary-text) !important; }
+  .sdq-st-late   { background: var(--warn-bg) !important; border-color: var(--warn-fg) !important; color: var(--warn-fg) !important; }
+  .sdq-st-err    { background: var(--err-bg) !important; border-color: var(--err-fg) !important; color: var(--err-fg) !important; }
+
   .sdq-cam-wrap {
-    position: relative; width: 100%; border-radius: 14px; overflow: hidden;
-    background: #0F172A; min-height: 220px; max-height: 280px; display: flex; align-items: center; justify-content: center;
+    position: relative; width: 100%; border-radius: 16px; overflow: hidden;
+    background: #020617; min-height: 220px; max-height: 280px;
+    display: flex; align-items: center; justify-content: center;
   }
-  #sdqVideo { width: 100%; height: 250px; object-fit: cover; display: block; }
+  #sdqVideo { width: 100%; height: 248px; object-fit: cover; display: block; }
   #sdqHtml5Reader { width: 100%; }
   .sdq-reticle {
-    position: absolute; width: 175px; height: 175px; border: 2.5px solid #38BDF8;
-    border-radius: 16px; pointer-events: none; box-shadow: 0 0 0 999px rgba(15,23,42,0.34);
+    position: absolute; width: 174px; height: 174px;
+    border: 2.5px solid var(--primary); border-radius: 18px;
+    pointer-events: none; box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.38);
   }
   .sdq-btn {
-    border: none; border-radius: 11px; padding: 8px 13px; font-size: 13px; font-weight: 800;
+    border: none; border-radius: 12px; padding: 8px 13px; font-size: 13px; font-weight: 800;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   }
-  .sdq-btn-pri { background: linear-gradient(135deg, #2563EB, #0EA5E9); color: #FFF; }
-  .sdq-btn-ok  { background: linear-gradient(135deg, #10B981, #059669); color: #FFF; }
-  .sdq-btn-err { background: #FFE4E6; color: #BE123C; border: 1px solid #FDA4AF; }
-  .sdq-btn-soft{ background: #EFF6FF; color: #1E3A8A; border: 1px solid #BFDBFE; }
-  .sdq-inp {
-    width: 100%; padding: 9px 11px; border: 1.5px solid #CBD5E1; border-radius: 11px;
-    font-size: 14px; outline: none; background: #F8FAFC; color: #0F172A; box-sizing: border-box;
-  }
+  .sdq-btn:active { transform: scale(0.97); }
+  .sdq-btn-pri  { background: var(--fab-bg); color: #FFFFFF; box-shadow: 0 5px 14px var(--fab-shadow); }
+  .sdq-btn-ok   { background: linear-gradient(135deg, #059669, #10B981); color: #FFFFFF; }
+  .sdq-btn-soft { background: var(--surface-soft); color: var(--primary-text); border: 1px solid var(--hairline); }
+  .sdq-btn-err  { background: var(--err-bg); color: var(--err-fg); }
   .sdq-row {
-    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-    border: 1px solid #E2E8F0; border-radius: 12px; margin-bottom: 6px; background: #FFF;
+    display: flex; align-items: center; gap: 9px; padding: 9px 11px;
+    border: 1px solid var(--hairline); border-radius: 14px; margin-bottom: 7px;
+    background: var(--surface-soft);
   }
   .sdq-tag {
-    display: inline-block; padding: 3px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 800;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 800;
     border: 1px solid transparent;
   }
   .sdq-ft {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10060;
-    background: #FFF; border-top: 1.5px solid #E2E8F0;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--surface); border-top: 1px solid var(--hairline);
+    box-shadow: 0 -6px 20px rgba(2, 6, 23, 0.08);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .sdq-ft-inner {
+    max-width: 680px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
 </style>
 
-<button type="button" id="sdQrLaunchBtn" onclick="window.openSaoDoQrModeV353()">
-  <span>⭐ Điểm danh SĐ</span>
-  <span id="sdQrLaunchBadge">0</span>
-</button>
-
 <div id="sdQrOverlay">
   <div class="sdq-hd">
-    <div style="min-width:0;">
-      <div style="font-weight:900;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⭐ QUÉT QR ĐIỂM DANH SAO ĐỎ</div>
-      <div id="sdqAdminSub" style="font-size:11.5px;opacity:0.9;">Chế độ trực cổng độc lập • Đồng bộ V35</div>
+    <div class="sdq-hd-inner">
+      <div class="sdq-hd-brand">
+        <img id="sdqHdLogo" class="sdq-hd-logo" referrerpolicy="no-referrer" alt="CVA">
+        <div style="min-width:0;">
+          <div style="font-weight:900;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ĐIỂM DANH SAO ĐỎ TRỰC CỔNG</div>
+          <div id="sdqAdminSub" style="font-size:11.5px;opacity:0.9;">Đồng bộ trực tiếp lên V35</div>
+        </div>
+      </div>
+      <button type="button" class="sdq-close-btn" onclick="window.closeSaoDoQrModeV353()">✕ Đóng</button>
     </div>
-    <button type="button" class="sdq-btn" style="background:rgba(255,255,255,0.2);color:#FFF;padding:6px 10px;" onclick="window.closeSaoDoQrModeV353()">✕ Đóng</button>
   </div>
 
   <div class="sdq-bd">
-    <!-- Khung khóa bảo mật Admin (chỉ hiện nếu chưa đăng nhập Admin từ V35) -->
-    <div id="sdqAuthGate" class="sdq-box" style="display:none;">
-      <div style="font-weight:800;color:#1E3A8A;margin-bottom:6px;">🔐 Xác thực Admin 1 lần cho thiết bị này</div>
-      <div style="font-size:12px;color:#475569;margin-bottom:8px;">Nhập Mã PIN Admin (chỉ cần xác thực 1 lần khi có mạng; các buổi sáng sau mở là quét được ngay cả khi mất sóng).</div>
-      <div style="display:flex;gap:7px;">
-        <input type="password" id="sdqPinInp" class="sdq-inp" placeholder="Nhập Mã PIN Admin..." onkeydown="if(event.key==='Enter')window.unlockSaoDoAdminV353()">
-        <button type="button" class="sdq-btn sdq-btn-pri" onclick="window.unlockSaoDoAdminV353()">Mở khóa</button>
+    <!-- Xác thực Admin 1 lần nếu mở trực tiếp không qua V35 -->
+    <div id="sdqAuthGate" class="sdq-card" style="display:none;">
+      <div style="font-weight:900;color:var(--primary-text);margin-bottom:6px;">🔐 Xác thực Admin 1 lần cho thiết bị này</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Nhập Mã PIN Admin (chỉ cần xác thực 1 lần khi có mạng; các buổi sáng sau mở là quét được ngay cả khi mất sóng).</div>
+      <div style="display:flex;gap:8px;">
+        <input type="password" id="sdqPinInp" class="soft-input" placeholder="Nhập Mã PIN Admin..." onkeydown="if(event.key==='Enter')window.unlockSaoDoAdminV353()">
+        <button type="button" class="sdq-btn sdq-btn-pri" style="white-space:nowrap;" onclick="window.unlockSaoDoAdminV353()">Mở khóa</button>
       </div>
-      <div id="sdqAuthMsg" style="font-size:12px;color:#DC2626;margin-top:6px;font-weight:700;"></div>
+      <div id="sdqAuthMsg" style="font-size:12px;color:var(--err-fg);margin-top:7px;font-weight:700;"></div>
     </div>
 
-    <!-- Nội dung chính sau khi mở khóa Admin -->
     <div id="sdqMainArea">
-      <!-- Hộp đồng hồ thời gian thực & khung giờ đang áp dụng (bo tròn 4 góc) -->
+      <!-- Hộp đồng hồ thời gian thực & khung giờ mới 06:40 / 06:41-06:50 / >06:50 -->
       <div id="sdqLiveTierBox" class="sdq-status-pill sdq-st-ontime"></div>
 
-      <!-- Khung Camera quét QR -->
-      <div class="sdq-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-          <b style="font-size:13px;color:#1E3A8A;">📷 Camera Quét thẻ Sao đỏ</b>
+      <!-- Khối Camera Quét thẻ Sao đỏ -->
+      <div class="sdq-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap;">
+          <b style="font-size:13.5px;color:var(--text);">📷 Camera Quét thẻ Sao đỏ</b>
           <div style="display:flex;gap:6px;">
-            <button type="button" id="sdqCamToggleBtn" class="sdq-btn sdq-btn-pri" style="padding:6px 11px;font-size:12px;" onclick="window.toggleSaoDoCameraV353()">Bật Camera</button>
-            <button type="button" class="sdq-btn sdq-btn-soft" style="padding:6px 10px;font-size:12px;" onclick="window.refreshSaoDoCatalogV353()">🔄 Nạp DS SĐ</button>
+            <button type="button" id="sdqCamToggleBtn" class="sdq-btn sdq-btn-pri" style="padding:7px 12px;font-size:12.5px;" onclick="window.toggleSaoDoCameraV353()">Bật Camera</button>
+            <button type="button" id="sdqReloadRosterBtn" class="sdq-btn sdq-btn-soft" style="padding:7px 11px;font-size:12.5px;" onclick="window.refreshSaoDoCatalogV353()">🔄 Nạp DS SĐ</button>
           </div>
         </div>
         <div id="sdqCamWrap" class="sdq-cam-wrap" style="display:none;">
@@ -2584,30 +2613,30 @@
           <div id="sdqHtml5Reader" style="display:none;"></div>
           <div id="sdqReticle" class="sdq-reticle"></div>
         </div>
-        <!-- Hộp thông báo trạng thái kết quả quét (bo tròn 4 góc) -->
-        <div id="sdqResultBanner" class="sdq-status-pill" style="margin-top:9px;margin-bottom:0;display:none;"></div>
+        <!-- Ô thông báo trạng thái kết quả quét bo tròn 4 góc -->
+        <div id="sdqResultBanner" class="sdq-status-pill" style="margin-top:10px;margin-bottom:0;display:none;"></div>
       </div>
 
-      <!-- Tìm nhanh Sao đỏ khi quên mang thẻ -->
-      <div class="sdq-box">
-        <div style="font-weight:800;font-size:12.5px;color:#1E3A8A;margin-bottom:6px;">🔎 Điểm danh nhanh khi Sao đỏ quên thẻ (gõ tên / lớp / 4 số VnEdu):</div>
-        <input type="search" id="sdqSearchInp" class="sdq-inp" placeholder="VD: Bảo, 11C2, Trân..." oninput="window.onSaoDoManualSearchV353()">
-        <div id="sdqSearchResults" style="margin-top:7px;max-height:190px;overflow-y:auto;"></div>
+      <!-- Điểm danh nhanh khi Sao đỏ quên thẻ -->
+      <div class="sdq-card">
+        <div style="font-weight:800;font-size:12.5px;color:var(--primary-text);margin-bottom:7px;">🔎 Sao đỏ quên thẻ? Gõ tên, lớp hoặc 4 số VnEdu:</div>
+        <input type="search" id="sdqSearchInp" class="soft-input" placeholder="VD: Khoa, Bảo, 11A1, Trân..." oninput="window.onSaoDoManualSearchV353()">
+        <div id="sdqSearchResults" style="margin-top:8px;max-height:200px;overflow-y:auto;"></div>
       </div>
 
-      <!-- Danh sách Hàng đợi chờ đồng bộ lên V35 -->
-      <div class="sdq-box">
+      <!-- Hàng đợi chờ đồng bộ lên V35 -->
+      <div class="sdq-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <b style="font-size:13px;color:#1E3A8A;">📦 Hàng đợi chờ đồng bộ V35 (<span id="sdqQueueCnt">0</span>)</b>
-          <span id="sdqRosterMeta" style="font-size:11.5px;color:#64748B;">0 Sao đỏ</span>
+          <b style="font-size:13.5px;color:var(--text);">📦 Hàng đợi đồng bộ V35 (<span id="sdqQueueCnt">0</span>)</b>
+          <span id="sdqRosterMeta" class="sdq-tag sdq-st-near">0 Sao đỏ</span>
         </div>
         <div id="sdqQueueList"></div>
       </div>
 
       <!-- Danh sách đã đồng bộ hôm nay -->
-      <div class="sdq-box">
+      <div class="sdq-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <b style="font-size:13px;color:#059669;">✅ Đã đồng bộ lên V35 hôm nay (<span id="sdqSyncedCnt">0</span>)</b>
+          <b style="font-size:13.5px;color:var(--ok-fg);">✅ Đã đồng bộ lên V35 hôm nay (<span id="sdqSyncedCnt">0</span>)</b>
         </div>
         <div id="sdqSyncedList"></div>
       </div>
@@ -2615,53 +2644,122 @@
   </div>
 
   <div class="sdq-ft">
-    <div id="sdqNetPill" class="sdq-tag sdq-st-ontime">● Đang trực tuyến</div>
-    <button type="button" id="sdqSyncBtn" class="sdq-btn sdq-btn-ok" style="flex:1;max-width:280px;" onclick="window.syncSaoDoQueueToV35()">☁️ Đồng bộ lên V35 (0)</button>
+    <div class="sdq-ft-inner">
+      <div id="sdqNetPill" class="sdq-tag sdq-st-ontime">● Đang trực tuyến</div>
+      <button type="button" id="sdqSyncBtn" class="sdq-btn sdq-btn-ok" style="flex:1;max-width:260px;" onclick="window.syncSaoDoQueueToV35()">☁️ Đồng bộ lên V35 (0)</button>
+    </div>
   </div>
 </div>
 
 <script>
-(function initQuetQrStep3V353() {
+(function initQuetQrStep3V354() {
+  const OFFICIAL_LOGO_URL = 'https://lh3.googleusercontent.com/d/1POxR45vOA3PW49epsk69bC8Yfz6qZOZd=s200';
   const K_API    = 'CVA_SD_API_URL_V353';
   const K_CAT    = 'CVA_SD_CATALOG_V353';
   const K_QUEUE  = 'CVA_SD_ATT_QUEUE_V353';
   const K_SYNCED = 'CVA_SD_ATT_SYNCED_V353';
   const K_ADMIN  = 'CVA_SD_ADMIN_V353';
 
-  // 1. Cảnh báo Zalo/Facebook/Messenger
+  // 1. KHÔI PHỤC LOGO CHUẨN ĐOÀN TRƯỜNG (dùng đúng nguồn lh3 của V35 + no-referrer chống lỗi vỡ ảnh)
+  function ensureOfficialLogoLoaded() {
+    const slot = document.getElementById('brand-logo-slot');
+    let img = document.getElementById('brand-logo-img');
+    if (slot && !img) {
+      slot.innerHTML = '<img id="brand-logo-img" alt="CVA" referrerpolicy="no-referrer">';
+      img = document.getElementById('brand-logo-img');
+    }
+    if (img) {
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () {
+        const st = Number(img.getAttribute('data-fb354') || '0');
+        if (st === 0) { img.setAttribute('data-fb354', '1'); img.src = OFFICIAL_LOGO_URL; }
+        else if (st === 1) { img.setAttribute('data-fb354', '2'); img.src = 'logo.png'; }
+      };
+      // Nếu logo.png lỗi hoặc ảnh chưa nạp được -> đổi thẳng sang link chuẩn V35
+      if (!img.complete || img.naturalWidth === 0 || (img.src || '').indexOf('drive.google.com/thumbnail') >= 0) {
+        img.src = OFFICIAL_LOGO_URL;
+      }
+    }
+    const hdLogo = document.getElementById('sdqHdLogo');
+    if (hdLogo) {
+      hdLogo.src = OFFICIAL_LOGO_URL;
+      hdLogo.onerror = function () { hdLogo.src = 'logo.png'; };
+    }
+  }
+  window.handleLogoFallback = function (imgEl) {
+    if (!imgEl) return;
+    imgEl.referrerPolicy = 'no-referrer';
+    if (imgEl.src !== OFFICIAL_LOGO_URL) imgEl.src = OFFICIAL_LOGO_URL;
+  };
+  ensureOfficialLogoLoaded();
+  setTimeout(ensureOfficialLogoLoaded, 400);
+
+  // 2. GẮN THẺ "ĐIỂM DANH SAO ĐỎ" VÀO LƯỚI 2x2 ĐỒNG BỘ 6 CHỦ ĐỀ (BỎ NÚT CAM LẠC LÕNG)
+  function mountSaoDoBentoTile() {
+    const grid = document.querySelector('#qr-bento-area .tile-grid');
+    if (!grid || document.getElementById('btn-bento-saodo')) return;
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.id = 'btn-bento-saodo';
+    tile.className = 'bento-tile bt-4';
+    tile.onclick = () => window.openSaoDoQrModeV353();
+    tile.innerHTML =
+      '<div class="bt-top">' +
+        '<div class="bt-ic">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' +
+        '</div>' +
+        '<span id="sdTileBadge" class="sd-tile-badge">0</span>' +
+        '<svg id="sdTileArrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' +
+      '</div>' +
+      '<div>' +
+        '<div class="bt-title">Điểm danh Sao đỏ</div>' +
+        '<div id="sdTileSub" class="bt-sub">Trực cổng sáng</div>' +
+      '</div>';
+    // Đặt ngay trước ô "Cập nhật dữ liệu" để 4 ô chia 2x2 cực cân đối
+    const lastTile = grid.lastElementChild;
+    if (lastTile) grid.insertBefore(tile, lastTile);
+    else grid.appendChild(tile);
+  }
+  mountSaoDoBentoTile();
+
+  // 3. CẢNH BÁO ZALO / FACEBOOK
   if (/Zalo|FBAN|FBAV|Messenger/i.test(navigator.userAgent || '')) {
     const bar = document.createElement('div');
     bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#DC2626;color:#FFF;padding:10px 12px;font-family:sans-serif;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,0.3);display:flex;align-items:center;gap:8px;';
-    bar.innerHTML = '<div style="flex:1;"><b>⚠️ Đang mở trong Zalo/Facebook:</b> Google sẽ chặn tải danh sách học sinh! Hãy bấm dấu <b>⋮ / ⋯</b> góc trên rồi chọn <b>Mở bằng Chrome / Safari</b>.</div><button onclick="this.parentElement.remove()" style="background:#FFF;color:#DC2626;border:none;border-radius:6px;padding:4px 8px;font-weight:700;">Đã hiểu</button>';
+    bar.innerHTML = '<div style="flex:1;"><b>⚠️ Đang mở trong Zalo/Facebook:</b> Google sẽ chặn tải danh sách! Hãy bấm dấu <b>⋮ / ⋯</b> góc trên rồi chọn <b>Mở bằng Chrome / Safari</b>.</div><button onclick="this.parentElement.remove()" style="background:#FFF;color:#DC2626;border:none;border-radius:6px;padding:4px 8px;font-weight:700;">Đã hiểu</button>';
     document.body.appendChild(bar);
   }
 
-  // 2. Bọc fetch() chống treo 15 giây + tự động bắt link API & danh mục Sao đỏ
+  // 4. BỌC FETCH CHỐNG TREO (TIMEOUT 30S CHO FULL CATALOG, 20S CHO DS SAO ĐỎ)
   const _origFetch = window.fetch;
   if (_origFetch) {
     window.fetch = async function (input, init) {
       let url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
       const isCatalog = url.indexOf('action=get_offline_catalog') >= 0;
-      if (!isCatalog) return _origFetch.apply(this, arguments);
+      const isSdOnly  = url.indexOf('action=get_saodo_roster') >= 0;
+      if (!isCatalog && !isSdOnly) return _origFetch.apply(this, arguments);
 
       const base = url.split('?')[0];
       if (base.indexOf('script.google.com') >= 0) { try { localStorage.setItem(K_API, base); } catch (e) {} }
 
-      const lastTry = Number(sessionStorage.getItem('QR_CAT_RETRY_TS') || 0);
-      if (url.indexOf('refresh=1') >= 0 && (Date.now() - lastTry) > 25000) {
-        url = url.replace(/[&?]refresh=1/g, '');
-        sessionStorage.setItem('QR_CAT_RETRY_TS', String(Date.now()));
+      if (isCatalog) {
+        const lastTry = Number(sessionStorage.getItem('QR_CAT_RETRY_TS') || 0);
+        if (url.indexOf('refresh=1') >= 0 && (Date.now() - lastTry) > 25000) {
+          url = url.replace(/[&?]refresh=1/g, '');
+          sessionStorage.setItem('QR_CAT_RETRY_TS', String(Date.now()));
+        }
       }
 
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const timeoutMs = isSdOnly ? 20000 : 30000;
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
         const res = await _origFetch(url, Object.assign({}, init || {}, { signal: ctrl.signal, redirect: 'follow' }));
         clearTimeout(timer);
         const ct = (res.headers.get('content-type') || '').toLowerCase();
         if (ct.indexOf('text/html') >= 0) {
           alert('Trình duyệt đang đăng nhập nhiều tài khoản Gmail nên Google chặn tải danh mục.\n\nCách xử lý nhanh: Mở link này bằng Tab Ẩn danh Chrome hoặc đăng xuất bớt Gmail phụ.');
-          throw new Error('Google trả về HTML.');
+          throw new Error('Google trả về trang đăng nhập HTML.');
         }
         try {
           res.clone().json().then(d => { if (d && d.success) cacheCatalogData(d); }).catch(() => {});
@@ -2670,7 +2768,7 @@
       } catch (err) {
         clearTimeout(timer);
         if (err && err.name === 'AbortError') {
-          alert('⏱️ Quá 15 giây chưa tải xong danh sách (sóng yếu hoặc giờ cao điểm).\n\nĐã tự dừng vòng xoay — vui lòng kiểm tra mạng và bấm Cập nhật lại.');
+          throw new Error('Kết nối chậm quá ' + Math.round(timeoutMs / 1000) + ' giây — vui lòng bấm thử lại.');
         }
         throw err;
       }
@@ -2692,29 +2790,26 @@
     return m ? (Number(m[1]) * 60 + Number(m[2])) : -1;
   }
 
+  const DEFAULT_SD_CFG = { k10:[2,5], k11:[3,6], k12:[4,7], ontimeCutoff:'06:40', lateAfter:'06:50', monthLateLimit:4, monthNearLimit:6 };
+
   function detectApiUrl() {
     try {
       const saved = localStorage.getItem(K_API);
       if (saved && saved.indexOf('script.google.com') >= 0) return saved;
       if (typeof DEFAULT_GAS_API_URL === 'string' && DEFAULT_GAS_API_URL.indexOf('script.google.com') >= 0) return DEFAULT_GAS_API_URL;
-      if (typeof GAS_API_URL === 'string' && GAS_API_URL.indexOf('script.google.com') >= 0) return GAS_API_URL;
       const inp = document.getElementById('set-api-url');
       if (inp && inp.value && inp.value.indexOf('script.google.com') >= 0) return inp.value.trim();
-      for (let i = 0; i < localStorage.length; i++) {
-        const v = String(localStorage.getItem(localStorage.key(i)) || '');
-        const m = v.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
-        if (m) return m[0];
-      }
     } catch (e) {}
     return '';
   }
 
   function cacheCatalogData(d) {
     try {
+      const prev = getCatalogData();
       localStorage.setItem(K_CAT, JSON.stringify({
-        saoDoRoster: d.saoDoRoster || [],
-        saoDoScheduleConfig: d.saoDoScheduleConfig || { k10:[2,5], k11:[3,6], k12:[4,7], ontimeCutoff:'06:45', lateAfter:'06:50', monthLateLimit:4, monthNearLimit:6 },
-        studentsByClass: d.studentsByClass || {},
+        saoDoRoster: (Array.isArray(d.saoDoRoster) && d.saoDoRoster.length) ? d.saoDoRoster : (prev.saoDoRoster || []),
+        saoDoScheduleConfig: d.saoDoScheduleConfig || prev.saoDoScheduleConfig || DEFAULT_SD_CFG,
+        studentsByClass: d.studentsByClass || prev.studentsByClass || {},
         updatedAt: d.generatedAt || todayVNStr()
       }));
     } catch (e) {}
@@ -2723,22 +2818,22 @@
   function getCatalogData() {
     try {
       const raw = localStorage.getItem(K_CAT);
-      if (raw) return JSON.parse(raw);
-      // Đọc dự phòng từ catalog có sẵn của quetqr.html
-      for (let i = 0; i < localStorage.length; i++) {
-        const v = String(localStorage.getItem(localStorage.key(i)) || '');
-        if (v.indexOf('"studentsByClass"') >= 0 && v.indexOf('"saoDoRoster"') >= 0) {
-          const parsed = JSON.parse(v);
-          cacheCatalogData(parsed);
-          return parsed;
-        }
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!parsed.saoDoScheduleConfig) parsed.saoDoScheduleConfig = DEFAULT_SD_CFG;
+        return parsed;
+      }
+      const mainCat = JSON.parse(localStorage.getItem('CVA_QR_CATALOG_V2') || 'null');
+      if (mainCat && Array.isArray(mainCat.saoDoRoster)) {
+        cacheCatalogData(mainCat);
+        return getCatalogData();
       }
     } catch (e) {}
-    return { saoDoRoster: [], saoDoScheduleConfig: { k10:[2,5], k11:[3,6], k12:[4,7], ontimeCutoff:'06:45', lateAfter:'06:50', monthLateLimit:4, monthNearLimit:6 }, studentsByClass: {} };
+    return { saoDoRoster: [], saoDoScheduleConfig: DEFAULT_SD_CFG, studentsByClass: {} };
   }
 
   function getQueue() { try { return JSON.parse(localStorage.getItem(K_QUEUE) || '[]'); } catch (e) { return []; } }
-  function setQueue(arr) { try { localStorage.setItem(K_QUEUE, JSON.stringify(arr || [])); } catch (e) {} updateLaunchBadge(); }
+  function setQueue(arr) { try { localStorage.setItem(K_QUEUE, JSON.stringify(arr || [])); } catch (e) {} updateTileBadge(); }
   function getSyncedToday() {
     try {
       const obj = JSON.parse(localStorage.getItem(K_SYNCED) || '{}');
@@ -2755,17 +2850,11 @@
     try {
       const saved = JSON.parse(localStorage.getItem(K_ADMIN) || 'null');
       if (saved && saved.name) return saved;
-      // Tự nhận SSO Admin từ V35 (không cần nhập PIN lại)
-      for (let i = 0; i < localStorage.length; i++) {
-        const v = String(localStorage.getItem(localStorage.key(i)) || '');
-        if (v.indexOf('"ADMIN"') >= 0 && v.indexOf('"hoTen"') >= 0) {
-          const p = JSON.parse(v);
-          if (p && p.hoTen && (p.roleCode === 'ADMIN' || (Array.isArray(p.roles) && p.roles.some(r => r.roleCode === 'ADMIN')))) {
-            const adm = { name: p.hoTen, unlockedAt: Date.now() };
-            localStorage.setItem(K_ADMIN, JSON.stringify(adm));
-            return adm;
-          }
-        }
+      const p = JSON.parse(localStorage.getItem('CVA_QR_PROFILE_V2') || 'null');
+      if (p && p.hoTen && (p.roleCode === 'ADMIN' || (Array.isArray(p.roles) && p.roles.some(r => r.roleCode === 'ADMIN')))) {
+        const adm = { name: p.hoTen, unlockedAt: Date.now() };
+        localStorage.setItem(K_ADMIN, JSON.stringify(adm));
+        return adm;
       }
     } catch (e) {}
     return null;
@@ -2773,20 +2862,18 @@
 
   function evaluateTimeTier(hhmm, cfg) {
     const m = toMins(hhmm);
-    const onMax = toMins((cfg && cfg.ontimeCutoff) || '06:45');
+    const onMax = toMins((cfg && cfg.ontimeCutoff) || '06:40');
     const lateAft = toMins((cfg && cfg.lateAfter) || '06:50');
     if (m >= 0 && m <= onMax) return { key: 'ONTIME', label: 'Đúng giờ', points: 5, css: 'sdq-st-ontime', icon: '✅' };
     if (m > onMax && m <= lateAft) return { key: 'NEAR', label: 'Sát giờ', points: 0, css: 'sdq-st-near', icon: '⏱️' };
     return { key: 'LATE', label: 'Trễ giờ', points: 0, css: 'sdq-st-late', icon: '⚠️' };
   }
 
-  function playBeep(isOntime) {
+  function playSdBeep(isOntime) {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = isOntime ? 1046 : 740;
-      g.gain.value = 0.16;
+      osc.type = 'sine'; osc.frequency.value = isOntime ? 1080 : 720; g.gain.value = 0.16;
       osc.connect(g); g.connect(ctx.destination);
       osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 130);
     } catch (e) {}
@@ -2801,10 +2888,14 @@
     el.style.display = 'block';
   }
 
-  function updateLaunchBadge() {
+  function updateTileBadge() {
     const n = getQueue().length;
-    const b = document.getElementById('sdQrLaunchBadge');
+    const b = document.getElementById('sdTileBadge');
+    const arr = document.getElementById('sdTileArrow');
+    const sub = document.getElementById('sdTileSub');
     if (b) { b.textContent = n; b.style.display = n > 0 ? 'inline-block' : 'none'; }
+    if (arr) arr.style.display = n > 0 ? 'none' : 'block';
+    if (sub) sub.textContent = n > 0 ? ('Chờ đồng bộ: ' + n + ' SĐ') : 'Trực cổng sáng';
     const sb = document.getElementById('sdqSyncBtn');
     if (sb) sb.textContent = '☁️ Đồng bộ lên V35 (' + n + ')';
   }
@@ -2813,12 +2904,13 @@
   function updateLiveTierBox() {
     const box = document.getElementById('sdqLiveTierBox');
     if (!box) return;
-    const cfg = getCatalogData().saoDoScheduleConfig || { ontimeCutoff: '06:45', lateAfter: '06:50' };
+    const cfg = getCatalogData().saoDoScheduleConfig || DEFAULT_SD_CFG;
     const hhmm = nowHHMMStr();
     const tier = evaluateTimeTier(hhmm, cfg);
     box.className = 'sdq-status-pill ' + tier.css;
-    box.innerHTML = `<b>${tier.icon} Hiện tại: ${hhmm} (${todayVNStr()}) — Khung ${tier.label.toUpperCase()} (${tier.points > 0 ? '+' + tier.points + 'đ' : '0đ'})</b>` +
-      `<div style="font-size:11.5px;margin-top:2px;opacity:0.9;">Đúng giờ ≤ ${escH(cfg.ontimeCutoff)} (+5đ) • Sát giờ ${escH(cfg.ontimeCutoff)}–${escH(cfg.lateAfter)} (0đ) • Trễ &gt; ${escH(cfg.lateAfter)} (0đ)</div>`;
+    box.innerHTML =
+      `<b>${tier.icon} Hiện tại: ${hhmm} (${todayVNStr()}) — Khung ${tier.label.toUpperCase()} (${tier.points > 0 ? '+' + tier.points + 'đ' : '0đ'})</b>` +
+      `<div style="font-size:11.5px;margin-top:2px;opacity:0.9;">Đúng giờ ≤ ${escH(cfg.ontimeCutoff || '06:40')} (+5đ) • Sát giờ sau ${escH(cfg.ontimeCutoff || '06:40')}–${escH(cfg.lateAfter || '06:50')} (0đ) • Trễ &gt; ${escH(cfg.lateAfter || '06:50')} (0đ)</div>`;
     const np = document.getElementById('sdqNetPill');
     if (np) {
       np.className = 'sdq-tag ' + (navigator.onLine ? 'sdq-st-ontime' : 'sdq-st-late');
@@ -2833,15 +2925,15 @@
     document.getElementById('sdqRosterMeta').textContent = (cat.saoDoRoster || []).length + ' Sao đỏ đã nạp';
     document.getElementById('sdqQueueCnt').textContent = q.length;
     document.getElementById('sdqSyncedCnt').textContent = synced.length;
-    updateLaunchBadge();
+    updateTileBadge();
 
     const qEl = document.getElementById('sdqQueueList');
     qEl.innerHTML = q.length === 0
-      ? '<div style="text-align:center;color:#64748B;font-size:12.5px;padding:8px;">Chưa có lượt quét chờ đồng bộ.</div>'
+      ? '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:8px;">Chưa có lượt quét chờ đồng bộ.</div>'
       : q.map((it, idx) => `<div class="sdq-row">
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:800;font-size:13px;">${escH(it.hoTen)} <span style="color:#2563EB;">(${escH(it.lop)})</span></div>
-            <div style="font-size:11.5px;color:#475569;">${escH(it.chucDanh)} • ${escH(it.date)} lúc <b>${escH(it.timeHHMM)}</b></div>
+            <div style="font-weight:800;font-size:13.5px;color:var(--text);">${escH(it.hoTen)} <span style="color:var(--primary-text);">(${escH(it.lop)})</span></div>
+            <div style="font-size:11.5px;color:var(--muted);">${escH(it.chucDanh)} • ${escH(it.date)} lúc <b>${escH(it.timeHHMM)}</b></div>
             <div style="margin-top:4px;"><span class="sdq-tag ${escH(it.tierCss)}">${escH(it.tierIcon)} ${escH(it.tierLabel)} (${it.points > 0 ? '+' + it.points + 'đ' : '0đ'})</span></div>
           </div>
           <button type="button" class="sdq-btn sdq-btn-err" style="padding:5px 9px;font-size:12px;" onclick="window.removeSaoDoQueueItemV353(${idx})">✕</button>
@@ -2849,10 +2941,10 @@
 
     const sEl = document.getElementById('sdqSyncedList');
     sEl.innerHTML = synced.length === 0
-      ? '<div style="text-align:center;color:#64748B;font-size:12px;padding:6px;">Chưa có lượt nào đồng bộ hôm nay.</div>'
-      : synced.slice().reverse().map(it => `<div class="sdq-row" style="opacity:0.72;background:#F8FAFC;">
+      ? '<div style="text-align:center;color:var(--muted);font-size:12px;padding:6px;">Chưa có lượt nào đồng bộ hôm nay.</div>'
+      : synced.slice().reverse().map(it => `<div class="sdq-row" style="opacity:0.68;">
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;font-size:12.5px;">${escH(it.hoTen)} (${escH(it.lop)}) • ${escH(it.timeHHMM)}</div>
+            <div style="font-weight:700;font-size:12.5px;color:var(--text);">${escH(it.hoTen)} (${escH(it.lop)}) • ${escH(it.timeHHMM)}</div>
             <span class="sdq-tag ${escH(it.tierCss)}" style="margin-top:3px;">${escH(it.tierIcon)} ${escH(it.tierLabel)} • Đã lên V35</span>
           </div>
         </div>`).join('');
@@ -2868,7 +2960,7 @@
 
     const sameFn = x => x.date === dateVN && x.lop === member.lop && normVN(x.hoTen) === normVN(member.hoTen);
     if (q.some(sameFn) || synced.some(sameFn)) {
-      playBeep(false);
+      playSdBeep(false);
       showResultBanner('sdq-st-near', `<b>ℹ️ Đã điểm danh rồi:</b> ${escH(member.hoTen)} (${escH(member.lop)}) đã có trong danh sách hôm nay (${dateVN}).`);
       return;
     }
@@ -2881,7 +2973,7 @@
     };
     q.unshift(item);
     setQueue(q);
-    playBeep(tier.key === 'ONTIME');
+    playSdBeep(tier.key === 'ONTIME');
     showResultBanner(tier.css,
       `<b>${tier.icon} ${tier.label.toUpperCase()} (${tier.points > 0 ? '+' + tier.points + 'đ' : '0đ'}) — Lúc ${hhmm}</b><br>` +
       `<b>${escH(item.hoTen)}</b> • Lớp <b>${escH(item.lop)}</b> (${escH(item.chucDanh)})<br>` +
@@ -2899,28 +2991,22 @@
     const cat = getCatalogData();
     const roster = cat.saoDoRoster || [];
     const foundSd = roster.find(m => String(m.maHS || '').trim() === code || (code.length >= 6 && String(m.maHS || '').endsWith(code)));
-    if (foundSd) {
-      recordSaoDoAttendanceItem(foundSd);
-      return;
-    }
+    if (foundSd) { recordSaoDoAttendanceItem(foundSd); return; }
 
-    // Nếu mã QR là học sinh trong trường nhưng chưa có trong danh sách Sao đỏ (VD: Lớp trưởng đi trực thay)
-    const byCls = cat.studentsByClass || {};
+    // Tra cứu dự phòng trong 1.045 HS (trường hợp Lớp trưởng/Bí thư trực thay Sao đỏ)
     let foundStu = null;
-    Object.keys(byCls).some(lop => {
-      const hit = (byCls[lop] || []).find(s => String(s.maHS || '').trim() === code);
-      if (hit) { foundStu = { lop: lop, maHS: hit.maHS, hoTen: hit.hoTen, chucDanh: 'Sao đỏ / Cán bộ trực thay' }; return true; }
-      return false;
-    });
-
-    playBeep(false);
+    if (typeof findStudentByScannedCode === 'function') {
+      const hit = findStudentByScannedCode(code);
+      if (hit) foundStu = { lop: hit.lop, maHS: hit.maHS, hoTen: hit.hoTen, chucDanh: 'Sao đỏ / Cán bộ trực thay' };
+    }
+    playSdBeep(false);
     if (foundStu) {
       window._sdqPendingExtra = foundStu;
       showResultBanner('sdq-st-late',
         `<b>⚠️ Chưa có trong danh sách Sao đỏ:</b> ${escH(foundStu.hoTen)} (${escH(foundStu.lop)} • ${escH(foundStu.maHS)})` +
-        `<div style="margin-top:6px;"><button type="button" class="sdq-btn sdq-btn-pri" style="padding:5px 10px;font-size:12px;" onclick="window.confirmExtraSaoDoV353()">➕ Vẫn điểm danh trực hôm nay</button></div>`);
+        `<div style="margin-top:7px;"><button type="button" class="sdq-btn sdq-btn-pri" style="padding:6px 11px;font-size:12px;" onclick="window.confirmExtraSaoDoV353()">➕ Vẫn điểm danh trực hôm nay</button></div>`);
     } else {
-      showResultBanner('sdq-st-err', `<b>❌ Không nhận diện được mã [${escH(code)}].</b> Hãy bấm <b>🔄 Nạp DS SĐ</b> khi có mạng để cập nhật dữ liệu mới nhất.`);
+      showResultBanner('sdq-st-err', `<b>❌ Không nhận diện được mã [${escH(code)}].</b> Hãy bấm <b>🔄 Nạp DS SĐ</b> để cập nhật danh sách Sao đỏ.`);
     }
   }
 
@@ -2928,7 +3014,6 @@
     if (window._sdqPendingExtra) { recordSaoDoAttendanceItem(window._sdqPendingExtra); window._sdqPendingExtra = null; }
   };
 
-  // Bộ quét Camera (ưu tiên BarcodeDetector siêu nhanh của Android, dự phòng Html5Qrcode cho iPhone/Safari)
   let camActive = false, mediaStream = null, scanRaf = null, html5Instance = null;
   function stopCamera() {
     camActive = false;
@@ -2954,8 +3039,7 @@
       try {
         vid.style.display = 'block'; h5.style.display = 'none'; ret.style.display = 'block';
         mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-        vid.srcObject = mediaStream;
-        await vid.play();
+        vid.srcObject = mediaStream; await vid.play();
         const detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] });
         const tick = async () => {
           if (!camActive) return;
@@ -2993,10 +3077,10 @@
     const tokens = q.split(/\s+/).filter(Boolean);
     const hits = roster.filter(m => tokens.every(t => normVN(m.hoTen + ' ' + m.lop + ' ' + m.maHS + ' ' + m.chucDanh).indexOf(t) >= 0)).slice(0, 12);
     box.innerHTML = hits.length === 0
-      ? '<div style="font-size:12px;color:#64748B;padding:6px;">Không tìm thấy Sao đỏ khớp từ khóa.</div>'
+      ? '<div style="font-size:12px;color:var(--muted);padding:6px;">' + (roster.length ? 'Không tìm thấy Sao đỏ khớp từ khóa.' : 'Chưa nạp danh sách Sao đỏ — bấm <b>🔄 Nạp DS SĐ</b> ở trên.') + '</div>'
       : hits.map((m, idx) => `<div class="sdq-row" style="cursor:pointer;" data-m="${idx}">
-          <div style="flex:1;"><b>${escH(m.hoTen)}</b> (${escH(m.lop)})<div style="font-size:11px;color:#64748B;">${escH(m.chucDanh)}</div></div>
-          <span class="sdq-btn sdq-btn-ok" style="padding:4px 9px;font-size:11.5px;">+ Điểm danh</span>
+          <div style="flex:1;"><b>${escH(m.hoTen)}</b> <span style="color:var(--primary-text);">(${escH(m.lop)})</span><div style="font-size:11px;color:var(--muted);">${escH(m.chucDanh)}</div></div>
+          <span class="sdq-btn sdq-btn-ok" style="padding:5px 10px;font-size:11.5px;">+ Điểm danh</span>
         </div>`).join('');
     box.querySelectorAll('.sdq-row[data-m]').forEach(el => {
       el.onclick = () => {
@@ -3008,29 +3092,31 @@
   };
 
   window.removeSaoDoQueueItemV353 = function (idx) {
-    const q = getQueue();
-    q.splice(idx, 1);
-    setQueue(q);
-    renderListsUI();
+    const q = getQueue(); q.splice(idx, 1); setQueue(q); renderListsUI();
   };
 
+  // GỌI CỔNG RIÊNG SIÊU NHẸ ?action=get_saodo_roster (< 1 GIÂY!)
   window.refreshSaoDoCatalogV353 = async function () {
     const api = detectApiUrl();
-    if (!api) { showResultBanner('sdq-st-err', '❌ Chưa tìm thấy link Web App (/exec). Hãy bấm nút Cập nhật dữ liệu trên màn hình chính 1 lần trước.'); return; }
-    showResultBanner('sdq-st-near', '⏳ Đang tải danh sách Sao đỏ và cấu hình giờ trực từ V35...');
+    if (!api) { showResultBanner('sdq-st-err', '❌ Chưa tìm thấy link Web App (/exec).'); return; }
+    const btn = document.getElementById('sdqReloadRosterBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang nạp...'; }
+    showResultBanner('sdq-st-near', '⏳ Đang tải danh sách 50 Sao đỏ & khung giờ trực từ V35...');
     try {
-      const res = await fetch(api + '?action=get_offline_catalog');
+      const res = await fetch(api + '?action=get_saodo_roster&t=' + Date.now());
       const d = await res.json();
-      if (d && d.success) {
+      if (d && d.success && Array.isArray(d.saoDoRoster)) {
         cacheCatalogData(d);
         updateLiveTierBox();
         renderListsUI();
-        showResultBanner('sdq-st-ontime', `✅ Đã nạp thành công <b>${(d.saoDoRoster || []).length} Sao đỏ</b> &amp; cấu hình giờ trực mới nhất!`);
+        showResultBanner('sdq-st-ontime', `✅ Đã nạp siêu tốc <b>${d.saoDoRoster.length} Sao đỏ</b> &amp; mốc giờ trực mới nhất (Đúng giờ ≤ ${escH((d.saoDoScheduleConfig && d.saoDoScheduleConfig.ontimeCutoff) || '06:40')})!`);
       } else {
-        showResultBanner('sdq-st-err', '❌ ' + escH((d && d.message) || 'Không tải được dữ liệu.'));
+        showResultBanner('sdq-st-err', '❌ ' + escH((d && d.message) || 'Máy chủ chưa cập nhật V35.4 — hãy Triển khai Phiên bản mới trên Apps Script.'));
       }
     } catch (e) {
-      showResultBanner('sdq-st-err', '❌ Lỗi tải danh sách Sao đỏ: ' + escH(e.message || e));
+      showResultBanner('sdq-st-err', '❌ Không tải được danh sách Sao đỏ: ' + escH(e.message || e));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 Nạp DS SĐ'; }
     }
   };
 
@@ -3046,8 +3132,7 @@
       const d = await res.json();
       if (d && d.success) {
         localStorage.setItem(K_ADMIN, JSON.stringify({ name: d.name, unlockedAt: Date.now() }));
-        msg.textContent = '';
-        document.getElementById('sdqPinInp').value = '';
+        msg.textContent = ''; document.getElementById('sdqPinInp').value = '';
         window.openSaoDoQrModeV353();
       } else {
         msg.textContent = (d && d.message) || 'Mã PIN không đúng.';
@@ -3062,7 +3147,7 @@
     if (isSyncingSd) return;
     const q = getQueue();
     if (q.length === 0) { showResultBanner('sdq-st-near', 'ℹ️ Hàng đợi đang trống — không có mục nào cần đồng bộ.'); return; }
-    if (!navigator.onLine) { showResultBanner('sdq-st-late', '⚠️ Điện thoại đang mất mạng — dữ liệu vẫn an toàn trong Hàng đợi, sẽ tự đồng bộ khi có 4G/Wi-Fi.'); return; }
+    if (!navigator.onLine) { showResultBanner('sdq-st-late', '⚠️ Điện thoại đang mất mạng — dữ liệu vẫn an toàn trong Hàng đợi.'); return; }
     const api = detectApiUrl();
     if (!api) { showResultBanner('sdq-st-err', '❌ Chưa tìm thấy link Web App (/exec).'); return; }
 
@@ -3074,32 +3159,24 @@
       const payload = {
         actionType: 'SAO_DO_ATTENDANCE',
         clientTxId: 'SDQR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        userName: adm.name,
-        userRole: 'ADMIN',
+        userName: adm.name, userRole: 'ADMIN',
         entries: q.map(x => ({
           date: x.date, timeHHMM: x.timeHHMM, lop: x.lop, maHS: x.maHS,
           hoTen: x.hoTen, chucDanh: x.chucDanh, status: 'CO_MAT', note: 'Quét QR'
         }))
       };
-      const res = await fetch(api, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
+      const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
       const d = await res.json();
       if (d && (d.success || d.duplicateIgnored)) {
-        pushSyncedToday(q);
-        setQueue([]);
-        renderListsUI();
-        showResultBanner('sdq-st-ontime', `✅ <b>Đồng bộ lên V35 thành công (${q.length} Sao đỏ)!</b><br><span style="font-size:12px;">Vào <b>Mục 7 → Điểm danh Sao đỏ</b> trên V35: các em vừa quét đã tự làm mờ kèm nút ✏️ Sửa, bạn chỉ cần chọn nốt các em vắng.</span>`);
+        pushSyncedToday(q); setQueue([]); renderListsUI();
+        showResultBanner('sdq-st-ontime', `✅ <b>Đồng bộ lên V35 thành công (${q.length} Sao đỏ)!</b><br><span style="font-size:12px;">Vào <b>Mục 7 → Điểm danh Sao đỏ</b> trên V35: các em vừa quét đã tự mờ đi kèm nút ✏️ Sửa, bạn chỉ cần chấm nốt các em vắng.</span>`);
       } else {
         showResultBanner('sdq-st-err', '❌ Máy chủ báo lỗi: ' + escH((d && d.message) || 'Thử lại sau.'));
       }
     } catch (e) {
       showResultBanner('sdq-st-err', '❌ Mất kết nối khi đồng bộ — toàn bộ phiếu vẫn được giữ nguyên trong Hàng đợi.');
     } finally {
-      isSyncingSd = false;
-      if (sb) sb.disabled = false;
-      updateLaunchBadge();
+      isSyncingSd = false; if (sb) sb.disabled = false; updateTileBadge();
     }
   };
 
@@ -3111,8 +3188,7 @@
     document.getElementById('sdqMainArea').style.display = adm ? 'block' : 'none';
     document.getElementById('sdqAdminSub').textContent = adm ? ('Người điểm danh: ' + adm.name + ' • Đồng bộ V35') : 'Yêu cầu xác thực Admin';
     if (adm) {
-      updateLiveTierBox();
-      renderListsUI();
+      updateLiveTierBox(); renderListsUI();
       clearInterval(clockTimer);
       clockTimer = setInterval(updateLiveTierBox, 1000);
       if ((getCatalogData().saoDoRoster || []).length === 0 && navigator.onLine) {
@@ -3122,8 +3198,7 @@
   };
 
   window.closeSaoDoQrModeV353 = function () {
-    stopCamera();
-    clearInterval(clockTimer);
+    stopCamera(); clearInterval(clockTimer);
     document.getElementById('sdQrOverlay').classList.remove('open');
   };
 
@@ -3132,6 +3207,8 @@
     if (getQueue().length > 0 && getAdminSession()) window.syncSaoDoQueueToV35();
   });
   window.addEventListener('offline', updateLiveTierBox);
-  updateLaunchBadge();
+  updateTileBadge();
 })();
 </script>
+</body>
+</html>
