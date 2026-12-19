@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thidua-cva-offline-v44-iosqr';
+const CACHE_NAME = 'thidua-cva-offline-v48-wasm362';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,8 +9,10 @@ const CORE_ASSETS = [
 ];
 const EXTERNAL_ASSETS = [
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
-  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'
+  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+  'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/ponyfill.min.js'
 ];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -58,7 +60,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (reqUrl.startsWith(self.location.origin) || EXTERNAL_ASSETS.includes(reqUrl)) {
+  if (
+    reqUrl.startsWith(self.location.origin) ||
+    reqUrl.includes('cdn.jsdelivr.net') ||
+    reqUrl.includes('fastly.jsdelivr.net') ||
+    reqUrl.includes('unpkg.com')
+  ) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
