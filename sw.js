@@ -1,13 +1,12 @@
-const CACHE_NAME = 'thidua-cva-offline-v48-wasm362';
+const CACHE_NAME = 'thidua-cva-unified-v50-v37';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './quetqr.html',
   './manifest.json',
-  './manifest-qr.json',
   './logo.png'
 ];
 const EXTERNAL_ASSETS = [
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
   'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/ponyfill.min.js'
@@ -55,7 +54,7 @@ self.addEventListener('fetch', (event) => {
           }
           return netRes;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('./quetqr.html')))
+        .catch(() => caches.match('./index.html').then((c) => c || caches.match('./')))
     );
     return;
   }
@@ -64,7 +63,9 @@ self.addEventListener('fetch', (event) => {
     reqUrl.startsWith(self.location.origin) ||
     reqUrl.includes('cdn.jsdelivr.net') ||
     reqUrl.includes('fastly.jsdelivr.net') ||
-    reqUrl.includes('unpkg.com')
+    reqUrl.includes('unpkg.com') ||
+    reqUrl.includes('fonts.googleapis.com') ||
+    reqUrl.includes('fonts.gstatic.com')
   ) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
