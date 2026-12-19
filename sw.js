@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thidua-cva-offline-v42-qr356';
+const CACHE_NAME = 'thidua-cva-offline-v44-iosqr';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,9 +8,9 @@ const CORE_ASSETS = [
   './logo.png'
 ];
 const EXTERNAL_ASSETS = [
-  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'
+  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
+  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'
 ];
-
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
