@@ -1,24 +1,21 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <link rel="manifest" href="manifest.json?v=3">
-  <link rel="apple-touch-icon" href="logo.png?v=3">
-  <link rel="icon" type="image/png" href="logo.png?v=3">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Hệ thống Chấm điểm Thi đua Chi đoàn — V37.0 Youth Pulse Unified</title>
-  <link rel="icon" href="https://lh3.googleusercontent.com/d/1POxR45vOA3PW49epsk69bC8Yfz6qZOZd=s128">
+  <title>Hệ thống Chấm điểm Thi đua Chi đoàn — V38.0 Youth Pulse Unified Pro</title>
+  <link rel="manifest" href="manifest.json?v=5">
+  <link rel="icon" type="image/png" href="logo.png?v=5">
+  <link rel="apple-touch-icon" href="logo.png?v=5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Tối ưu tải nhanh: nạp 2 font chủ lực trước, 4 font chủ đề phụ tải lười khi người dùng chọn -->
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2563EB">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Thi Đua CVA">
-  <link rel="apple-touch-icon" href="logo.png">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
   <style>
@@ -9396,11 +9393,21 @@ function deleteOfficialDocV32(rowIdx, title) {
       showToast(`Đã thêm ${st.hoTen} (${st.lop}) vào Ô 1 — tổng ${V37.targets.length} em!`, 'ok');
       return;
     }
+    const v38Pins = (window.V38 && Array.isArray(window.V38.pinnedRules) && window.V38.pinnedRules.length) ? window.V38.pinnedRules : [];
+    if (mode === 'PIN' && v38Pins.length > 0) {
+      enqueueV37Batch([{ lop: st.lop, maHS: st.maHS, hoTen: st.hoTen, isCollective: false }], v38Pins.slice(), td.iso, td.hhmm, 'Ghim lỗi V38', 'DISCIPLINE');
+      showToast(`Đã ghi [${v38Pins.map(r => r.detail).join(', ')}] cho ${st.hoTen} (${st.lop}) → Hàng đợi!`, 'ok');
+      return;
+    }
+    if (mode === 'SHEET' && typeof window.v38OpenCardSheetForStudent === 'function') {
+      window.v38OpenCardSheetForStudent(st);
+      return;
+    }
     const rulesToUse = (mode === 'PIN' && V37.rules.length > 0)
       ? V37.rules.slice()
-      : [{ code: '2001', detail: 'Đi học trễ', diem: -2 }];
+      : (v38Pins.length > 0 ? v38Pins.slice() : [{ code: '2001', detail: 'Đi học trễ', diem: -2 }]);
     enqueueV37Batch([{ lop: st.lop, maHS: st.maHS, hoTen: st.hoTen, isCollective: false }], rulesToUse, td.iso, td.hhmm, '', 'DISCIPLINE');
-    showToast(`✅ ${st.hoTen} (${st.lop}) — ${rulesToUse.map(r => r.detail).join(', ')} (Vào Hàng đợi)`, 'ok');
+    showToast(`Đã ghi [${rulesToUse.map(r => r.detail).join(', ')}] cho ${st.hoTen} (${st.lop}) → Hàng đợi!`, 'ok');
   }
 
   function updateCamTel() {
@@ -9606,8 +9613,10 @@ function deleteOfficialDocV32(rowIdx, title) {
     const btn = document.getElementById('v37BtnSyncAll');
     if (btn) btn.disabled = V37.isSyncing || V37.queue.length === 0;
 
+    const _chkSvg = (window.V38_SVG && window.V38_SVG.check) ? window.V38_SVG.check(30) : '';
+    const _chkSm = (window.V38_SVG && window.V38_SVG.check) ? window.V38_SVG.check(18) : '';
     qWrap.innerHTML = !V37.queue.length
-      ? '<div class="info-box text-center">Hàng đợi đang trống — mọi phiếu điểm đã được đồng bộ sạch sẽ!</div>'
+      ? '<div class="info-box text-center" style="padding:18px 12px;"><div style="color:var(--primary);margin-bottom:5px;">' + _chkSvg + '</div><div style="font-weight:800;">Hàng đợi đang trống</div><div class="text-muted">Mọi phiếu điểm đã được đồng bộ sạch sẽ lên hệ thống!</div></div>'
       : V37.queue.map((q, i) => `
           <div class="card" style="padding:11px;margin-bottom:8px;border-left:4px solid var(--warn);">
             <div class="flex-between">
@@ -9621,13 +9630,37 @@ function deleteOfficialDocV32(rowIdx, title) {
 
     hWrap.innerHTML = !V37.history.length
       ? '<div class="text-muted text-center" style="padding:10px;">Chưa có lượt nào gửi hôm nay.</div>'
-      : V37.history.slice(0, 30).map((h, i) => `
-          <div class="info-box mb-1" style="border-left:4px solid var(--ok);">
-            <b>${i + 1}. ${esc((h.targets || []).map(t => t.hoTen + ' (' + t.lop + ')').join(', '))}</b>
-            <div class="text-muted" style="font-size:11.5px;">${esc(h.dateVN)} (${esc(h.timeHHMM)}) • Gửi lúc ${esc(h.syncedAt || '')} — ${esc((h.rules || []).map(r => r.detail).join(', '))}</div>
-          </div>`).join('');
+      : V37.history.slice(0, 30).map((h, i) => {
+          const tgts = h.targets || [];
+          const rls = h.rules || [];
+          const firstCls = tgts[0] ? tgts[0].lop : '';
+          const titleStr = tgts.map(t => t.hoTen).join(', ') || 'Đã đồng bộ';
+          const firstRule = rls[0] || { detail: '', diem: 0 };
+          const pillTone = (Number(firstRule.diem) || 0) < 0 ? 'pill-red' : ((Number(firstRule.diem) || 0) > 0 ? 'pill-green' : 'pill-cyan');
+          return `
+          <div class="v38-hist-card">
+            <div class="v38-hist-sq">${_chkSm}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:800;font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <span>${i + 1}. ${esc(titleStr)}</span>
+                ${firstCls ? `<span class="pill pill-cyan" style="font-size:10.5px;padding:1px 7px;">${esc(firstCls)}</span>` : ''}
+              </div>
+              <div class="text-muted" style="font-size:11.5px;">${esc(h.dateVN || '')} (${esc(h.timeHHMM || '')})${h.syncedAt ? (' • Gửi ' + esc(h.syncedAt)) : ''}</div>
+            </div>
+            ${firstRule.detail ? `<span class="pill ${pillTone}" style="font-size:11px;max-width:44%;overflow:hidden;text-overflow:ellipsis;">${esc(firstRule.detail)}</span>` : ''}
+          </div>`;
+        }).join('');
   }
   window.removeV37QueueItem = function (id) { V37.queue = V37.queue.filter(x => x.id !== id); saveQueue(); };
+  window.V37_BRIDGE = {
+    enqueue: enqueueV37Batch,
+    addTarget: addV37Target,
+    renderHub10: renderHub10Queue,
+    findStuByCode: findStuByCode,
+    decodeFileBlob: decodeFileBlob,
+    beep: beep,
+    getStudentsFlat: () => V37.studentsFlat
+  };
   window.clearV37QueueConfirm = function () {
     if (!V37.queue.length) return;
     openFinalConfirm('Xóa hàng đợi Offline', `<div class="warn-box">Xóa toàn bộ ${V37.queue.length} phiếu chưa đồng bộ?</div>`, () => { V37.queue = []; saveQueue(); });
@@ -9800,15 +9833,12 @@ function deleteOfficialDocV32(rowIdx, title) {
 </script>
 <!-- === GÓI NÂNG CẤP TOÀN DIỆN V38.0 YOUTH PULSE UNIFIED PRO === -->
 <style>
-  /* 1. Cân bằng quang học cỡ chữ & chiều cao ô nhập liệu trên CẢ 6 CHỦ ĐỀ */
   body.theme-calm { font-size: 13.5px; }
   body.theme-gaming { --v38-sq-bg: rgba(15, 23, 42, 0.72); --v38-sq-bd: rgba(0, 240, 255, 0.42); }
   body:not(.theme-gaming) { --v38-sq-bg: #FFFFFF; --v38-sq-bd: rgba(15, 23, 42, 0.06); }
 
-  /* Ẩn vĩnh viễn nút Tìm kiếm tròn nổi góc dưới (đã đưa lên Topbar cố định) */
   #v35FabSearch { display: none !important; }
 
-  /* Nút Tìm kiếm Vạn năng trên Topbar */
   .v38-tb-search {
     width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.36);
     background: rgba(255,255,255,0.18); color: #FFFFFF; display: inline-flex;
@@ -9817,10 +9847,8 @@ function deleteOfficialDocV32(rowIdx, title) {
   }
   .v38-tb-search:active { transform: scale(0.92); background: rgba(255,255,255,0.32); }
 
-  /* Xóa khoảng trống thừa khi chưa chọn thẻ HS/Lỗi */
   .v37-tags:empty { display: none !important; margin: 0 !important; }
 
-  /* Hàng tiêu đề 1 dòng gọn không rớt chữ Xóa */
   .v38-fld-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: nowrap; }
   .v38-fld-hd .lbl { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
   .v38-clear-mini {
@@ -9828,32 +9856,24 @@ function deleteOfficialDocV32(rowIdx, title) {
     border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;
   }
 
-  /* Khung Ngày & Giờ siêu gọn đồng bộ 6 chủ đề (36px, chữ 13px) */
   .v38-dt-row {
     display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; margin-bottom: 7px; overflow-x: auto;
   }
   .v38-dt-row .v34-qdate-btn { height: 34px; padding: 0 9px; font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
-  .v38-date-wrap {
-    position: relative; display: inline-flex; align-items: center; flex: 1; min-width: 112px;
-  }
+  .v38-date-wrap { position: relative; display: inline-flex; align-items: center; flex: 1; min-width: 112px; }
   .v38-date-wrap.v38-time-w { flex: 0 0 96px; min-width: 90px; }
-  .v38-date-wrap svg.v38-dt-ico {
-    position: absolute; left: 8px; pointer-events: none; color: var(--primary); width: 14px; height: 14px;
-  }
+  .v38-date-wrap svg.v38-dt-ico { position: absolute; left: 8px; pointer-events: none; color: var(--primary); width: 14px; height: 14px; }
   .v38-date-wrap input[type="date"], .v38-date-wrap input[type="time"] {
     width: 100%; height: 34px !important; min-height: 34px !important;
     padding: 0 6px 0 26px !important; font-size: 12.5px !important; font-weight: 700;
     border-radius: var(--radius-inp); border: var(--border-w) solid var(--soft-border);
     background: var(--inp-bg); color: var(--ink);
   }
-  /* Ẩn biểu tượng lịch/đồng hồ đen cứng của trình duyệt */
   .v38-date-wrap input::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; inset: 0; width: 100%; cursor: pointer; }
 
-  /* 2 nút Lưu Hàng đợi & Lưu ngay nằm ngang cùng 1 hàng */
   .v38-save-row { display: grid !important; grid-template-columns: 43% 1fr !important; gap: 8px !important; }
   .v38-save-row .btn { min-height: 40px; font-size: 13px; padding: 0 10px; }
 
-  /* Ô tìm kiếm có gắn nút Mic Voice + Xóa nhanh bên trong */
   .v38-voice-box { position: relative; display: flex; align-items: center; width: 100%; }
   .v38-voice-box input { padding-right: 64px !important; }
   .v38-vb-acts { position: absolute; right: 5px; display: inline-flex; align-items: center; gap: 3px; z-index: 4; }
@@ -9867,10 +9887,7 @@ function deleteOfficialDocV32(rowIdx, title) {
   .v38-vb-clear { background: transparent; color: var(--muted); display: none; }
   .v38-vb-clear.show { display: inline-flex; }
   @keyframes v38Pulse { 0% { box-shadow: 0 0 0 0 rgba(225,29,72,0.55); } 70% { box-shadow: 0 0 0 9px rgba(225,29,72,0); } 100% { box-shadow: 0 0 0 0 rgba(225,29,72,0); } }
-  @keyframes v38Spin { to { transform: rotate(360deg); } }
-  .v38-spin { animation: v38Spin .8s linear infinite; }
 
-  /* Bố cục Action Bento Grid chuẩn ảnh mẫu (Hero Card + Lưới 3 ô pastel + Thanh Ghim) */
   .v38-hero-scan {
     display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius);
     background: var(--card); border: 1.5px solid var(--soft-border); box-shadow: var(--shadow);
@@ -9912,14 +9929,12 @@ function deleteOfficialDocV32(rowIdx, title) {
   .v38-bt-name { font-family: var(--font-head); font-size: 12px; font-weight: 800; color: var(--primary-dark); line-height: 1.22; }
   .v38-bt-sub { font-size: 10.5px; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* Thanh Ghim lỗi cố định */
   .v38-pin-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 8px 11px; border-radius: var(--radius-inp); margin-bottom: 9px;
     background: var(--soft-bg); border: 1.5px solid var(--primary); font-size: 12px;
   }
 
-  /* Thanh Quy chế duy nhất thay cho 3 ô lặp */
   .v38-rules-slim {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 10px 13px; border-radius: var(--radius); margin-bottom: 12px; cursor: pointer;
@@ -9927,7 +9942,6 @@ function deleteOfficialDocV32(rowIdx, title) {
   }
   .v38-rules-slim:active { transform: scale(0.985); }
 
-  /* Nâng cấp 8 thẻ Phân hệ Bento theo phong cách Squircle Pastel + mũi tên */
   .hub-tile { position: relative; }
   .hub-tile .hub-icon {
     background: var(--v38-sq-bg) !important; border: 1px solid var(--v38-sq-bd) !important;
@@ -9938,7 +9952,6 @@ function deleteOfficialDocV32(rowIdx, title) {
     color: var(--primary); font-weight: 800; font-size: 14px; opacity: 0.7;
   }
 
-  /* Thẻ lịch sử 3 vùng & Empty State Hàng đợi */
   .v38-hist-card {
     display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 13px;
     background: var(--card-alt); border: 1px solid var(--soft-border); margin-bottom: 7px;
@@ -9949,11 +9962,9 @@ function deleteOfficialDocV32(rowIdx, title) {
   }
   body.theme-gaming .v38-hist-sq { background: rgba(0,255,157,0.16); color: #00FF9D; }
 
-  /* Làm mờ 55% dòng Lao động đã hoàn thành */
   tr.v38-ld-done td { opacity: 0.52; }
   tr.v38-ld-pending td:first-child { box-shadow: inset 4px 0 0 #F59E0B; }
 
-  /* Cài đặt kiểu danh sách iOS liền mạch */
   .v38-set-group { border: 1px solid var(--soft-border); border-radius: 15px; overflow: hidden; background: var(--card); margin-bottom: 12px; }
   .v38-set-row {
     width: 100%; border: none; border-bottom: 1px solid var(--table-border); background: transparent;
@@ -9962,24 +9973,18 @@ function deleteOfficialDocV32(rowIdx, title) {
   .v38-set-row:last-child { border-bottom: none; }
   .v38-set-row:active { background: var(--row-hover); }
 
-  /* Bottom sheet chọn lỗi sau khi chụp/quét thẻ (khi chưa ghim lỗi) */
   #v38CardSheetBg { align-items: flex-end; padding: 0; }
   #v38CardSheetBg .modal-box { border-radius: 22px 22px 0 0; max-width: 640px; max-height: 84vh; }
 
   @media (max-width: 820px) {
     #h1RecordPanel .grid-3 { grid-template-columns: 1fr !important; gap: 7px !important; }
-    .v38-h1-dt { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 6px; }
   }
 </style>
 
 <script>
 (function initV38UnifiedPro() {
   const K_PIN = 'CVA_V38_PINNED_RULES';
-  const K_CAT = 'CVA_V37_CATALOG';
-  const K_Q   = 'CVA_V37_QUEUE';
-  const K_H   = 'CVA_V37_HISTORY';
 
-  // ==================== 1. BỘ THƯ VIỆN ICON SVG NỘI TUYẾN (1.8px MONOLINE + DUOTONE) ====================
   const SVG = {
     s: (d, sz) => `<svg width="${sz||18}" height="${sz||18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,
     scan:   (sz) => SVG.s('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="7.5" y="9" width="9" height="6.5" rx="1.8" fill="currentColor" fill-opacity="0.14"/><circle cx="12" cy="12.25" r="1.6"/>', sz),
@@ -9992,8 +9997,6 @@ function deleteOfficialDocV32(rowIdx, title) {
     check:  (sz) => SVG.s('<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><path d="m8.5 12.2 2.4 2.4 4.8-5.2"/>', sz),
     inbox:  (sz) => SVG.s('<path d="M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7l-2 7H6l-2-7Z" fill="currentColor" fill-opacity="0.12"/><path d="M4 13h5l1.5 2h3L15 13h5"/>', sz),
     send:   (sz) => SVG.s('<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z" fill="currentColor" fill-opacity="0.14"/>', sz),
-    cal:    (sz) => SVG.s('<rect x="3" y="4.5" width="18" height="16" rx="2.5" fill="currentColor" fill-opacity="0.1"/><path d="M8 2.5v3.5M16 2.5v3.5M3 9.5h18"/>', sz),
-    clock:  (sz) => SVG.s('<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.1"/><path d="M12 7v5l3.2 2"/>', sz),
     edit:   (sz) => SVG.s('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" fill="currentColor" fill-opacity="0.14"/>', sz),
     leaf:   (sz) => SVG.s('<path d="M5 21c1-7 6-13 15-16-1 9-5 15-13 15" fill="currentColor" fill-opacity="0.14"/><path d="M5 21c2-4 5-7 9-9"/>', sz),
     trophy: (sz) => SVG.s('<path d="M6 4h12v5a6 6 0 0 1-12 0V4Z" fill="currentColor" fill-opacity="0.14"/><path d="M6 6H4a2 2 0 0 0 0 4h2M18 6h2a2 2 0 0 1 0 4h-2M12 15v5M8 20h8"/>', sz),
@@ -10015,9 +10018,7 @@ function deleteOfficialDocV32(rowIdx, title) {
     pinnedRules: [],
     showBonusChips: false,
     laborFilter: 'ALL',
-    laborAssignOpen: false,
     fbActionType: 'SWITCH_RULE',
-    fbSelectedRule: null,
     fbSelectedStu: null,
     lastScannedStu: null
   };
@@ -10029,24 +10030,16 @@ function deleteOfficialDocV32(rowIdx, title) {
     return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
   }
-
-  function getCachedCatalog() {
-    try { return JSON.parse(localStorage.getItem(K_CAT) || 'null'); } catch (e) { return null; }
-  }
   function getAllStudentsFlat() {
-    const cat = getCachedCatalog();
-    const out = [];
-    if (cat && cat.studentsByClass) {
-      Object.keys(cat.studentsByClass).forEach(cls => {
-        (cat.studentsByClass[cls] || []).forEach(s => {
-          out.push({ lop: cls, maHS: String(s.maHS || ''), hoTen: String(s.hoTen || ''), dob: String(s.ngaySinh || ''), gvcn: String(s.gvcn || ''), q: normVN(s.hoTen + ' ' + cls + ' ' + s.maHS) });
-        });
-      });
+    if (window.V37_BRIDGE && typeof window.V37_BRIDGE.getStudentsFlat === 'function') {
+      return window.V37_BRIDGE.getStudentsFlat().map(s => ({
+        lop: s.lop, maHS: s.maHS, hoTen: s.hoTen, dob: s.ngaySinh || '', gvcn: s.gvcn || '', q: s.qKey || normVN(s.hoTen + ' ' + s.lop + ' ' + s.maHS)
+      }));
     }
-    return out;
+    return [];
   }
 
-  // ==================== 2. BỘ MÁY GIỌNG NÓI TỨC THÌ TOÀN HỆ THỐNG (UNIVERSAL VOICE) ====================
+  // ==================== UNIVERSAL INSTANT VIETNAMESE VOICE ENGINE ====================
   const NUM_WORDS = { 'khong':'0','linh':'0','mot':'1','hai':'2','ba':'3','bon':'4','tu':'4','nam':'5','lam':'5','sau':'6','bay':'7','tam':'8','chin':'9','muoi':'10' };
   const VOICE_SYNONYMS = [
     [/quên\s*(đeo\s*)?(bảng\s*tên|thẻ)/gi, 'Thiếu bảng tên'],
@@ -10066,14 +10059,11 @@ function deleteOfficialDocV32(rowIdx, title) {
       return '10' + lm + nm;
     });
     s = s.replace(/\b(10|11|12)\s*([a-eA-E])\s*(\d)\b/g, (_, g, l, n) => g + l.toUpperCase() + n);
-    // Chuyển cụm 4 chữ số đọc bằng chữ thành 4 số (VD: "không một không ba" -> "0103")
     const toks = normVN(s).split(' ');
     if (toks.length === 4 && toks.every(t => NUM_WORDS[t] !== undefined)) {
       s = toks.map(t => NUM_WORDS[t]).join('');
     }
-    if (isRuleBox) {
-      VOICE_SYNONYMS.forEach(([re, rep]) => { if (re.test(s)) s = rep; });
-    }
+    if (isRuleBox) VOICE_SYNONYMS.forEach(([re, rep]) => { if (re.test(s)) s = rep; });
     return s.replace(/\s+/g, ' ').trim();
   }
 
@@ -10082,7 +10072,6 @@ function deleteOfficialDocV32(rowIdx, title) {
     if (activeRecog) { try { activeRecog.stop(); } catch (e) {} activeRecog = null; }
     if (activeMicBtn) { activeMicBtn.classList.remove('listening'); activeMicBtn = null; }
   }
-
   function startUniversalVoice(inp, btn) {
     if (activeMicBtn === btn) { stopUniversalVoice(); return; }
     stopUniversalVoice();
@@ -10101,17 +10090,14 @@ function deleteOfficialDocV32(rowIdx, title) {
         if (clean) {
           inp.value = clean;
           clearTimeout(activeVoiceDebounce);
-          activeVoiceDebounce = setTimeout(() => {
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-          }, 110);
+          activeVoiceDebounce = setTimeout(() => inp.dispatchEvent(new Event('input', { bubbles: true })), 110);
         }
       };
       recog.onerror = () => { stopUniversalVoice(); showToast('Vui lòng cấp quyền Micro để tìm nhanh bằng giọng nói.', 'warn'); };
-      recog.onend = () => { stopUniversalVoice(); };
+      recog.onend = () => stopUniversalVoice();
       recog.start();
     } catch (e) { stopUniversalVoice(); }
   }
-
   function enhanceInputWithVoice(id) {
     const inp = document.getElementById(id);
     if (!inp || inp.getAttribute('data-v38-voice')) return;
@@ -10123,20 +10109,14 @@ function deleteOfficialDocV32(rowIdx, title) {
     inp.parentNode.insertBefore(wrap, inp);
     wrap.appendChild(inp);
 
-    const acts = document.createElement('div');
-    acts.className = 'v38-vb-acts';
-    const clr = document.createElement('button');
-    clr.type = 'button'; clr.className = 'v38-vb-btn v38-vb-clear'; clr.innerHTML = SVG.x(14); clr.title = 'Xóa nhanh';
-    const mic = document.createElement('button');
-    mic.type = 'button'; mic.className = 'v38-vb-btn'; mic.innerHTML = SVG.mic(15); mic.title = 'Nói để tìm nhanh';
-
+    const acts = document.createElement('div'); acts.className = 'v38-vb-acts';
+    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'v38-vb-btn v38-vb-clear'; clr.innerHTML = SVG.x(14); clr.title = 'Xóa nhanh';
+    const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'v38-vb-btn'; mic.innerHTML = SVG.mic(15); mic.title = 'Nói để tìm nhanh';
     clr.onclick = () => { inp.value = ''; clr.classList.remove('show'); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); };
     mic.onclick = () => startUniversalVoice(inp, mic);
     inp.addEventListener('input', () => clr.classList.toggle('show', !!inp.value));
-    acts.appendChild(clr); acts.appendChild(mic);
-    wrap.appendChild(acts);
+    acts.appendChild(clr); acts.appendChild(mic); wrap.appendChild(acts);
   }
-
   function attachVoiceEverywhere() {
     [
       'v37TgtInp', 'v37RuleInp', 'v37QuickNote', 'v37CamDigits', 'v37AttFilter',
@@ -10146,12 +10126,11 @@ function deleteOfficialDocV32(rowIdx, title) {
     ].forEach(enhanceInputWithVoice);
   }
 
-  // ==================== 3. CHỤP ẢNH THẺ ĐỌC SIÊU TỐC (1280px PRE-RESIZE + GHIM LỖI + BOTTOM SHEET) ====================
+  // ==================== CHỤP ẢNH THẺ ĐỌC SIÊU TỐC & GHIM LỖI CỐ ĐỊNH ====================
   function ensureCardModals() {
     if (document.getElementById('modalV38PinPicker')) return;
     const host = document.createElement('div');
     host.innerHTML =
-      // Modal chọn Ghim lỗi cố định
       '<div id="modalV38PinPicker" class="modal-bg hidden" onclick="if(event.target===this)closeModal(\'modalV38PinPicker\')">' +
         '<div class="modal-box" style="max-width:520px;">' +
           '<div class="modal-hd"><b class="flex">' + SVG.pin(18) + ' Ghim lỗi cố định (Quét / Chụp liên thanh)</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal(\'modalV38PinPicker\')">✕</button></div>' +
@@ -10167,13 +10146,12 @@ function deleteOfficialDocV32(rowIdx, title) {
         '</div>' +
       '</div>' +
 
-      // Bottom Sheet chọn lỗi khi chụp/quét xong mà chưa ghim lỗi
       '<div id="v38CardSheetBg" class="modal-bg hidden" onclick="if(event.target===this)closeModal(\'v38CardSheetBg\')">' +
         '<div class="modal-box">' +
           '<div class="modal-hd"><b id="v38SheetStuTitle">Đã đọc thẻ học sinh</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal(\'v38CardSheetBg\')">✕</button></div>' +
           '<div class="modal-bd">' +
             '<div id="v38SheetStuMeta" class="info-box mb-2"></div>' +
-            '<div class="lbl">Chạm nhanh 1 chạm để ghi nhận (hoặc ghim lỗi để quét liên thanh):</div>' +
+            '<div class="lbl">Chạm 1 lần để ghi nhận (hoặc ghim lỗi để chụp/quét liên thanh):</div>' +
             '<div id="v38SheetQuickChips" class="chip-wrap mb-2"></div>' +
             '<div class="flex-wrap mt-2">' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="closeModal(\'v38CardSheetBg\');openV38PinPicker()">' + SVG.pin(15) + ' Ghim lỗi cố định</button>' +
@@ -10186,19 +10164,13 @@ function deleteOfficialDocV32(rowIdx, title) {
     document.body.appendChild(host);
   }
 
-  window.openV38PinPicker = function () {
-    ensureCardModals();
-    attachVoiceEverywhere();
-    renderV38PinList();
-    openModal('modalV38PinPicker');
-  };
+  window.openV38PinPicker = function () { ensureCardModals(); attachVoiceEverywhere(); renderV38PinList(); openModal('modalV38PinPicker'); };
   window.clearV38Pins = function () { V38.pinnedRules = []; savePins(); renderV38PinList(); showToast('Đã gỡ ghim lỗi.', 'ok'); };
   window.toggleV38PinRule = function (code, detail, diem) {
     const idx = V38.pinnedRules.findIndex(x => x.code === String(code) && x.detail === detail);
     if (idx >= 0) V38.pinnedRules.splice(idx, 1);
     else V38.pinnedRules.push({ code: String(code), detail: detail, diem: Number(diem) || 0 });
-    savePins();
-    renderV38PinList();
+    savePins(); renderV38PinList();
   };
   window.renderV38PinList = function () {
     const tags = document.getElementById('v38PinPickedTags');
@@ -10249,30 +10221,32 @@ function deleteOfficialDocV32(rowIdx, title) {
   }
   window.renderPinUI = renderPinUI;
 
-  // Đọc nhanh ảnh chụp thẻ trong app (Pre-resize 1280px bằng createImageBitmap -> <0.35s)
   async function fastDecodeImageFile(file) {
     try {
       const bmp = (typeof createImageBitmap === 'function') ? await createImageBitmap(file) : null;
-      const maxW = 1280;
-      const sw = bmp ? bmp.width : 1280, sh = bmp ? bmp.height : 960;
-      const sc = sw > maxW ? (maxW / sw) : 1;
-      const c = document.createElement('canvas');
-      c.width = Math.round(sw * sc); c.height = Math.round(sh * sc);
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      if (bmp) { ctx.drawImage(bmp, 0, 0, c.width, c.height); bmp.close(); }
-      if ('BarcodeDetector' in window) {
-        try {
-          const det = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] });
-          const res = await det.detect(c);
-          if (res && res.length && res[0].rawValue) return res[0].rawValue;
-        } catch (e1) {}
-      }
-      if (typeof window.jsQR === 'function') {
-        const imgD = ctx.getImageData(0, 0, c.width, c.height);
-        const qr = window.jsQR(imgD.data, c.width, c.height);
-        if (qr && qr.data) return qr.data;
+      if (bmp) {
+        const sc = bmp.width > 1280 ? (1280 / bmp.width) : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+        if ('BarcodeDetector' in window) {
+          try {
+            const det = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] });
+            const res = await det.detect(c);
+            if (res && res.length && res[0].rawValue) return res[0].rawValue;
+          } catch (e1) {}
+        }
+        if (typeof window.jsQR === 'function') {
+          const imgD = ctx.getImageData(0, 0, c.width, c.height);
+          const qr = window.jsQR(imgD.data, c.width, c.height);
+          if (qr && qr.data) return qr.data;
+        }
       }
     } catch (e) {}
+    if (window.V37_BRIDGE && typeof window.V37_BRIDGE.decodeFileBlob === 'function') {
+      return await window.V37_BRIDGE.decodeFileBlob(file);
+    }
     return null;
   }
 
@@ -10286,26 +10260,12 @@ function deleteOfficialDocV32(rowIdx, title) {
     }
   };
 
-  function handleStudentCardDetected(st) {
+  window.v38OpenCardSheetForStudent = function (st) {
     if (!st) return;
     V38.lastScannedStu = st;
-    if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
-    if (V38.pinnedRules.length > 0) {
-      const d = new Date();
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      const q = JSON.parse(localStorage.getItem(K_Q) || '[]');
-      const id = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      q.unshift({ id: id, kind: 'DISCIPLINE', capturedDate: isoToVN(iso), capturedTime: hhmm, targets: [{ lop: st.lop, maHS: st.maHS, hoTen: st.hoTen, isCollective: false }], rules: V38.pinnedRules.slice(), note: 'Chụp/Quét ghim lỗi V38' });
-      localStorage.setItem(K_Q, JSON.stringify(q));
-      const cntEl = document.getElementById('v37HdrQueueCnt'); if (cntEl) cntEl.textContent = q.length;
-      showToast(`Đã ghi [${V38.pinnedRules[0].detail}] cho ${st.hoTen} (${st.lop}) → Hàng đợi!`, 'ok');
-      return;
-    }
-    // Chưa ghim lỗi -> mở Bottom Sheet hiện đủ Ngày sinh & GVCN kiểm chứng
     ensureCardModals();
     document.getElementById('v38SheetStuTitle').textContent = `${st.hoTen} • ${st.lop}`;
-    document.getElementById('v38SheetStuMeta').innerHTML = `Mã VnEdu: <b>${esc(st.maHS)}</b> • Ngày sinh: <b class="text-royal">${esc(st.dob || '---')}</b> • GVCN: <b>${esc(st.gvcn || '---')}</b>`;
+    document.getElementById('v38SheetStuMeta').innerHTML = `Mã VnEdu: <b>${esc(st.maHS)}</b> • Ngày sinh: <b class="text-royal">${esc(st.ngaySinh || st.dob || '---')}</b> • GVCN: <b>${esc(st.gvcn || '---')}</b>`;
     const quick = [
       { code: '2001', detail: 'Đi học trễ', diem: -2 },
       { code: '2003', detail: 'Không đeo bảng tên / Thiếu bảng tên', diem: -3 },
@@ -10321,53 +10281,62 @@ function deleteOfficialDocV32(rowIdx, title) {
       `<span class="chip ${c.diem < 0 ? 'minus' : 'plus'}" onclick="saveOneTapCardSheet('${c.code}','${esc(c.detail).replace(/'/g, "\\'")}',${c.diem})">${esc(c.detail)} (${c.diem > 0 ? '+' : ''}${c.diem}đ)</span>`
     ).join('');
     openModal('v38CardSheetBg');
+  };
+
+  function handleStudentCardDetected(st) {
+    if (!st) return;
+    V38.lastScannedStu = st;
+    if (window.V37_BRIDGE && window.V37_BRIDGE.beep) window.V37_BRIDGE.beep(true);
+    if (V38.pinnedRules.length > 0 && window.V37_BRIDGE && window.V37_BRIDGE.enqueue) {
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      const iso = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+      const hhmm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+      window.V37_BRIDGE.enqueue([{ lop: st.lop, maHS: st.maHS, hoTen: st.hoTen, isCollective: false }], V38.pinnedRules.slice(), iso, hhmm, 'Chụp thẻ ghim lỗi V38', 'DISCIPLINE');
+      showToast(`Đã ghi [${V38.pinnedRules[0].detail}] cho ${st.hoTen} (${st.lop}) → Hàng đợi!`, 'ok');
+      return;
+    }
+    window.v38OpenCardSheetForStudent(st);
   }
 
   window.saveOneTapCardSheet = function (code, detail, diem) {
     const st = V38.lastScannedStu; if (!st) return;
-    const d = new Date();
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const q = JSON.parse(localStorage.getItem(K_Q) || '[]');
-    q.unshift({ id: 'tx_' + Date.now(), kind: 'DISCIPLINE', capturedDate: isoToVN(iso), capturedTime: hhmm, targets: [{ lop: st.lop, maHS: st.maHS, hoTen: st.hoTen, isCollective: false }], rules: [{ code: code, detail: detail, diem: diem }], note: 'Đọc thẻ V38' });
-    localStorage.setItem(K_Q, JSON.stringify(q));
-    const cntEl = document.getElementById('v37HdrQueueCnt'); if (cntEl) cntEl.textContent = q.length;
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    const iso = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    const hhmm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    if (window.V37_BRIDGE && window.V37_BRIDGE.enqueue) {
+      window.V37_BRIDGE.enqueue([{ lop: st.lop, maHS: st.maHS, hoTen: st.hoTen, isCollective: false }], [{ code: code, detail: detail, diem: diem }], iso, hhmm, 'Đọc thẻ V38', 'DISCIPLINE');
+    }
     closeModal('v38CardSheetBg');
-    showToast(`Đã lưu [${detail}] cho ${st.hoTen} (${st.lop}) vào Hàng đợi!`, 'ok');
+    showToast(`Đã lưu [${detail}] cho ${st.hoTen} (${st.lop}) → Hàng đợi!`, 'ok');
   };
 
   window.addScannedStuToQuickBox = function () {
     const st = V38.lastScannedStu; if (!st) return;
     closeModal('v38CardSheetBg');
+    if (window.V37_BRIDGE && window.V37_BRIDGE.addTarget) {
+      window.V37_BRIDGE.addTarget({ lop: st.lop, maHS: st.maHS, hoTen: st.hoTen, isCollective: false });
+    }
     if (typeof window.switchV37QuickMode === 'function') window.switchV37QuickMode('QUICK');
-    const inp = document.getElementById('v37TgtInp');
-    if (inp) { inp.value = st.maHS; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+    showToast(`Đã thêm ${st.hoTen} (${st.lop}) vào Ô 1!`, 'ok');
   };
 
   window.onV38FastSnapFile = async function (ev) {
     const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
     showLoading('Đang đọc nhanh mã thẻ...', 'Tự động tối ưu nét 1280px');
-    let code = await fastDecodeImageFile(f);
-    if (!code && typeof window.onV37Snap12mp === 'function') {
-      hideLoading();
-      showToast('Chuyển sang chế độ giải mã chuyên sâu 5 lớp...', 'ok');
-      const dt = new DataTransfer(); dt.items.add(f);
-      const origInp = document.getElementById('v37Snap12mp');
-      if (origInp) { origInp.files = dt.files; origInp.dispatchEvent(new Event('change')); }
+    const code = await fastDecodeImageFile(f);
+    hideLoading();
+    if (!code) {
+      if (window.V37_BRIDGE && window.V37_BRIDGE.beep) window.V37_BRIDGE.beep(false);
+      showToast('Ảnh quá mờ/lóa — hãy gõ 4 số cuối mã thẻ hoặc bấm Mic đọc tên!', 'err');
       return;
     }
-    hideLoading();
-    if (!code) { showToast('Ảnh quá mờ/lóa — hãy gõ 4 số cuối mã thẻ hoặc bấm Mic đọc tên!', 'err'); return; }
-    const dig = String(code).replace(/\D/g, '');
-    const all = getAllStudentsFlat();
-    const st = all.find(s => s.maHS === code || s.maHS === dig || (dig.length >= 6 && s.maHS.endsWith(dig)));
+    const st = (window.V37_BRIDGE && window.V37_BRIDGE.findStuByCode) ? window.V37_BRIDGE.findStuByCode(code) : null;
     if (!st) { showToast('Không tìm thấy mã thẻ [' + code + '] trong 1.045 HS.', 'warn'); return; }
     handleStudentCardDetected(st);
   };
 
-  // ==================== 4. NÂNG CẤP GIAO DIỆN ĐỒNG BỘ SVG + BỐ CỤC GỌN V38 ====================
+  // ==================== NÂNG CẤP GIAO DIỆN ĐỒNG BỘ SVG + BỐ CỤC GỌN V38 ====================
   function upgradeToV38VisualSystem() {
-    // 4.1 Đưa nút Tìm kiếm Vạn năng lên Topbar + Cập nhật nhãn V38.0
     const ts = document.querySelector('.theme-switcher');
     if (ts && !document.getElementById('v38TopSearchBtn')) {
       const btn = document.createElement('button');
@@ -10376,12 +10345,10 @@ function deleteOfficialDocV32(rowIdx, title) {
       btn.onclick = () => { if (typeof window.openV35SearchModal === 'function') window.openV35SearchModal(); };
       ts.parentElement.appendChild(btn);
     }
-    document.title = 'Hệ thống Chấm điểm Thi đua Chi đoàn — V38.0 Youth Pulse Unified Pro';
     const vp = document.querySelector('.ver-pill'); if (vp) vp.textContent = 'V38.0 Youth Pulse Unified Pro';
     const ft = document.getElementById('v35PageFooter');
     if (ft) ft.innerHTML = 'V38.0 Youth Pulse Unified Pro • Hệ thống Chấm điểm Thi đua Chi đoàn THPT Chu Văn An A • © 2026 Thiết kế bởi <b>Đặng Ngọc Phú</b>';
 
-    // 4.2 Thay 100% Emoji trên 8 thẻ Bento Trang chủ bằng SVG Duotone sắc nét
     const hubIcons = {
       tileHub1: SVG.edit(22), tileHub2: SVG.leaf(22), tileHub3: SVG.trophy(22), tileHub4: SVG.chart(22),
       tileHub5: SVG.chat(22), tileHub6: SVG.gear(22), tileHub7: SVG.star(22), tileHub8: SVG.doc(22)
@@ -10391,18 +10358,20 @@ function deleteOfficialDocV32(rowIdx, title) {
       if (ico) ico.innerHTML = hubIcons[id];
     });
 
-    // 4.3 Nâng cấp khối Chấm nhanh V37 -> V38 (1 màn hình + Action Bento Grid + bỏ 2 ô lối tắt lặp)
     const ws = document.getElementById('v37QuickWorkspace');
     if (ws && !ws.getAttribute('data-v38-up')) {
       ws.setAttribute('data-v38-up', '1');
       const qt = ws.querySelector('.v37-q-title');
       if (qt) qt.innerHTML = SVG.bolt(17) + '<span>CHẤM THI ĐUA NHANH &amp; ĐỌC THẺ</span>';
 
+      const hdrBtns = ws.querySelectorAll('.v37-q-hdr button');
+      if (hdrBtns[0]) hdrBtns[0].innerHTML = SVG.inbox(13) + ' Hàng đợi (<span id="v37HdrQueueCnt">' + ((document.getElementById('v37HdrQueueCnt')||{}).textContent || '0') + '</span>)';
+      if (hdrBtns[1]) hdrBtns[1].innerHTML = SVG.sync(13) + ' <span id="v37CatStatus">' + ((document.getElementById('v37CatStatus')||{}).textContent || 'DS') + '</span>';
+
       const segQ = document.getElementById('v37SegQuick'); if (segQ) segQ.innerHTML = SVG.bolt(13) + ' Nhập nhanh';
       const segC = document.getElementById('v37SegCam'); if (segC) segC.innerHTML = SVG.scan(13) + ' Chụp / Quét thẻ';
       const segA = document.getElementById('v37SegAtt'); if (segA) segA.innerHTML = SVG.check(13) + ' Điểm danh lớp';
 
-      // Tiêu đề 1 dòng gọn không rớt nút Xóa + ẩn nút Mic rời (vì đã tích hợp trong ô input)
       const fBoxes = ws.querySelectorAll('#v37PaneQuick .v37-field-box');
       if (fBoxes[0]) {
         const h = fBoxes[0].querySelector('.flex-between');
@@ -10416,7 +10385,6 @@ function deleteOfficialDocV32(rowIdx, title) {
         if (h) { h.className = 'v38-fld-hd'; h.innerHTML = '<label class="lbl">2. Nội dung Cộng / Trừ (<span id="v37RuleCnt">0</span>)</label><button type="button" class="v38-clear-mini" onclick="clearV37Rules()">Xóa</button>'; }
       }
 
-      // Gom Ngày & Giờ 1 hàng 34px + icon SVG đổi màu chủ đề, Ghi chú 1 hàng có Mic Voice
       const qDate = document.getElementById('v37QuickDate');
       const qTime = document.getElementById('v37QuickTime');
       const qNote = document.getElementById('v37QuickNote');
@@ -10439,7 +10407,6 @@ function deleteOfficialDocV32(rowIdx, title) {
         parentRow.appendChild(qNote);
       }
 
-      // 2 nút Lưu Hàng đợi & Lưu ngay nằm NGANG cùng 1 hàng với icon SVG
       const saveGrid = ws.querySelector('#v37PaneQuick .grid-2');
       if (saveGrid) {
         saveGrid.className = 'v38-save-row';
@@ -10449,9 +10416,23 @@ function deleteOfficialDocV32(rowIdx, title) {
         if (b2) b2.innerHTML = SVG.send(16) + '<span>Lưu ngay</span>';
       }
 
-      // Chèn Action Bento Grid (Hero Chụp/Quét + Thanh Ghim + Lưới 3 ô pastel) vào đầu Tab Quét & Chụp thẻ
+      const attGrid = ws.querySelector('#v37PaneAtt > .grid-2:last-child');
+      if (attGrid) {
+        attGrid.className = 'v38-save-row';
+        const a1 = attGrid.querySelector('button:nth-child(1)');
+        const a2 = attGrid.querySelector('button:nth-child(2)');
+        if (a1) a1.innerHTML = SVG.inbox(16) + '<span>Lưu Hàng đợi</span>';
+        if (a2) a2.innerHTML = SVG.send(16) + '<span>Lưu &amp; Gửi ngay</span>';
+      }
+
       const paneCam = document.getElementById('v37PaneCam');
       if (paneCam && !document.getElementById('v38ActionBento')) {
+        const camSel = document.getElementById('v37CamModeSel');
+        if (camSel && !camSel.querySelector('option[value="SHEET"]')) {
+          const opt = document.createElement('option');
+          opt.value = 'SHEET'; opt.textContent = 'Quét thẻ → Bật bảng chọn lỗi nhanh';
+          camSel.insertBefore(opt, camSel.firstChild);
+        }
         const bento = document.createElement('div');
         bento.id = 'v38ActionBento';
         bento.innerHTML =
@@ -10459,7 +10440,7 @@ function deleteOfficialDocV32(rowIdx, title) {
             '<div class="v38-hero-sq">' + SVG.scan(24) + '</div>' +
             '<div style="flex:1;min-width:0;">' +
               '<div style="font-weight:800;font-size:14px;color:var(--ink);">Chụp ảnh thẻ đọc nhanh học sinh</div>' +
-              '<div class="text-muted" style="font-size:11.5px;">Chụp tức thì không chờ lấy nét • Tự đọc mã &amp; bật bảng chọn lỗi</div>' +
+              '<div class="text-muted" style="font-size:11.5px;">Chụp tức thì • Tự đọc mã &amp; bật bảng chọn lỗi (hoặc ghi lỗi đang ghim)</div>' +
             '</div>' +
             '<span class="v38-bt-arrow">→</span>' +
           '</div>' +
@@ -10480,29 +10461,25 @@ function deleteOfficialDocV32(rowIdx, title) {
           '</div>';
         paneCam.insertBefore(bento, paneCam.firstChild);
 
-        // Dọn emoji trên các nút camera còn lại
         const bStart = document.getElementById('v37BtnStartCam'); if (bStart) bStart.innerHTML = SVG.scan(15) + ' Bật Camera Live';
         const bHd = document.getElementById('v37BtnHd'); if (bHd) bHd.innerHTML = SVG.scan(15) + ' Chụp &amp; Quét HD';
         const bFl = document.getElementById('v37BtnFlash'); if (bFl) bFl.innerHTML = SVG.bolt(14) + ' Flash';
         const bLn = document.getElementById('v37BtnLens'); if (bLn) bLn.innerHTML = SVG.sync(14) + ' Ống kính';
+        const batchBtn = paneCam.querySelector('button[onclick*="v37BatchImg"]');
+        if (batchBtn && !batchBtn.classList.contains('v38-btile')) batchBtn.innerHTML = SVG.photos(15) + ' Quét nhiều ảnh';
       }
 
-      // Ẩn mặc định + CN Xanh và + Người tốt VT, thêm nút + Điểm cộng ▾ gọn gàng
       const chipsBox = document.getElementById('v37QuickRuleChips');
       if (chipsBox) {
         const filterQuickChips = () => {
           const allChips = Array.from(chipsBox.querySelectorAll('.chip:not(.v38-toggle-plus)'));
           let hasHidden = false;
           allChips.forEach(c => {
-            if (c.classList.contains('plus')) {
-              c.classList.toggle('hidden', !V38.showBonusChips);
-              hasHidden = true;
-            }
+            if (c.classList.contains('plus')) { c.classList.toggle('hidden', !V38.showBonusChips); hasHidden = true; }
           });
           let tog = chipsBox.querySelector('.v38-toggle-plus');
           if (hasHidden && !tog) {
-            tog = document.createElement('span');
-            tog.className = 'chip v38-toggle-plus';
+            tog = document.createElement('span'); tog.className = 'chip v38-toggle-plus';
             tog.onclick = () => { V38.showBonusChips = !V38.showBonusChips; filterQuickChips(); };
             chipsBox.appendChild(tog);
           }
@@ -10513,7 +10490,6 @@ function deleteOfficialDocV32(rowIdx, title) {
       }
     }
 
-    // 4.4 Thay 3 ô lối tắt cũ (bỏ 2 ô trùng lặp) bằng 1 thanh ngang gọn Quy chế Điểm thi đua
     const oldSc = document.getElementById('v37ShortcutRow');
     if (oldSc && !document.getElementById('v38RulesSlimBar')) {
       oldSc.classList.add('hidden');
@@ -10524,32 +10500,25 @@ function deleteOfficialDocV32(rowIdx, title) {
       oldSc.parentNode.insertBefore(slim, oldSc);
     }
 
-    // 4.5 Thu gọn khối Ngày/Giờ/Tuần ở Phân hệ 1 (giảm 45% chiều cao)
-    const recDate = document.getElementById('recDate');
-    const recTime = document.getElementById('recTime');
-    if (recDate && recTime && !recDate.getAttribute('data-v38-h1')) {
-      recDate.setAttribute('data-v38-h1', '1');
-      recDate.style.minHeight = '36px'; recDate.style.fontSize = '13px';
-      recTime.style.minHeight = '36px'; recTime.style.fontSize = '13px';
-      const rw = document.getElementById('recWeek'); if (rw) { rw.style.minHeight = '36px'; rw.style.fontSize = '13px'; }
-    }
+    ['recDate', 'recTime', 'recWeek'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.style.minHeight = '36px'; el.style.fontSize = '13px'; }
+    });
 
-    // 4.6 Làm sạch tiêu đề Hàng đợi (Hub 10) + thay nút Đồng bộ tất cả thành SVG
     const h10Title = document.querySelector('#viewHub10 .card-title');
     if (h10Title) h10Title.innerHTML = `<span class="flex">${SVG.inbox(18)} Hàng đợi Offline &amp; Đồng bộ</span>`;
     const btnSyncAll = document.getElementById('v37BtnSyncAll');
     if (btnSyncAll) btnSyncAll.innerHTML = `${SVG.send(14)} Đồng bộ tất cả`;
     const h10Sub = document.querySelector('#viewHub10 h4');
-    if (h10Sub) h10Sub.innerHTML = `<span class="flex" style="color:var(--ok);">${SVG.check(17)} Đã đồng bộ thành công hôm nay (<span id="v37HistCnt">0</span>)</span>`;
+    if (h10Sub) h10Sub.innerHTML = `<span class="flex" style="color:var(--ok);">${SVG.check(17)} Đã đồng bộ thành công hôm nay (<span id="v37HistCnt">${(document.getElementById('v37HistCnt')||{}).textContent || '0'}</span>)</span>`;
 
     renderPinUI();
     attachVoiceEverywhere();
   }
 
-  // ==================== 5. NÂNG CẤP MODAL CÀI ĐẶT KIỂU IOS (ĐỒNG BỘ SVG + V38.0) ====================
+  // ==================== MODAL CÀI ĐẶT KIỂU IOS ====================
   window.openV35SettingsSheet = function () {
-    const sheet = document.getElementById('v35SettingsSheet');
-    if (!sheet) return;
+    const sheet = document.getElementById('v35SettingsSheet'); if (!sheet) return;
     const hd = sheet.querySelector('.modal-hd b');
     if (hd) hd.innerHTML = `<span class="flex">${SVG.gear(17)} Cài đặt &amp; Tài khoản</span>`;
     const bd = sheet.querySelector('.modal-bd');
@@ -10569,7 +10538,7 @@ function deleteOfficialDocV32(rowIdx, title) {
     openModal('v35SettingsSheet');
   };
 
-  // ==================== 6. NÂNG CẤP PHÂN HỆ 3: GOM TÊN HS XẾP CAO -> THẤP + GƯƠNG SÁNG TIẾN BỘ ====================
+  // ==================== PHÂN HỆ 3: GOM TÊN HS XẾP CAO -> THẤP + GƯƠNG SÁNG TIẾN BỘ ====================
   const _origDrillRender = window.renderDrilldownModalBody;
   window.renderDrilldownModalBody = function () {
     const res = APP.drilldownData;
@@ -10579,7 +10548,6 @@ function deleteOfficialDocV32(rowIdx, title) {
     }
     const cls = res.className;
     const s = res.rankSummary || { hang: '-', tong: 0, diemCong: 0, diemTru: 0, xepLoai: '-' };
-    const eb = res.errorBreakdown || { cp: 0, kp: 0, tronTiet: 0, diTre: 0, otherErrors: 0, exempt: 0 };
     const canModify = APP.user && (APP.user.role === 'ADMIN' || ((APP.user.role === 'BAN_CAN_SU' || APP.user.role === 'GVCN') && APP.user.scope === cls));
     const colRecs = (res.records || []).filter(r => r.isCollective);
     const groups = res.studentGroups || [];
@@ -10644,16 +10612,13 @@ function deleteOfficialDocV32(rowIdx, title) {
       `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Tập thể / Học sinh</th><th>Ngày/Giờ</th><th>Nội dung cụ thể</th><th>Người ghi</th><th>Cộng</th><th>Trừ</th><th>Tổng</th><th>Sửa</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="9" class="text-center text-muted">Không phát sinh bản ghi.</td></tr>'}</tbody></table></div>`;
   };
 
-  // Bổ sung Gương sáng Tiến bộ & bảo vệ dữ liệu NĐ 13 trong Tab Gương sáng
   const _origBrightRender = window.renderBrightStarsTables;
   window.renderBrightStarsTables = function () {
     if (typeof _origBrightRender === 'function') _origBrightRender();
-    const res = APP.brightStarsData;
-    if (!res) return;
+    const res = APP.brightStarsData; if (!res) return;
     const h3s = document.getElementById('h3Stars');
     if (h3s && !document.getElementById('v38ImprovedWrap')) {
-      const div = document.createElement('div');
-      div.id = 'v38ImprovedWrap'; div.className = 'mb-2';
+      const div = document.createElement('div'); div.id = 'v38ImprovedWrap'; div.className = 'mb-2';
       const breakWrap = document.getElementById('stBreakWrap');
       if (breakWrap && breakWrap.previousElementSibling) breakWrap.parentNode.insertBefore(div, breakWrap.previousElementSibling);
     }
@@ -10671,19 +10636,17 @@ function deleteOfficialDocV32(rowIdx, title) {
     }
   };
 
-  // ==================== 7. NÂNG CẤP PHÂN HỆ 2: LAO ĐỘNG RÈN LUYỆN LINH HOẠT V38 ====================
+  // ==================== PHÂN HỆ 2: LAO ĐỘNG RÈN LUYỆN LINH HOẠT V38 ====================
   window.renderLaborGloryTable = function () {
     const h2 = document.getElementById('h2Labor');
     const data = APP.laborData;
     if (!h2 || !data) return;
 
-    // Ẩn dropdown Nhóm 1/2 cũ và dựng bảng điều khiển V38 1 lần
     const oldGrp = document.getElementById('ldGroupFilter'); if (oldGrp) oldGrp.classList.add('hidden');
     const oldBar = document.getElementById('ldActionBar'); if (oldBar) oldBar.classList.add('hidden');
 
     if (!document.getElementById('v38LaborPanel')) {
-      const p = document.createElement('div');
-      p.id = 'v38LaborPanel';
+      const p = document.createElement('div'); p.id = 'v38LaborPanel';
       p.innerHTML =
         '<div id="v38LaborStats" class="grid-4 mb-2"></div>' +
         '<div class="card" style="background:var(--soft-bg);padding:11px;margin-bottom:10px;">' +
@@ -10813,14 +10776,13 @@ function deleteOfficialDocV32(rowIdx, title) {
     exportDocA4('LABOR_GLORY', { week: document.getElementById('ldWeek').value, selectedKeys: keys, onlyAssigned: keys.length === 0 });
   };
 
-  // ==================== 8. NÂNG CẤP PHÂN HỆ 5: PHẢN HỒI CẤU TRÚC 8 TÌNH HUỐNG ====================
+  // ==================== PHÂN HỆ 5: PHẢN HỒI CẤU TRÚC 8 TÌNH HUỐNG ====================
   function mountV38StructuredAppealUI() {
     const h5 = document.getElementById('h5Send');
     if (!h5 || document.getElementById('v38FeedbackBox')) return;
     const oldReasonGrid = h5.querySelector('.grid-2');
     const box = document.createElement('div');
-    box.id = 'v38FeedbackBox';
-    box.className = 'card';
+    box.id = 'v38FeedbackBox'; box.className = 'card';
     box.style.cssText = 'background:var(--soft-bg);padding:11px;margin-bottom:10px;';
     box.innerHTML =
       '<div class="lbl" style="font-size:13px;margin-bottom:7px;">Đề xuất điều chỉnh cụ thể (Chọn đúng tình huống phản hồi)</div>' +
@@ -10901,7 +10863,7 @@ function deleteOfficialDocV32(rowIdx, title) {
     if (q.length < 2) { box.classList.add('hidden'); return; }
     const hits = getAllStudentsFlat().filter(s => q.split(' ').every(t => s.q.indexOf(t) >= 0)).slice(0, 10);
     box.classList.remove('hidden');
-    box.innerHTML = hits.map((s, i) => `<div class="stu-item" onclick="pickV38FbStu('${esc(s.lop)}','${esc(s.maHS)}','${esc(s.hoTen).replace(/'/g, "\\'")}')"><b>${esc(s.hoTen)}</b> <span class="pill pill-cyan">${esc(s.lop)}</span></div>`).join('') || '<div class="text-muted text-center">Không thấy HS.</div>';
+    box.innerHTML = hits.map(s => `<div class="stu-item" onclick="pickV38FbStu('${esc(s.lop)}','${esc(s.maHS)}','${esc(s.hoTen).replace(/'/g, "\\'")}')"><b>${esc(s.hoTen)}</b> <span class="pill pill-cyan">${esc(s.lop)}</span></div>`).join('') || '<div class="text-muted text-center">Không thấy HS.</div>';
   };
   window.pickV38FbStu = function (lop, maHS, hoTen) {
     V38.fbSelectedStu = { lop, maHS, hoTen };
@@ -10909,7 +10871,6 @@ function deleteOfficialDocV32(rowIdx, title) {
     document.getElementById('v38FbStuList').classList.add('hidden');
   };
 
-  // Gắn gửi phiếu Cấu trúc V38 & Admin Duyệt 1 chạm
   window.submitAppealForm = function () {
     const checked = Array.from(document.querySelectorAll('.ap-cb:checked')).map(cb => APP.appealCandidates[Number(cb.getAttribute('data-idx'))]).filter(Boolean);
     const reason = (document.getElementById('apReason') || {}).value.trim();
@@ -10948,8 +10909,6 @@ function deleteOfficialDocV32(rowIdx, title) {
     });
   };
 
-  // Nâng cấp nút Duyệt 1 chạm cho Admin trong Tab Theo dõi & Duyệt
-  const _origLoadAppeals = window.loadAppealRequestsList;
   window.loadAppealRequestsList = function () {
     runServer('getAppealRequestsV29', [{ userRole: APP.user.role, userScope: APP.user.scope }], 'Đang tải danh sách Đối soát...', res => {
       if (!res || !res.success) return;
@@ -10984,30 +10943,6 @@ function deleteOfficialDocV32(rowIdx, title) {
     });
   };
 
-  // Nâng cấp thẻ lịch sử 3 vùng & Empty State trong Hub 10 Hàng đợi
-  function upgradeHub10Cards() {
-    const qWrap = document.getElementById('v37QueueListWrap');
-    const hWrap = document.getElementById('v37HistListWrap');
-    if (qWrap && qWrap.textContent.indexOf('trống') >= 0 && !qWrap.querySelector('svg')) {
-      qWrap.innerHTML = `<div class="info-box text-center" style="padding:18px 12px;"><div style="color:var(--primary);margin-bottom:6px;">${SVG.check(32)}</div><div style="font-weight:700;">Hàng đợi đang trống</div><div class="text-muted">Mọi phiếu điểm đã được đồng bộ sạch sẽ lên hệ thống!</div></div>`;
-    }
-    if (hWrap) {
-      let hist = []; try { hist = JSON.parse(localStorage.getItem(K_H) || '[]'); } catch (e) {}
-      if (hist.length > 0 && !hWrap.querySelector('.v38-hist-card')) {
-        hWrap.innerHTML = hist.slice(0, 30).map(h => `
-          <div class="v38-hist-card">
-            <div class="v38-hist-sq">${SVG.check(18)}</div>
-            <div style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.title || h.target || 'Đã đồng bộ')}</div>
-              <div class="text-muted" style="font-size:11.5px;">${esc(h.time || '')}${h.detail ? (' • ' + esc(h.detail)) : ''}</div>
-            </div>
-            ${h.badge ? `<span class="pill pill-blue">${esc(h.badge)}</span>` : ''}
-          </div>`).join('');
-      }
-    }
-  }
-
-  // ==================== 9. KÍCH HOẠT TỰ ĐỘNG MỌI TRANG ====================
   document.addEventListener('change', (e) => { if (e.target && e.target.classList && e.target.classList.contains('ap-cb')) updateV38FbDelta(); });
 
   const _v38PrevOpenHub = window.openHub;
@@ -11016,7 +10951,7 @@ function deleteOfficialDocV32(rowIdx, title) {
     setTimeout(() => {
       upgradeToV38VisualSystem();
       if (num === 5) mountV38StructuredAppealUI();
-      if (num === 10) upgradeHub10Cards();
+      if (num === 10 && window.V37_BRIDGE && window.V37_BRIDGE.renderHub10) window.V37_BRIDGE.renderHub10();
     }, 60);
     return r;
   };
@@ -11029,5 +10964,6 @@ function deleteOfficialDocV32(rowIdx, title) {
   setTimeout(upgradeToV38VisualSystem, 400);
 })();
 </script>
+
 </body>
 </html>
