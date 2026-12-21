@@ -1,7 +1,8 @@
-const CACHE_NAME = 'thidua-cva-unified-v51-v38';
+const CACHE_NAME = 'thidua-cva-unified-v53-v386';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './scanner_pro.js?v=2',
   './manifest.json?v=5',
   './logo.png?v=5'
 ];
@@ -9,7 +10,8 @@ const EXTERNAL_ASSETS = [
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
-  'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/ponyfill.min.js'
+  'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/ponyfill.min.js',
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'
 ];
 
 self.addEventListener('install', (event) => {
