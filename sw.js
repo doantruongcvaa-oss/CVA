@@ -1,8 +1,8 @@
-const CACHE_NAME = 'thidua-cva-unified-v53-v386';
+const CACHE_NAME = 'thidua-cva-unified-v54-v387';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './scanner_pro.js?v=2',
+  './scanner_pro.js?v=3',
   './manifest.json?v=5',
   './logo.png?v=5'
 ];
