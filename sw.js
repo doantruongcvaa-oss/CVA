@@ -1,14 +1,16 @@
-const CACHE_NAME = 'thidua-cva-unified-v54-v387';
+const CACHE_NAME = 'thidua-cva-v39-clean-r1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './scanner_pro.js?v=3',
+  './styles.css?v=39',
+  './app-core.js?v=39',
+  './app-hubs.js?v=39',
+  './scanner_pro.js?v=39',
   './manifest.json?v=5',
   './logo.png?v=5'
 ];
 const EXTERNAL_ASSETS = [
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
-  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
   'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/ponyfill.min.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'
@@ -42,9 +44,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const reqUrl = event.request.url;
-  if (reqUrl.includes('script.google.com') || reqUrl.includes('script.googleusercontent.com')) {
-    return;
-  }
+  if (reqUrl.includes('script.google.com') || reqUrl.includes('script.googleusercontent.com')) return;
 
   if (event.request.mode === 'navigate' || reqUrl.endsWith('.html')) {
     event.respondWith(
@@ -65,7 +65,6 @@ self.addEventListener('fetch', (event) => {
     reqUrl.startsWith(self.location.origin) ||
     reqUrl.includes('cdn.jsdelivr.net') ||
     reqUrl.includes('fastly.jsdelivr.net') ||
-    reqUrl.includes('unpkg.com') ||
     reqUrl.includes('fonts.googleapis.com') ||
     reqUrl.includes('fonts.gstatic.com')
   ) {
