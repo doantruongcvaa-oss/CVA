@@ -1,11 +1,11 @@
-const CACHE_NAME = 'thidua-cva-v39-clean-r1';
+const CACHE_NAME = 'thidua-cva-v395-clean-r1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=39',
-  './app-core.js?v=39',
-  './app-hubs.js?v=39',
-  './scanner_pro.js?v=39',
+  './styles.css?v=395',
+  './app-core.js?v=395',
+  './app-hubs.js?v=395',
+  './scanner_pro.js?v=395',
   './manifest.json?v=5',
   './logo.png?v=5'
 ];
@@ -20,7 +20,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       for (const url of CORE_ASSETS) {
-        try { await cache.add(url); } catch (e) {}
+        try { await cache.add(new Request(url, { cache: 'reload' })); } catch (e) {}
       }
       for (const url of EXTERNAL_ASSETS) {
         try {
@@ -42,13 +42,29 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Nhận lệnh kích hoạt tức thì từ nút Cập nhật trên giao diện
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const reqUrl = event.request.url;
-  if (reqUrl.includes('script.google.com') || reqUrl.includes('script.googleusercontent.com')) return;
 
+  // Không bao giờ lưu đệm API máy chủ và tệp kiểm tra phiên bản version.json
+  if (
+    reqUrl.includes('script.google.com') ||
+    reqUrl.includes('script.googleusercontent.com') ||
+    reqUrl.includes('version.json')
+  ) {
+    return;
+  }
+
+  // Luôn ưu tiên lấy bản HTML mới nhất từ mạng (Network-First)
   if (event.request.mode === 'navigate' || reqUrl.endsWith('.html')) {
     event.respondWith(
-      fetch(event.request)
+      fetch(new Request(event.request, { cache: 'no-store' }))
         .then((netRes) => {
           if (netRes && netRes.ok) {
             const copy = netRes.clone();
