@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thidua-cva-v396-clean-r1';
+const CACHE_NAME = 'thidua-cva-v396-clean-r2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -59,23 +59,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (event.request.mode === 'navigate' || reqUrl.endsWith('.html')) {
+  // Ưu tiên tải bản mới nhất từ mạng cho các tệp ứng dụng (mất mạng mới dùng cache)
+  if (event.request.mode === 'navigate' || reqUrl.startsWith(self.location.origin)) {
     event.respondWith(
       fetch(new Request(event.request, { cache: 'no-store' }))
         .then((netRes) => {
-          if (netRes && netRes.ok) {
+          if (netRes && netRes.ok && event.request.method === 'GET') {
             const copy = netRes.clone();
             caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
           }
           return netRes;
         })
-        .catch(() => caches.match('./index.html').then((c) => c || caches.match('./')))
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html') || caches.match('./')))
     );
     return;
   }
 
   if (
-    reqUrl.startsWith(self.location.origin) ||
     reqUrl.includes('cdn.jsdelivr.net') ||
     reqUrl.includes('fastly.jsdelivr.net') ||
     reqUrl.includes('fonts.googleapis.com') ||
