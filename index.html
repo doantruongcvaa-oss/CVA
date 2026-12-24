@@ -2,42 +2,38 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Thi Đua Chi Đoàn — THPT Chu Văn An A (V39.5)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Thi Đua CVA">
+  <title>Hệ thống Chấm điểm Thi đua Chi đoàn — V39.6 Youth Pulse Unified Pro</title>
   <link rel="manifest" href="manifest.json?v=5">
   <link rel="icon" type="image/png" href="logo.png?v=5">
   <link rel="apple-touch-icon" href="logo.png?v=5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=395">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=396">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <meta name="theme-color" content="#2563EB">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Thi Đua CVA">
 </head>
 <body class="theme-youth">
 
-<!-- THANH THÔNG BÁO CẬP NHẬT PHIÊN BẢN MỚI V39.5 (CHỈ HIỆN KHI ĐANG NHẬP DỞ) -->
+<!-- ==================== 0. THANH CẬP NHẬT PWA, LOADER, TOAST & THANH NỔI ==================== -->
 <div id="v395UpdateBanner" class="hidden">
-  <div style="min-width:0;flex:1;">
-    <div style="font-weight:800;font-size:13px;" id="v395UpdTitle">Đã có phiên bản mới!</div>
-    <div style="font-size:11.5px;opacity:0.92;" id="v395UpdSub">Cập nhật ngay (giữ nguyên tài khoản &amp; Hàng đợi)</div>
+  <div style="flex:1;min-width:0;">
+    <div id="v395UpdTitle" style="font-weight:800;font-size:13px;">Đã có phiên bản mới V39.6!</div>
+    <div id="v395UpdSub" style="font-size:11.5px;opacity:0.92;">Bấm Cập nhật để nhận tính năng mới (giữ nguyên phiên &amp; Hàng đợi).</div>
   </div>
-  <div class="flex" style="gap:6px;flex-shrink:0;">
-    <button type="button" class="upd-btn" onclick="applyAppUpdateNowV395()">Cập nhật</button>
-    <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;min-height:30px;" onclick="document.getElementById('v395UpdateBanner').classList.add('hidden')">✕</button>
-  </div>
+  <button type="button" class="upd-btn" onclick="applyAppUpdateNowV395()">Cập nhật ngay</button>
 </div>
 
-<!-- LOADING OVERLAY & VIÊN NANG CHẠY NGẦM -->
 <div id="loadingOverlay" class="hidden">
   <div class="loader-box">
     <div class="spinner"></div>
-    <div id="loadingText" style="font-weight:700;color:var(--primary-dark);">Đang tải dữ liệu...</div>
-    <div id="loadingSubText" class="text-muted mt-1">Chạm bất kỳ đâu để ẩn và tiếp tục thao tác (vẫn chạy ngầm)</div>
+    <div id="loadingText" style="font-weight:800;font-size:14.5px;color:var(--primary-dark);">Đang xử lý dữ liệu...</div>
+    <div id="loadingSubText" class="text-muted mt-1" style="font-size:11.5px;">Chạm bất kỳ đâu để ẩn và tiếp tục thao tác (vẫn chạy ngầm)</div>
   </div>
 </div>
 
@@ -48,401 +44,362 @@
 
 <div id="toastBox"></div>
 
-<!-- ==================== 1. MÀN HÌNH ĐĂNG NHẬP ==================== -->
-<section id="loginScreen">
+<div id="undoBanner" class="hidden">
+  <div style="flex:1;min-width:0;">
+    <div style="font-weight:800;font-size:12.5px;">Thu hồi trong <span id="undoCountdown" style="color:#38BDF8;">05:00</span></div>
+    <div id="undoDesc" style="font-size:11.5px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Vừa lưu dữ liệu thành công</div>
+  </div>
+  <div class="flex" style="flex-shrink:0;gap:5px;">
+    <button type="button" class="btn btn-warn btn-sm" onclick="triggerUndoRecent()">Thu hồi</button>
+    <button type="button" class="btn btn-ghost btn-sm" style="background:rgba(255,255,255,0.16);color:#FFF;border-color:rgba(255,255,255,0.3);" onclick="minimizeUndoBannerV31()">Thu gọn</button>
+  </div>
+</div>
+
+<div id="mobileStickySaveBar" class="hidden">
+  <div style="flex:1;min-width:0;">
+    <div id="stickySaveSummary" style="font-weight:800;font-size:12.5px;color:var(--primary-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">0 học sinh</div>
+    <div id="stickySaveSub" class="text-muted" style="font-size:11px;">Chọn Hàng đợi hoặc Lưu &amp; Gửi</div>
+  </div>
+  <div class="flex" style="flex-shrink:0;gap:5px;">
+    <button type="button" class="btn btn-outline btn-sm" onclick="submitRecFormToQueueV395()">Hàng đợi</button>
+    <button type="button" class="btn btn-primary btn-sm" onclick="submitRecForm()">Lưu &amp; Gửi</button>
+  </div>
+</div>
+
+<!-- THANH NỔI TỰ HIỆN 2 GIÂY KHI VUỐT NHẸ TẠI MỌI MÀN HÌNH CÓ 2 NÚT LƯU (V39.6) -->
+<div id="v396FloatSaveBar" onmouseenter="extendV396FloatSaveBar()" ontouchstart="extendV396FloatSaveBar()">
+  <div style="flex:1;min-width:0;">
+    <div id="v396FloatSaveTitle" style="font-weight:800;font-size:12.5px;color:var(--primary-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Thao tác nhanh</div>
+    <div id="v396FloatSaveSub" class="text-muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Lưu tạm vào Hàng đợi hoặc Gửi ngay</div>
+  </div>
+  <div class="flex" style="flex-shrink:0;gap:5px;">
+    <button type="button" class="btn btn-outline btn-sm" onclick="triggerV396FloatSave(true)">Hàng đợi</button>
+    <button type="button" class="btn btn-primary btn-sm" onclick="triggerV396FloatSave(false)">Lưu &amp; Gửi</button>
+  </div>
+</div>
+
+<div id="v356SdFloatingBar" class="hidden">
+  <div class="flex" style="gap:6px;">
+    <b id="v356FltCountTxt" style="font-size:12.5px;color:var(--primary-dark);">Đã chọn: 0</b>
+    <button type="button" id="v356FltClearBtn" class="v39-clear-mini hidden" onclick="toggleAllV352SaoDoPending(false)">Bỏ chọn</button>
+  </div>
+  <div class="flex" style="gap:5px;">
+    <button type="button" class="sd-svg-btn sd-btn-present" onclick="submitV352SaoDoBatch('CO_MAT')">Có mặt</button>
+    <button type="button" class="sd-svg-btn sd-btn-vcp" onclick="submitV352SaoDoBatch('VANG_CO_PHEP')">Vắng CP</button>
+    <button type="button" class="sd-svg-btn sd-btn-vkp" onclick="submitV352SaoDoBatch('VANG_KHONG_PHEP')">Vắng KP</button>
+  </div>
+</div>
+
+<!-- ==================== 1. MÀN HÌNH ĐĂNG NHẬP + SINH TRẮC HỌC V39.6 ==================== -->
+<div id="loginScreen">
   <div class="login-card">
-    <img id="loginLogo" class="login-logo" src="logo.png?v=5" alt="Logo Đoàn trường">
+    <img src="logo.png?v=5" alt="Logo Đoàn trường THPT Chu Văn An A" class="login-logo">
     <div class="login-lockup">
       <div class="login-org-top">ĐOÀN TRƯỜNG</div>
       <div class="login-org-sub">THPT CHU VĂN AN A</div>
       <div class="login-org-rule"></div>
     </div>
     <div class="login-sub">Hệ thống Chấm điểm Thi đua 25 Chi đoàn</div>
-    <div class="ver-pill">
-      <span id="loginVerLabel">V39.5 Youth Pulse Unified Pro</span>
-    </div>
+    <div class="ver-pill">V39.6 Youth Pulse Unified Pro</div>
 
-    <div style="text-align:left;margin-bottom:13px;">
-      <label class="lbl">Mã PIN / Mật khẩu tài khoản</label>
+    <div class="mb-2" style="text-align:left;">
+      <label class="lbl text-center" for="loginPinInput">Nhập Mã PIN / Mật khẩu (6–12 ký tự)</label>
       <div class="pin-wrap">
-        <input type="password" id="loginPinInput" class="inp inp-highlight" placeholder="Nhập mã PIN (0000 xem công khai)" autocomplete="off" onkeydown="if(event.key==='Enter') doLogin();">
-        <button type="button" id="btnTogglePinEye" class="pin-eye-btn" title="Hiện / Ẩn mã PIN" onclick="togglePinEyeVisibility()">
-          <svg id="pinEyeSvg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
+        <input type="password" id="loginPinInput" class="inp inp-highlight" maxlength="12" placeholder="Nhập PIN hoặc 0000..." autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        <button type="button" class="pin-eye-btn" onclick="togglePinEyeVisibility()" aria-label="Hiện/Ẩn mật khẩu">
+          <svg id="pinEyeSvg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
         </button>
       </div>
     </div>
 
-    <button type="button" class="btn btn-primary btn-block" onclick="doLogin()">Đăng nhập</button>
-    <button type="button" class="btn btn-outline btn-block mt-2" onclick="quickStudentLogin()">Học sinh / PHHS (Xem công khai)</button>
-    <button type="button" class="btn btn-ghost btn-sm mt-2" style="width:100%;" onclick="checkAppUpdateV395(true)">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><path d="M16 16h5v5"/></svg>
-      <span>Kiểm tra &amp; Cập nhật ứng dụng</span>
+    <div id="loginMsg" class="text-err mb-2" style="font-size:12.5px;min-height:18px;"></div>
+
+    <button type="button" class="btn btn-primary btn-block v39-fx-strong" onclick="doLogin()">Đăng nhập Hệ thống</button>
+
+    <button type="button" id="btnBioLoginV396" class="v396-bio-btn hidden" onclick="doBiometricLoginV396()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+      <span id="btnBioLoginLblV396">Đăng nhập bằng Vân tay / Khuôn mặt</span>
     </button>
-    <div id="loginMsg" class="text-err mt-2" style="font-size:12.5px;"></div>
+
+    <div class="grid-2 mt-2" style="gap:7px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="quickStudentLogin()">Tra cứu HS (0000)</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="checkAppUpdateV395(true)">Cập nhật App</button>
+    </div>
+
     <div class="login-cr-box" onclick="openV35AuthorModal()">
-      Phường Chơn Thành, TP. Đồng Nai • © 2026 • Thiết kế bởi <span class="login-cr-author">Đặng Ngọc Phú</span>
+      © 2026 Thiết kế bởi <span class="login-cr-author">Đặng Ngọc Phú</span> • Đoàn trường THPT Chu Văn An A
     </div>
-  </div>
-</section>
-
-<!-- ==================== 2. BẢNG CHỌN 6 CHỦ ĐỀ TRÀN VIỀN ==================== -->
-<div id="themePickerOverlay" class="hidden">
-  <div class="tp-shell">
-    <div class="tp-header">
-      <div class="tp-badge" id="tpWelcomeBadge">Chào mừng đến với THPT Chu Văn An A</div>
-      <h2 class="tp-title">Chọn phong cách giao diện của riêng bạn</h2>
-      <p class="tp-sub">Chạm vào từng khối màu để xem thử trực tiếp — bạn có thể đổi lại bất cứ lúc nào trên thanh tiêu đề</p>
-    </div>
-
-    <div class="tp-grid" id="themePickerGrid">
-      <div class="tp-card" data-tp="theme-youth" onclick="previewThemeInPicker('theme-youth')">
-        <div class="tp-orb orb-youth"></div>
-        <div style="flex:1;min-width:0;">
-          <div class="tp-card-name">1. Xanh Thanh niên</div>
-          <div class="tp-card-tag">Chuẩn sắc áo xanh Đoàn • Be Vietnam Pro</div>
-          <div class="tp-card-desc">Năng động, rõ nét, tương phản cao — lý tưởng cho Sao đỏ trực cổng và GVCN.</div>
-        </div>
-        <span class="tp-check">✓</span>
-      </div>
-      <div class="tp-card" data-tp="theme-berry" onclick="previewThemeInPicker('theme-berry')">
-        <div class="tp-orb orb-berry"></div>
-        <div style="flex:1;min-width:0;">
-          <div class="tp-card-name">2. Nữ tính Cá tính</div>
-          <div class="tp-card-tag">Berry Pop hiện đại • Quicksand bo mềm</div>
-          <div class="tp-card-desc">Tươi sáng, mềm mại nhưng cá tính với sắc hồng mâm xôi pha tím.</div>
-        </div>
-        <span class="tp-check">✓</span>
-      </div>
-      <div class="tp-card" data-tp="theme-titanium" onclick="previewThemeInPicker('theme-titanium')">
-        <div class="tp-orb orb-titanium"></div>
-        <div style="flex:1;min-width:0;">
-          <div class="tp-card-name">3. Nam tính Mạnh mẽ</div>
-          <div class="tp-card-tag">Titanium Blaze • Space Grotesk góc sắc</div>
-          <div class="tp-card-desc">Xanh thép than phối cam cháy thể thao — dứt khoát, kỷ luật và sắc nét.</div>
-        </div>
-        <span class="tp-check">✓</span>
-      </div>
-      <div class="tp-card" data-tp="theme-prism" onclick="previewThemeInPicker('theme-prism')">
-        <div class="tp-orb orb-prism"></div>
-        <div style="flex:1;min-width:0;">
-          <div class="tp-card-name">4. Đa sắc Hòa nhập</div>
-          <div class="tp-card-tag">Prism Harmony • Plus Jakarta Sans</div>
-          <div class="tp-card-desc">Dải lăng kính 5 sắc tinh tế — cởi mở, tôn trọng bản sắc cá nhân.</div>
-        </div>
-        <span class="tp-check">✓</span>
-      </div>
-      <div class="tp-card" data-tp="theme-calm" onclick="previewThemeInPicker('theme-calm')">
-        <div class="tp-orb orb-calm"></div>
-        <div style="flex:1;min-width:0;">
-          <div class="tp-card-name">5. Hướng nội Dịu mắt</div>
-          <div class="tp-card-tag">Calm Sage • Lexend chống mỏi mắt</div>
-          <div class="tp-card-desc">Sắc xanh bạc hà thư thái, viền siêu nhẹ — êm mắt khi theo dõi điểm số.</div>
-        </div>
-        <span class="tp-check">✓</span>
-      </div>
-      <div class="tp-card" data-tp="theme-gaming" onclick="previewThemeInPicker('theme-gaming')">
-        <div class="tp-orb orb-gaming"></div>
-        <div style="flex:1;min-width:0;">
-          <div class="tp-card-name">6. Gaming / Esport</div>
-          <div class="tp-card-tag">Cyber Arena Neon • Chakra Petch</div>
-          <div class="tp-card-desc">Chế độ tối Neon cường độ cao — xem bảng xếp hạng buổi tối cực cuốn.</div>
-        </div>
-        <span class="tp-check">✓</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="tp-footer">
-    <button type="button" class="btn btn-primary" style="min-width:240px;min-height:46px;font-size:14.5px;" onclick="confirmThemePickerSelection()">Vào không gian của tôi</button>
   </div>
 </div>
 
-<!-- ==================== 3. ỨNG DỤNG CHÍNH ==================== -->
+<!-- ==================== 2. CHỌN 6 PHONG CÁCH GIAO DIỆN ==================== -->
+<div id="themePickerOverlay" class="hidden">
+  <div class="tp-shell">
+    <div class="tp-header">
+      <div id="tpWelcomeBadge" class="tp-badge">Chọn phong cách giao diện cá nhân</div>
+      <h2 class="tp-title">6 Phong Cách Giao Diện Youth Pulse</h2>
+      <p class="tp-sub">Chạm để xem thử ngay — hệ thống tự nhớ cho những lần đăng nhập sau</p>
+    </div>
+    <div class="tp-grid">
+      <div class="tp-card active" data-tp="theme-youth" onclick="previewThemeInPicker('theme-youth')">
+        <div class="tp-orb orb-youth"></div>
+        <div style="flex:1;min-width:0;"><div class="tp-card-name">1. Xanh Thanh Niên</div><div class="tp-card-tag">Năng động • Chuẩn Đoàn</div><div class="tp-card-desc">Sắc xanh lam tươi sáng, rõ nét ngoài sân trường.</div></div>
+        <div class="tp-check">✓</div>
+      </div>
+      <div class="tp-card" data-tp="theme-berry" onclick="previewThemeInPicker('theme-berry')">
+        <div class="tp-orb orb-berry"></div>
+        <div style="flex:1;min-width:0;"><div class="tp-card-name">2. Berry Pop</div><div class="tp-card-tag">Nữ tính • Cá tính</div><div class="tp-card-desc">Tông hồng dâu pha tím mộng mơ, bo tròn mềm mại.</div></div>
+        <div class="tp-check">✓</div>
+      </div>
+      <div class="tp-card" data-tp="theme-titanium" onclick="previewThemeInPicker('theme-titanium')">
+        <div class="tp-orb orb-titanium"></div>
+        <div style="flex:1;min-width:0;"><div class="tp-card-name">3. Titanium Blaze</div><div class="tp-card-tag">Nam tính • Mạnh mẽ</div><div class="tp-card-desc">Thép đen tối giản điểm nhấn cam rực sắc nét.</div></div>
+        <div class="tp-check">✓</div>
+      </div>
+      <div class="tp-card" data-tp="theme-prism" onclick="previewThemeInPicker('theme-prism')">
+        <div class="tp-orb orb-prism"></div>
+        <div style="flex:1;min-width:0;"><div class="tp-card-name">4. Prism Harmony</div><div class="tp-card-tag">Đa sắc • Hòa nhập</div><div class="tp-card-desc">Dải cầu vồng hiện đại, hài hòa giàu cảm hứng.</div></div>
+        <div class="tp-check">✓</div>
+      </div>
+      <div class="tp-card" data-tp="theme-calm" onclick="previewThemeInPicker('theme-calm')">
+        <div class="tp-orb orb-calm"></div>
+        <div style="flex:1;min-width:0;"><div class="tp-card-name">5. Calm Sage</div><div class="tp-card-tag">Hướng nội • Dịu mắt</div><div class="tp-card-desc">Xanh lá trà dịu nhẹ, thoải mái khi rà soát lâu.</div></div>
+        <div class="tp-check">✓</div>
+      </div>
+      <div class="tp-card" data-tp="theme-gaming" onclick="previewThemeInPicker('theme-gaming')">
+        <div class="tp-orb orb-gaming"></div>
+        <div style="flex:1;min-width:0;"><div class="tp-card-name">6. Cyber Arena Neon</div><div class="tp-card-tag">Gaming • Nền tối</div><div class="tp-card-desc">Nền đêm Cyber phát sáng Neon Cyan &amp; Tím nổi bật.</div></div>
+        <div class="tp-check">✓</div>
+      </div>
+    </div>
+  </div>
+  <div class="tp-footer">
+    <button type="button" class="btn btn-primary" style="min-width:220px;" onclick="confirmThemePickerSelection()">Vào Hệ thống ngay →</button>
+  </div>
+</div>
+
+<!-- ==================== 3. KHUNG ỨNG DỤNG CHÍNH ==================== -->
 <div id="appShell" class="hidden">
-  <!-- STICKY BANNER 2 TẦNG CỐ ĐỊNH MỌI TRANG -->
   <header class="topbar">
     <div class="tb-inner">
       <div class="tb-row-main">
         <div class="tb-brand" onclick="openHub(0)">
-          <img id="topLogo" class="tb-logo" src="logo.png?v=5" alt="Logo">
+          <img src="logo.png?v=5" alt="Logo" class="tb-logo">
           <div class="tb-brand-text">
-            <div class="tb-title">
-              <span class="tb-title-full">HỆ THỐNG CHẤM ĐIỂM THI ĐUA CHI ĐOÀN</span>
-              <span class="tb-title-short">THI ĐUA CHI ĐOÀN</span>
-            </div>
-            <div class="tb-school">THPT Chu Văn An A</div>
-            <span id="topUserSub" class="hidden"></span>
+            <div class="tb-title"><span class="tb-title-full">HỆ THỐNG CHẤM ĐIỂM THI ĐUA CHI ĐOÀN</span><span class="tb-title-short">THI ĐUA CHI ĐOÀN</span></div>
+            <div id="topUserSub" class="tb-school">THPT Chu Văn An A</div>
           </div>
         </div>
-
         <div class="tb-right-tools">
           <div class="theme-switcher" title="Đổi nhanh 6 phong cách giao diện">
-            <span class="theme-dot orb-youth active" data-theme="theme-youth" title="1. Xanh Thanh niên" onclick="setAppTheme('theme-youth', true)"></span>
-            <span class="theme-dot orb-berry" data-theme="theme-berry" title="2. Nữ tính Cá tính" onclick="setAppTheme('theme-berry', true)"></span>
-            <span class="theme-dot orb-titanium" data-theme="theme-titanium" title="3. Nam tính Mạnh mẽ" onclick="setAppTheme('theme-titanium', true)"></span>
-            <span class="theme-dot orb-prism" data-theme="theme-prism" title="4. Đa sắc Hòa nhập" onclick="setAppTheme('theme-prism', true)"></span>
-            <span class="theme-dot orb-calm" data-theme="theme-calm" title="5. Hướng nội Dịu mắt" onclick="setAppTheme('theme-calm', true)"></span>
-            <span class="theme-dot orb-gaming" data-theme="theme-gaming" title="6. Gaming / Esport Neon" onclick="setAppTheme('theme-gaming', true)"></span>
+            <span class="theme-dot orb-youth active" data-theme="theme-youth" onclick="setAppTheme('theme-youth',true)"></span>
+            <span class="theme-dot orb-berry" data-theme="theme-berry" onclick="setAppTheme('theme-berry',true)"></span>
+            <span class="theme-dot orb-titanium" data-theme="theme-titanium" onclick="setAppTheme('theme-titanium',true)"></span>
+            <span class="theme-dot orb-prism" data-theme="theme-prism" onclick="setAppTheme('theme-prism',true)"></span>
+            <span class="theme-dot orb-calm" data-theme="theme-calm" onclick="setAppTheme('theme-calm',true)"></span>
+            <span class="theme-dot orb-gaming" data-theme="theme-gaming" onclick="setAppTheme('theme-gaming',true)"></span>
           </div>
-          <button type="button" id="v39TopSearchBtn" class="v39-tb-search v39-fx-mid fx-d3" title="Tìm kiếm Vạn năng" onclick="openV35SearchModal()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+          <button type="button" id="v39TopSearchBtn" class="v39-tb-search v39-fx-soft" onclick="openV35SearchModal()" title="Tìm kiếm Vạn năng AI">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
           </button>
         </div>
       </div>
 
+      <!-- Dải Xin chào 2 tầng trên điện thoại: Tầng 1 trải dài tên + ngày/giờ, Tầng 2 đặt 3 nút -->
       <div class="tb-greet-glass">
         <div class="tb-greet-info">
-          <span id="homeGreeting" class="tb-greet-name">Xin chào!</span>
-          <span id="homeDateWeekInfo" class="tb-greet-meta">Đang tải ngày học...</span>
+          <span id="homeGreeting" class="tb-greet-name">Xin chào, Cán bộ Đoàn</span>
+          <span id="homeDateWeekInfo" class="tb-greet-meta"></span>
         </div>
         <div class="tb-greet-acts">
-          <!-- Nút Quy chế điểm (đặt ngay bên trái nút Duyệt — hiệu ứng Cấp 3 tinh tế) -->
-          <button type="button" id="btnTopRulesPill" class="tb-rules-pill v39-fx-soft" onclick="openHub(9)" title="Tra cứu Quy chế điểm thi đua">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.5h6v3H9zM9 10h6M9 14h6"/></svg>
+          <button type="button" id="undoPillBtn" class="hidden" onclick="restoreUndoBannerV31()"><span>Thu hồi (<span id="undoPillTimer">05:00</span>)</span></button>
+          <button type="button" id="btnSwitchBcsTop" class="tb-mini-pill hidden" onclick="openBcsIdentityManual()">Đổi tên</button>
+          <button type="button" class="tb-rules-pill v39-fx-soft" onclick="openHub(9)" title="Tra cứu Quy chế điểm thi đua">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 2.5h6v3H9zM9 10h6M9 14h6"/></svg>
             <span>Quy chế</span>
           </button>
-          <!-- Nút Duyệt khẩn (Admin) -->
-          <button type="button" id="btnAdminUrgentTop" class="tb-approve-pill hidden" onclick="openAdminUrgentModal()">Duyệt (<span id="urgentCountTop">0</span>)</button>
-          <!-- Nút Thùng rác (Cán bộ & Admin — dễ thấy, lấy lại dữ liệu đã xóa) -->
-          <button type="button" id="btnTopTrashPill" class="tb-trash-pill staff-only hidden" onclick="openTrashBinModalV395()" title="Thùng rác &amp; Khôi phục dữ liệu đã xóa">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            <span>Thùng rác</span>
+          <button type="button" id="btnAdminUrgentTop" class="tb-approve-pill hidden" onclick="openAdminUrgentModal()">
+            <span>Duyệt (<span id="urgentCountTop">0</span>)</span>
           </button>
-          <button type="button" id="btnSwitchBcsTop" class="tb-mini-pill hidden" onclick="openBcsIdentityManual()">Đổi BCS</button>
-          <button type="button" id="undoPillBtn" class="hidden" onclick="restoreUndoBannerV31()">Thu hồi <span id="undoPillTimer">05:00</span></button>
+          <button type="button" class="tb-trash-pill staff-only" onclick="openTrashBinModalV395()" title="Thùng rác &amp; Khôi phục dữ liệu">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Thùng rác<span id="trashCountTopWrap" class="hidden"> (<span id="trashCountTop">0</span>)</span></span>
+          </button>
         </div>
       </div>
     </div>
   </header>
 
-  <div id="v39SearchCoach" class="hidden" onclick="this.classList.add('hidden'); openV35SearchModal();"></div>
-
-  <div id="undoBanner" class="hidden">
-    <div style="min-width:0;">
-      <div style="font-weight:700;color:#38BDF8;">Thu hồi nhanh (<span id="undoCountdown">05:00</span>)</div>
-      <div id="undoDesc" style="font-size:11.5px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Vừa lưu dữ liệu</div>
-    </div>
-    <div class="flex" style="flex-shrink:0;">
-      <button type="button" class="btn btn-warn btn-sm" onclick="triggerUndoRecent()">Thu hồi</button>
-      <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;" onclick="minimizeUndoBannerV31()">✕</button>
-    </div>
-  </div>
-
-  <div id="mobileStickySaveBar" class="hidden">
-    <div style="min-width:0;flex:1;">
-      <div id="stickySaveSummary" style="font-weight:700;font-size:12.5px;color:var(--primary-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Sẵn sàng lưu ghi nhận</div>
-      <div id="stickySaveSub" class="text-muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Bấm Lưu ngay</div>
-    </div>
-    <div class="flex" style="gap:5px;flex-shrink:0;">
-      <button type="button" class="btn btn-outline btn-sm" style="min-height:38px;" onclick="submitRecFormToQueueV395()">Hàng đợi</button>
-      <button type="button" id="btnStickySaveRec" class="btn btn-primary btn-sm" style="min-height:38px;" onclick="submitRecForm()">Lưu &amp; Gửi</button>
-    </div>
-  </div>
-
-  <div id="v356SdFloatingBar" class="hidden">
-    <div style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--soft-bg);color:var(--primary-dark);border:1px solid var(--soft-border);font-size:11.5px;font-weight:800;white-space:nowrap;">
-      <span id="v356FltCountTxt">Đã chọn: 0</span>
-      <button type="button" id="v356FltClearBtn" class="hidden" onclick="toggleAllV352SaoDoPending(false)" style="border:none;background:transparent;color:var(--err);font-weight:900;cursor:pointer;padding:0 2px;">✕</button>
-    </div>
-    <div class="flex" style="gap:5px;">
-      <button type="button" class="sd-svg-btn sd-btn-present" style="padding:5px 9px;min-height:32px;font-size:11.5px;" onclick="submitV352SaoDoBatch('CO_MAT')">Có mặt</button>
-      <button type="button" class="sd-svg-btn sd-btn-vcp" style="padding:5px 9px;min-height:32px;font-size:11.5px;" onclick="submitV352SaoDoBatch('VANG_CO_PHEP')">Vắng CP</button>
-      <button type="button" class="sd-svg-btn sd-btn-vkp" style="padding:5px 9px;min-height:32px;font-size:11.5px;" onclick="submitV352SaoDoBatch('VANG_KHONG_PHEP')">Vắng KP</button>
-    </div>
-  </div>
+  <div id="v39SearchCoach" class="hidden" onclick="this.classList.add('hidden')"></div>
 
   <main class="container">
     <div id="pwdRemindBanner" class="warn-box mb-2 flex-between hidden">
-      <span>Tài khoản đang dùng mật khẩu mặc định. Nên đổi sang mật khẩu mới (6–8 ký tự).</span>
-      <button type="button" class="btn btn-warn btn-sm" onclick="openHub(6); switchAdminTab('tabPwd');">Đổi mật khẩu</button>
+      <span>Bạn đang dùng mã PIN mặc định — hãy đổi mật khẩu riêng (6–12 ký tự) và bật Sinh trắc học để bảo mật tài khoản.</span>
+      <button type="button" class="btn btn-warn btn-sm" onclick="openHub(6)">Đổi ngay</button>
     </div>
 
-    <!-- ==================== TRANG CHỦ: 4 CHẾ ĐỘ CHẤM NHANH + QUY CHẾ + 8 PHÂN HỆ ==================== -->
+    <!-- ==================== TRANG CHỦ (HUB 0) ==================== -->
     <section id="viewHub0">
-      <div id="v39QuickWorkspace" class="hidden">
+      <div id="v39QuickWorkspace">
         <div class="v39-q-hdr">
           <div class="v39-q-title">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <span>CHẤM THI ĐUA NHANH &amp; ĐỌC THẺ</span>
           </div>
           <div class="flex-wrap" style="gap:5px;">
             <span id="v39NetPill" class="v39-net-pill">● Trực tuyến</span>
-            <button type="button" class="btn btn-outline btn-sm" style="min-height:28px;padding:3px 9px;font-size:11.5px;" onclick="openHub(10)">Hàng đợi (<span id="v39HdrQueueCnt">0</span>)</button>
-            <button type="button" class="btn btn-ghost btn-sm" style="min-height:28px;padding:3px 8px;font-size:11px;" onclick="syncOfflineCatalogV39(false)" title="Cập nhật DS 1.045 HS &amp; Sao đỏ">
+            <button type="button" class="btn btn-outline btn-sm" style="min-height:28px;padding:2px 9px;font-size:11.2px;" onclick="openHub(10)"><span>Hàng đợi (<b id="v39HdrQueueCnt">0</b>)</span></button>
+            <button type="button" class="btn btn-ghost btn-sm" style="min-height:28px;padding:2px 9px;font-size:11.2px;" onclick="syncOfflineCatalogV39(false)" title="Cập nhật danh sách học sinh Offline">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><path d="M16 16h5v5"/></svg>
-              <span id="v39CatStatus">DS</span>
+              <span id="v39CatStatus">Nạp DS</span>
             </button>
+            <label id="lblV396AutoSyncTop" class="v396-autosync-pill on" title="Tích chọn để tự gửi khi có mạng; bỏ tích để lưu Hàng đợi (tự gửi bảo hiểm sau 4 tiếng)">
+              <input type="checkbox" id="chkV396AutoSyncTop" checked onchange="toggleV395AutoSync(this.checked)">
+              <span>Tự đồng bộ</span>
+            </label>
           </div>
         </div>
 
-        <!-- 4 THẺ HÀNH ĐỘNG CHÍNH PHÂN CẤP 3 CƯỜNG ĐỘ HIỆU ỨNG -->
+        <!-- Thanh tiến trình đồng bộ siêu mảnh 5px chạy mượt 1%..100% tại Trang chủ -->
+        <div id="v396HomeSyncProg" class="v396-sync-box hidden">
+          <div class="v396-sync-top">
+            <span id="v396HomeSyncLbl" class="v396-sync-lbl">Đang đồng bộ dữ liệu...</span>
+            <span id="v396HomeSyncPct" class="v396-sync-pct">0%</span>
+          </div>
+          <div class="v396-sync-track"><div id="v396HomeSyncFill" class="v396-sync-fill"></div></div>
+        </div>
+
+        <!-- 4 CHẾ ĐỘ CHẤM NHANH -->
         <div class="v39-mode-grid">
-          <button type="button" id="v39ModeCam" class="v39-mode-card active v39-fx-strong" onclick="switchV39QuickMode('CAM')">
-            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="7.5" y="9" width="9" height="6.5" rx="1.8"/><circle cx="12" cy="12.25" r="1.5"/></svg></span>
+          <button type="button" id="v39ModeCam" class="v39-mode-card active v39-fx-mid" onclick="switchV39QuickMode('CAM')">
+            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="9" width="8" height="6" rx="1.5"/></svg></span>
             <span>Chụp / Quét thẻ</span>
           </button>
           <button type="button" id="v39ModeQuick" class="v39-mode-card v39-fx-mid fx-d1" onclick="switchV39QuickMode('QUICK')">
-            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
+            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
             <span>Nhập nhanh</span>
           </button>
           <button type="button" id="v39ModeAtt" class="v39-mode-card v39-fx-mid fx-d2" onclick="switchV39QuickMode('ATT')">
-            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5.2"/></svg></span>
+            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="9 12 11 14 15 10"/></svg></span>
             <span>Điểm danh lớp</span>
           </button>
           <button type="button" id="v39ModeSearch" class="v39-mode-card v39-fx-mid fx-d3" onclick="switchV39QuickMode('SEARCH')">
-            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg></span>
+            <span class="v39-m-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg></span>
             <span>Tìm nhanh</span>
           </button>
         </div>
 
-        <!-- TAB 1: CHỤP / QUÉT THẺ + Ô 4 SỐ CUỐI NGAY DƯỚI CHỤP ẢNH THẺ -->
+        <!-- TAB 1: CHỤP / QUÉT THẺ -->
         <div id="v39PaneCam">
+          <div class="mb-2 hidden"><select id="v39CamModeSel" class="inp"><option value="PIN">Áp dụng lỗi đang ghim</option><option value="SHEET">Quét thẻ → Chọn lỗi nhanh</option><option value="ADD_TO_BATCH">Quét nối thêm vào Nhập nhanh</option><option value="SAO_DO_ATT" id="v39OptCamSd" class="hidden">Điểm danh Sao đỏ</option></select></div>
           <button type="button" class="v39-hero-scan v39-fx-strong" onclick="openProCamera()">
-            <span class="v39-hero-sq"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="7" y="9" width="10" height="7" rx="2"/><circle cx="12" cy="12.5" r="1.7"/></svg></span>
-            <span style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:14.5px;color:var(--ink);">Quét thẻ tự động (Toàn màn hình)</div>
-              <div class="text-muted" style="font-size:11.5px;">Tự ưu tiên QR → Mã vạch → 4 số dưới mã vạch → Họ tên &amp; Ngày sinh</div>
-            </span>
+            <span class="v39-hero-sq"><svg width="24" height="24" viewBox="0 0 36 36" fill="none"><path d="M5 12V8a3 3 0 0 1 3-3h4M24 5h4a3 3 0 0 1 3 3v4M31 24v4a3 3 0 0 1-3 3h-4M12 31H8a3 3 0 0 1-3-3v-4" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><rect x="10" y="13.5" width="16" height="11.5" rx="3" stroke="#FFFFFF" stroke-width="2.1"/><circle cx="18" cy="19.2" r="2.8" fill="#FFFFFF"/></svg></span>
+            <span style="flex:1;min-width:0;"><div style="font-weight:800;font-size:14.2px;color:var(--primary-dark);">Quét thẻ tự động (Toàn màn hình)</div><div class="text-muted" style="font-size:11.5px;">Tự ưu tiên QR → Mã vạch → 4 số dưới mã vạch → Họ tên &amp; Ngày sinh</div></span>
             <span class="v39-bt-arrow">→</span>
           </button>
 
-          <button type="button" class="v39-hero-scan secondary v39-fx-soft" onclick="triggerV39FastPhotoScan()">
-            <span class="v39-hero-sq"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-            <span style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:13.8px;color:var(--ink);">Chụp ảnh thẻ đọc nhanh học sinh</div>
-              <div class="text-muted" style="font-size:11.5px;">Chụp tức thì bằng Camera máy — tự giải cứu ảnh mờ bằng OCR 4 tầng</div>
-            </span>
+          <button type="button" class="v39-hero-scan secondary" onclick="document.getElementById('v39QuickPhotoInp').click()">
+            <span class="v39-hero-sq"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+            <span style="flex:1;min-width:0;"><div style="font-weight:800;font-size:13.8px;color:var(--primary-dark);">Chụp ảnh thẻ đọc nhanh học sinh</div><div class="text-muted" style="font-size:11.5px;">Chụp tức thì bằng Camera máy — tự giải cứu ảnh mờ bằng OCR 4 tầng</div></span>
             <span class="v39-bt-arrow">→</span>
           </button>
+          <input type="file" id="v39QuickPhotoInp" accept="image/*" capture="environment" class="hidden" onchange="if(typeof handleProFileScan==='function')handleProFileScan(this)">
+          <input type="file" id="v39MultiPhotoInp" accept="image/*" multiple class="hidden" onchange="if(typeof handleProFileScan==='function')handleProFileScan(this)">
 
-          <!-- Ô NHẬP / ĐỌC 4 SỐ CUỐI THẺ MỜ ĐẶT NGAY DƯỚI CHỤP ẢNH THẺ -->
           <div class="v395-digits-hero">
-            <span class="v395-digits-ico" title="Nhập hoặc đọc 4 số cuối mã thẻ HS">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h.01M12 9h.01M17 9h.01M7 13h.01M12 13h.01M17 13h.01M9 17h6"/></svg>
-            </span>
+            <span class="v395-digits-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h2M11 9h2M15 9h2M7 13h2M11 13h2M15 13h2M9 17h6"/></svg></span>
             <div class="v39-voice-box">
-              <input id="v39CamDigits" type="tel" inputmode="numeric" maxlength="12" class="inp" style="border:none;background:transparent;min-height:36px;padding-left:2px;" placeholder="Thẻ mờ? Gõ hoặc nói 4 số cuối mã HS (vd: 0356)..." oninput="onV39CamDigits()">
+              <input type="tel" id="v39CamDigits" class="inp" style="border:none;background:transparent;padding-left:2px;min-height:34px;" inputmode="numeric" maxlength="10" placeholder="Thẻ mờ? Gõ hoặc nói 4 số cuối mã HS..." oninput="onV39CamDigits()">
             </div>
           </div>
           <div id="v39CamDigitsDrop" class="v39-drop hidden mb-2"></div>
 
-          <div id="v39ActivePinBar" class="v39-pin-bar"></div>
+          <div id="v39ActivePinBar" class="v39-pin-bar hidden"></div>
 
           <div class="v39-bento3">
-            <button type="button" class="v39-btile v39-bt1" onclick="document.getElementById('v39BatchImg').click()">
-              <div class="v39-bt-top"><span class="v39-sq"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="12" rx="2.5"/><path d="M17 9h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-1"/><circle cx="8" cy="10.5" r="1.3"/></svg></span><span class="v39-bt-arrow">→</span></div>
+            <button type="button" class="v39-btile v39-bt1" onclick="document.getElementById('v39MultiPhotoInp').click()">
+              <div class="v39-bt-top"><span class="v39-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span class="v39-bt-arrow">→</span></div>
               <div class="v39-bt-name">Quét nhiều ảnh</div><div class="v39-bt-sub">Đọc thẻ thư viện</div>
             </button>
             <button type="button" id="v39TilePin" class="v39-btile v39-bt2" onclick="openV39PinPicker()">
-              <div class="v39-bt-top"><span class="v39-sq"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z"/><path d="M12 14v7"/></svg></span><span class="v39-bt-arrow">→</span></div>
+              <div class="v39-bt-top"><span class="v39-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z"/><path d="M12 14v7"/></svg></span><span class="v39-bt-arrow">→</span></div>
               <div class="v39-bt-name">Ghim lỗi cố định</div><div id="v39TilePinSub" class="v39-bt-sub">Đi học trễ</div>
             </button>
             <button type="button" class="v39-btile v39-bt3" onclick="syncOfflineCatalogV39(false)">
-              <div class="v39-bt-top"><span class="v39-sq"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><path d="M16 16h5v5"/></svg></span><span class="v39-bt-arrow">→</span></div>
+              <div class="v39-bt-top"><span class="v39-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><path d="M16 16h5v5"/></svg></span><span class="v39-bt-arrow">→</span></div>
               <div class="v39-bt-name">Cập nhật dữ liệu</div><div class="v39-bt-sub">1045 HS • 25 lớp</div>
             </button>
           </div>
 
           <div class="v39-cam-override-box">
             <div class="flex-between mb-1">
-              <label class="lbl" style="margin:0;">Chọn nhanh lỗi / thưởng bất kỳ cho lượt quét (nếu khác lỗi đang ghim)</label>
-              <label class="flex" style="font-size:11px;font-weight:700;color:var(--primary-dark);cursor:pointer;">
-                <input type="checkbox" id="v39CamOverrideOnce" checked style="width:15px;height:15px;accent-color:var(--primary);"> Chỉ 1 lượt
-              </label>
+              <span style="font-size:12px;font-weight:800;color:var(--primary-dark);">Chọn nhanh lỗi / thưởng bất kỳ cho lượt quét (nếu khác lỗi đang ghim)</span>
+              <label class="flex" style="font-size:11.5px;font-weight:700;cursor:pointer;"><input type="checkbox" id="v39CamOverrideOnce" checked style="width:15px;height:15px;accent-color:var(--primary);"> Chỉ 1 lượt</label>
             </div>
             <div id="v39CamOverrideTag" class="v39-tags"></div>
-            <div class="v39-voice-box">
-              <input id="v39CamOverrideInp" type="search" class="inp" placeholder="Gõ/nói: cài quai, giao thông, dép lê, điện thoại, cộng, tất cả..." oninput="onV39CamOverrideInput()" onfocus="onV39CamOverrideInput()">
-            </div>
+            <div class="chip-wrap mb-1" id="v39CamOverrideChips"></div>
+            <div class="v39-voice-box"><input type="search" id="v39CamOverrideInp" class="inp" style="min-height:36px;" placeholder="Gõ/nói lỗi hoặc thưởng khác (cài quai, dép lê, cộng, tất cả)..." oninput="onV39CamOverrideInput()"></div>
             <div id="v39CamOverrideDrop" class="v39-drop hidden"></div>
-            <div id="v39CamOverrideChips" class="chip-wrap"></div>
           </div>
-
-          <div>
-            <select id="v39CamModeSel" class="inp" style="min-height:38px;">
-              <option value="PIN">Quét xong áp dụng lỗi đang ghim / lỗi nhanh</option>
-              <option value="SHEET">Quét thẻ → Bật bảng chọn lỗi 1 chạm</option>
-              <option value="ADD_TO_BATCH">Quét nối thêm HS vào mục Nhập nhanh</option>
-              <option value="SAO_DO_ATT" id="v39OptCamSd" class="hidden">Điểm danh Sao đỏ trực cổng (Admin • ≤ 06:40 +5đ)</option>
-            </select>
-          </div>
-          <input type="file" id="v39FastSnapInput" accept="image/*" capture="environment" class="hidden" onchange="onV39FastSnapFile(event)">
-          <input type="file" id="v39BatchImg" accept="image/*" multiple class="hidden" onchange="onV39BatchImg(event)">
         </div>
 
-        <!-- TAB 2: NHẬP NHANH ĐA LỚP (ĐỌC NHANH 1 LÈO + GHIM GHI CHÚ + 2 NÚT LƯU) -->
+        <!-- TAB 2: NHẬP NHANH (ĐỌC 1 LÈO NHIỀU EM CÙNG/KHÁC LỖI + GHIM RÕ + 2 NÚT LƯU) -->
         <div id="v39PaneQuick" class="hidden">
           <button type="button" class="v395-voice-cta v39-fx-mid" onclick="startV395SmartVoiceFill('QUICK', this)">
-            <span class="v395-voice-ico">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg>
-            </span>
+            <span class="v395-voice-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg></span>
             <span style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh 1 lèo (Tự điền Học sinh + Lớp + Lỗi)</div>
-              <div class="text-muted" style="font-size:11px;">VD: “Nguyễn Thùy Vy 10B1 đi học trễ” hoặc “10A1 Phạm Như An vắng có phép”</div>
+              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh 1 lèo (1 em hoặc nhiều em cùng/khác lỗi)</div>
+              <div class="text-muted" style="font-size:11px;">VD: “vy 10A1 đi trễ” hoặc “10A1 An đi trễ, Vy thiếu bảng tên, Minh dép lê”</div>
             </span>
             <span class="v395-wave"><i></i><i></i><i></i><i></i></span>
           </button>
           <div id="v395QuickVoicePick" class="v39-drop hidden mb-2"></div>
+          <div id="v396MultiPairBoxQ" class="v396-multipair-box hidden"></div>
 
           <div class="v39-field-box">
             <div class="v39-fld-hd">
-              <label class="lbl">1. Chọn 1 hoặc nhiều Học sinh / Lớp (<span id="v39TgtCnt">0</span>)</label>
+              <label class="lbl">1. Học sinh / Tập thể lớp (<span id="v39TgtCnt">0</span>)</label>
               <button type="button" class="v39-clear-mini" onclick="clearV39Targets()">Xóa hết</button>
             </div>
             <div id="v39TgtTags" class="v39-tags"></div>
             <div class="flex" style="gap:6px;">
-              <div class="v39-voice-box">
-                <input id="v39TgtInp" type="search" class="inp" placeholder="Gõ/nói: vy 10, hoài duy, 0356, 10A1, tất cả..." oninput="onV39TgtInput()" onfocus="onV39TgtInput()">
-              </div>
-              <button type="button" class="v39-circle-cam" onclick="openProCamera('ADD_TO_BATCH')" title="Quét thẻ thêm vào danh sách">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="7.5" y="9" width="9" height="6.5" rx="1.8"/><circle cx="12" cy="12.25" r="1.5"/></svg>
-              </button>
+              <div class="v39-voice-box"><input type="search" id="v39TgtInp" class="inp" placeholder="Gõ/nói tên HS, lớp hoặc 4 số cuối (vd: vy 10, 10a1)..." oninput="onV39TgtInput()"></div>
+              <button type="button" class="v39-circle-cam" onclick="openProCamera('ADD_TO_BATCH')" title="Quét thẻ nối thêm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
             <div id="v39TgtDrop" class="v39-drop hidden"></div>
           </div>
 
           <div class="v39-field-box">
             <div class="v39-fld-hd">
-              <label class="lbl">2. Chọn 1 hoặc nhiều Nội dung Cộng / Trừ (<span id="v39RuleCnt">0</span>)</label>
+              <label class="lbl">2. Nội dung cộng / trừ cụ thể (<span id="v39RuleCnt">0</span>)</label>
               <button type="button" class="v39-clear-mini" onclick="clearV39Rules()">Xóa hết</button>
             </div>
             <div id="v39RuleTags" class="v39-tags"></div>
-            <div class="v39-voice-box">
-              <input id="v39RuleInp" type="search" class="inp" placeholder="Gõ/nói: cài quai, giao thông, dép lê, vệ sinh dơ, cộng, tất cả..." oninput="onV39RuleInput()" onfocus="onV39RuleInput()">
-            </div>
+            <div id="v39QuickRuleChips" class="chip-wrap mb-1"></div>
+            <div id="v396CustomRecentQ" class="chip-wrap mb-1 hidden"></div>
+            <div class="v39-voice-box"><input type="search" id="v39RuleInp" class="inp" placeholder="Gõ/nói lỗi cụ thể (thiếu bảng tên, cài quai, dép lê, cộng, tất cả)..." oninput="onV39RuleInput()"></div>
             <div id="v39RuleDrop" class="v39-drop hidden"></div>
-            <div id="v39QuickRuleChips" class="chip-wrap mt-1"></div>
           </div>
 
           <div class="v39-dt-row">
             <button type="button" class="v34-qdate-btn" onclick="setV39DateOffset(0)">Hôm nay</button>
             <button type="button" class="v34-qdate-btn" onclick="setV39DateOffset(-1)">Hôm qua</button>
-            <div class="v39-date-wrap">
-              <svg class="v39-dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M8 2.5v3.5M16 2.5v3.5M3 9.5h18"/></svg>
-              <input type="date" id="v39QuickDate">
-            </div>
-            <div class="v39-date-wrap v39-time-w">
-              <svg class="v39-dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              <input type="time" id="v39QuickTime">
-            </div>
+            <button type="button" class="v34-qdate-btn" onclick="setV39DateOffset(-2)">Hôm kia</button>
+            <span class="v39-date-wrap"><svg class="v39-dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><input type="date" id="v39QuickDate"></span>
+            <span class="v39-date-wrap v39-time-w"><svg class="v39-dt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg><input type="time" id="v39QuickTime"></span>
           </div>
 
-          <!-- Ô GHI CHÚ BỔ SUNG + NÚT GHIM & TỰ SUY LUẬN NGỮ NGHĨA (VD: KHÁM NGHĨA VỤ QUÂN SỰ) -->
+          <div id="v396PinnedBarQ" class="v396-pinned-bar hidden"></div>
           <div class="v395-note-pin-row">
-            <div class="v39-voice-box">
-              <input type="text" id="v39QuickNote" class="inp" style="min-height:38px;" placeholder="Ghi chú cụ thể (VD: Khám nghĩa vụ quân sự, Bệnh viện...) — tự gợi ý mã" oninput="onV395SemanticNoteInput('QUICK')">
-            </div>
-            <button type="button" id="btnPinNoteQuick" class="v395-pin-toggle" onclick="togglePinNoteV395('QUICK')" title="Ghim ghi chú để nhập liên tiếp nhiều HS">
+            <div class="v39-voice-box"><input type="text" id="v39QuickNote" class="inp" placeholder="Chi tiết cụ thể / Lỗi mới (VD: Khám nghĩa vụ quân sự, Mặc áo khoác)..." oninput="onV395SemanticNoteInput('QUICK')"></div>
+            <button type="button" id="btnPinNoteQuick" class="v395-pin-toggle" onclick="togglePinNoteV395('QUICK')" title="Ghim nội dung &amp; mã lỗi để chấm liên tiếp">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z"/><path d="M12 14v7"/></svg>
               <span>Ghim</span>
             </button>
           </div>
-          <div id="v395NoteSemanticHintQ" class="info-box mb-2 hidden" style="padding:7px 10px;font-size:12px;"></div>
+          <div id="v395NoteSemanticHintQ" class="info-box mb-2 hidden"></div>
 
-          <div class="v395-dual-save">
+          <div class="v395-dual-save" data-float-ctx="QUICK">
             <button type="button" class="btn btn-outline" onclick="submitV39SmartSave(true)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7l-2 7H6l-2-7Z"/><path d="M4 13h5l1.5 2h3L15 13h5"/></svg>
               <span>Lưu Hàng đợi</span>
@@ -454,70 +411,67 @@
           </div>
         </div>
 
-        <!-- TAB 3: ĐIỂM DANH LỚP (ĐỌC 1 LÈO + GHI CHÚ GHIM + 2 NÚT LƯU) -->
+        <!-- TAB 3: ĐIỂM DANH LỚP (ĐỒNG BỘ GIAO DIỆN + GHIM RÕ + ĐỌC 1 LÈO NHIỀU EM) -->
         <div id="v39PaneAtt" class="hidden">
           <button type="button" class="v395-voice-cta v39-fx-mid" onclick="startV395SmartVoiceFill('ATT', this)">
-            <span class="v395-voice-ico">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg>
-            </span>
+            <span class="v395-voice-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg></span>
             <span style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh 1 lèo (Lớp + Học sinh + Chuyên cần / Nhiệm vụ)</div>
-              <div class="text-muted" style="font-size:11px;">VD: “10A1 Nguyễn An vắng khám nghĩa vụ quân sự” hoặc “11B2 Trần Vy nghỉ không phép”</div>
+              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh 1 lèo (Lớp + 1 hoặc nhiều HS + Chuyên cần / Lỗi)</div>
+              <div class="text-muted" style="font-size:11px;">Đọc em này tự ghim lên, đọc em tiếp theo ghim cộng dồn — hoặc đọc 1 lèo nhiều em</div>
             </span>
             <span class="v395-wave"><i></i><i></i><i></i><i></i></span>
           </button>
+          <div id="v396AttVoicePick" class="v39-drop hidden mb-2"></div>
+          <div id="v396MultiPairBoxA" class="v396-multipair-box hidden"></div>
 
-          <div class="grid-2 mb-1" style="gap:7px;">
+          <div class="grid-2 mb-2">
             <div>
               <label class="lbl">Chi đoàn (Bấm Micro đọc tên lớp hoặc GVCN)</label>
               <div class="flex" style="gap:6px;">
-                <select id="v39AttCls" class="inp inp-highlight" style="flex:1;" onchange="onV39AttClassChanged()"></select>
-                <button type="button" class="v39-circle-voice" onclick="startV39VoiceClassSelect(this)" title="Nói tên lớp hoặc GVCN để chuyển nhanh">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg>
-                </button>
+                <select id="v39AttCls" class="inp inp-highlight" onchange="onV39AttClassChanged()"></select>
+                <button type="button" class="v39-circle-voice" onclick="startV39VoiceClassSelect(this)" title="Nói tên lớp hoặc GVCN"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg></button>
               </div>
+              <div id="v39AttGvcnLbl" class="text-muted mt-1" style="font-size:11.5px;"></div>
             </div>
             <div>
               <label class="lbl">Ngày ghi nhận</label>
               <input type="date" id="v39AttDate" class="inp">
+              <div class="v34-qdate-bar">
+                <button type="button" class="v34-qdate-btn" onclick="setV39AttDateOffset(0)">Hôm nay</button>
+                <button type="button" class="v34-qdate-btn" onclick="setV39AttDateOffset(-1)">Hôm qua</button>
+                <button type="button" class="v34-qdate-btn" onclick="setV39AttDateOffset(-2)">Hôm kia</button>
+              </div>
             </div>
           </div>
-          <div id="v39AttGvcnLbl" class="text-muted mb-2" style="font-size:12px;"></div>
 
           <div class="v39-field-box">
-            <label class="lbl">Chọn mục chuyên cần / lỗi / thưởng bất kỳ (hỗ trợ giọng nói &amp; ngữ cảnh)</label>
-            <div id="v39AttRuleChips" class="chip-wrap mb-2"></div>
-            <div class="v39-voice-box">
-              <input id="v39AttRuleInp" type="search" class="inp" placeholder="Gõ/nói: khám nghĩa vụ, vệ sinh dơ, giao thông, cộng, tất cả..." oninput="onV39AttRuleInput()" onfocus="onV39AttRuleInput()">
-            </div>
+            <label class="lbl">Chọn mục chuyên cần / lỗi cụ thể / thưởng</label>
+            <div id="v39AttRuleChips" class="chip-wrap mb-1"></div>
+            <div class="v39-voice-box"><input type="search" id="v39AttRuleInp" class="inp" placeholder="Gõ/nói: thiếu bảng tên, khám nghĩa vụ, vệ sinh bẩn, cộng, tất cả..." oninput="onV39AttRuleInput()"></div>
             <div id="v39AttRuleDrop" class="v39-drop hidden"></div>
           </div>
 
+          <div id="v396PinnedBarA" class="v396-pinned-bar hidden"></div>
           <div class="v395-note-pin-row">
-            <div class="v39-voice-box">
-              <input type="text" id="v39AttNote" class="inp" style="min-height:38px;" placeholder="Ghi chú cụ thể (VD: Khám nghĩa vụ quân sự, Tập đội tuyển HSG...)" oninput="onV395SemanticNoteInput('ATT')">
-            </div>
-            <button type="button" id="btnPinNoteAtt" class="v395-pin-toggle" onclick="togglePinNoteV395('ATT')" title="Ghim ghi chú cho nhiều HS">
+            <div class="v39-voice-box"><input type="text" id="v39AttNote" class="inp" placeholder="Chi tiết cụ thể / Lỗi phát sinh (VD: Khám nghĩa vụ quân sự, Tập HSG)..." oninput="onV395SemanticNoteInput('ATT')"></div>
+            <button type="button" id="btnPinNoteAtt" class="v395-pin-toggle" onclick="togglePinNoteV395('ATT')" title="Ghim ghi chú &amp; mã đang chọn">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z"/><path d="M12 14v7"/></svg>
               <span>Ghim</span>
             </button>
           </div>
-          <div id="v395NoteSemanticHintA" class="info-box mb-2 hidden" style="padding:7px 10px;font-size:12px;"></div>
+          <div id="v395NoteSemanticHintA" class="info-box mb-2 hidden"></div>
 
           <div id="v39AttTargetBar" class="v39-att-target-bar"></div>
           <div id="v39AttPinnedTags" class="v39-tags"></div>
+          <div class="v39-voice-box mb-1"><input type="search" id="v39AttFilter" class="inp" placeholder="Lọc nhanh tên học sinh trong lớp (để trống = Tập thể lớp)..." oninput="renderV39AttList()"></div>
+          <div id="v39AttList" class="stu-box mb-2"></div>
 
-          <div class="v39-voice-box mb-1">
-            <input id="v39AttFilter" type="search" class="inp" placeholder="Lọc nhanh tên học sinh trong lớp (để trống = Tập thể lớp)..." oninput="renderV39AttList()">
-          </div>
-          <div id="v39AttList" class="stu-box mb-2" style="max-height:220px;"></div>
-
-          <div class="v395-dual-save">
+          <div class="v395-dual-save" data-float-ctx="ATT">
             <button type="button" class="btn btn-outline" onclick="submitV39ClassAttSmart(true)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7l-2 7H6l-2-7Z"/><path d="M4 13h5l1.5 2h3L15 13h5"/></svg>
               <span>Lưu Hàng đợi</span>
             </button>
-            <button type="button" id="v39BtnAttSmartSave" class="btn btn-ok" onclick="submitV39ClassAttSmart(false)">
+            <button type="button" id="v39BtnAttSmartSave" class="btn btn-primary" onclick="submitV39ClassAttSmart(false)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z"/></svg>
               <span>Lưu &amp; Gửi ngay</span>
             </button>
@@ -525,63 +479,50 @@
         </div>
       </div>
 
-      <!-- THANH TRA CỨU QUY CHẾ MẢNH -->
-      <div class="v39-rules-slim" onclick="openHub(9)">
-        <div class="flex" style="gap:10px;">
-          <span class="v39-sq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 2.5h6v3H9zM9 10h6M9 14h6M9 18h4"/></svg></span>
-          <div>
-            <div style="font-weight:800;font-size:13.5px;color:var(--primary-dark);">Quy chế Điểm thi đua 25 Chi đoàn</div>
-            <div class="text-muted" style="font-size:11.5px;">Tra cứu nhanh mức điểm cộng, trừ, chuyên cần &amp; ngưỡng báo GVCN</div>
-          </div>
-        </div>
-        <span class="v39-bt-arrow">→</span>
-      </div>
-
-      <!-- LƯỚI 8 PHÂN HỆ XẾP LẠI THEO TẦN SUẤT TRUY XUẤT THỰC TẾ (ĐÓNG THẺ SẠCH 100%) -->
+      <!-- 8 PHÂN HỆ LỚN -->
       <div class="hub-grid">
         <div class="hub-tile" id="tileHub3" onclick="openHub(3)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M6 6H4a2 2 0 0 0 0 4h2M18 6h2a2 2 0 0 1 0 4h-2M12 15v5M8 20h8"/></svg></div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
           <div class="hub-name">1. Xếp hạng &amp; Kiểm toán</div>
-          <div class="hub-desc">BXH 25 lớp &amp; Xuất chi tiết • Gương sáng • Tiến bộ • Tiết học • SĐ/BCS</div>
+          <div class="hub-desc">BXH 25 Chi đoàn • Biểu đồ • Gương sáng Tiến bộ • Kiểm toán Tiết học</div>
         </div>
         <div class="hub-tile" id="tileHub1" onclick="openHub(1)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
-          <div class="hub-name">2. Tiết học PA1 &amp; Xin về</div>
-          <div class="hub-desc">Xếp loại Sổ đầu bài (Voice) • Xin về giữa buổi • Nhập mở rộng</div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg></div>
+          <div class="hub-name">2. Tiết học PA1 &amp; Nề nếp</div>
+          <div class="hub-desc">Xếp loại Tiết học (đọc Thứ 2–7) • Xin về • Trực cổng &amp; Đột xuất</div>
         </div>
         <div class="hub-tile" id="tileHub4" onclick="openHub(4)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="7" width="3" height="11" rx="1"/><rect x="15" y="4" width="3" height="14" rx="1"/></svg></div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></div>
           <div class="hub-name">3. Báo cáo, GVCN &amp; VnEdu</div>
-          <div class="hub-desc">Báo cáo ngày • Cảnh báo GVCN • Chuyên cần HK • Xuất VnEdu 25 lớp</div>
+          <div class="hub-desc">Báo cáo Ngày • Cảnh báo GVCN • Chuyên cần HK/Năm • Xuất VnEdu</div>
         </div>
         <div class="hub-tile" id="tileHub5" onclick="openHub(5)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
           <div class="hub-name">4. Đối soát &amp; Phản hồi</div>
-          <div class="hub-desc">Phản hồi cấu trúc 8 tình huống &amp; Đề nghị cộng điểm thành tích</div>
+          <div class="hub-desc">Đối soát điểm 8 tình huống • Đề nghị cộng điểm • Duyệt trực tiếp</div>
         </div>
         <div class="hub-tile" id="tileHub7" onclick="openHub(7)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.8 12 17.8 6.2 20.8 7.3 14.4 2.6 9.8 9.1 8.9 12 3"/></svg></div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
           <div class="hub-name">5. Sao Đỏ, Điểm danh &amp; BTV</div>
-          <div class="hub-desc">Điểm danh Sao đỏ • Lịch trực chéo • BCS lớp • Ban Thường vụ QĐ 94</div>
+          <div class="hub-desc">Điểm danh Sao đỏ 06:40/06:45 • Lịch trực chéo • BCS &amp; BTV QĐ 94</div>
         </div>
         <div class="hub-tile" id="tileHub2" onclick="openHub(2)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21c1-7 6-13 15-16-1 9-5 15-13 15"/><path d="M5 21c2-4 5-7 9-9"/></svg></div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4-4 7-7.5 7-12A7 7 0 0 0 5 10c0 4.5 3 8 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
           <div class="hub-name">6. Lao động &amp; Chung sức</div>
-          <div class="hub-desc">Lao động Rèn luyện linh hoạt • Đoàn viên chung sức (+30đ)</div>
+          <div class="hub-desc">Phân công Lao động rèn luyện linh hoạt • Đoàn viên chung sức</div>
         </div>
         <div class="hub-tile" id="tileHub8" onclick="openHub(8)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
-          <div class="hub-name">7. Quy chế &amp; Văn bản</div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+          <div class="hub-name">7. Thư viện Quy chế &amp; Văn bản</div>
           <div class="hub-desc">Quy chế thi đua có dấu mộc &amp; Văn bản liên quan xuyên suốt 35 tuần</div>
         </div>
         <div class="hub-tile" id="tileHub6" onclick="openHub(6)">
-          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></div>
+          <div class="hub-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
           <div class="hub-name">8. Quản trị &amp; Cấu hình</div>
-          <div class="hub-desc">Khung điểm • PIN cá nhân • Cảnh báo máy • Quét trùng • Đa năm học</div>
+          <div class="hub-desc">Khung điểm • PIN 6–12 ký tự • Sinh trắc học • Cảnh báo máy • Đa năm học</div>
         </div>
       </div>
 
-      <!-- BẢNG NHIỆM VỤ & TRÁCH NHIỆM CHUẨN MỐC 06:40 / 06:45 -->
       <div class="duty-footer-panel">
         <div class="flex-between">
           <div>
@@ -591,15 +532,15 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="openHub(7)">Xem Lịch trực</button>
         </div>
         <div class="duty-footer-grid">
-          <div class="duty-card"><h5>1. Trách nhiệm &amp; Giờ giấc trực cổng</h5><ul><li>Có mặt trực cổng <b>trước 06h40</b> (+5đ); từ 06h41–06h45 Sát giờ (≥ 6 lần/tháng trừ -5đ); <b>sau 06h45</b> Trễ giờ (≥ 4 lần/tháng trừ -5đ).</li><li>Vắng trực không phép trừ <b>-5đ</b>. Bận đột xuất hoặc ốm đau cần báo trước BCH Đoàn trường để sắp xếp hỗ trợ.</li></ul></div>
-          <div class="duty-card dc-2"><h5>2. Minh bạch – Trung thực khi chấm lỗi</h5><ul><li><b>Ghi lỗi phải báo trực tiếp:</b> Báo nhẹ nhàng, rõ ràng để học sinh và đại diện lớp biết rõ mình mắc lỗi gì; <b>tuyệt đối không ghi lỗi âm thầm</b>.</li><li>Ban Cán sự điểm danh sáng chính xác và cập nhật Xếp loại Tiết học hằng ngày khớp Sổ đầu bài.</li></ul></div>
-          <div class="duty-card dc-3"><h5>3. Văn hóa ứng xử &amp; Đồng hành</h5><ul><li>Lễ phép với Thầy Cô, nhân viên, bảo vệ; nhắc nhở ôn hòa, tuyệt đối không tranh cãi tay đôi.</li><li>Tôn trọng quyền đối soát của các lớp để xây dựng kỷ luật bằng sự tự giác.</li></ul></div>
-          <div class="duty-card dc-4"><h5>4. Ghi nhận &amp; Tuyên dương công bằng</h5><ul><li>Trực cổng đúng giờ (≤ 06h40) tự động cộng <b>+5đ trách nhiệm</b>; tự động gộp đủ lượt cho cán bộ kiêm nhiệm.</li><li>Thành viên gương mẫu được tuyên dương dưới cờ và ưu tiên xét khen thưởng Đoàn cuối kỳ, năm học.</li></ul></div>
+          <div class="duty-card"><h5>1. Trách nhiệm &amp; Giờ giấc trực cổng</h5><ul><li>Có mặt trực cổng <b>trước 06h40</b> (+5đ); từ 06h41–06h45 Sát giờ (0đ, ≥ 6 lần/tháng -5đ); sau <b>06h45</b> Trễ giờ (0đ, ≥ 4 lần/tháng -5đ).</li></ul></div>
+          <div class="duty-card dc-2"><h5>2. Minh bạch – Trung thực khi chấm lỗi</h5><ul><li><b>Ghi lỗi phải báo trực tiếp:</b> Báo nhẹ nhàng, rõ ràng để bạn biết khắc phục; không ghi âm thầm.</li></ul></div>
+          <div class="duty-card dc-3"><h5>3. Văn hóa ứng xử &amp; Đồng hành</h5><ul><li>Lễ phép với Thầy Cô, nhân viên, bảo vệ; nhắc nhở ôn hòa, tuyệt đối không tranh cãi gay gắt.</li></ul></div>
+          <div class="duty-card dc-4"><h5>4. Ghi nhận &amp; Tuyên dương công bằng</h5><ul><li>Trực cổng đúng giờ (≤ 06h40) tự động cộng <b>+5đ trách nhiệm</b>; tự gộp lượt kiêm nhiệm Sao đỏ &amp; BCS.</li></ul></div>
         </div>
       </div>
     </section>
-    <!-- === HẾT PHẦN 3A — DÁN TIẾP PHẦN 3B NGAY DƯỚI DÒNG NÀY === -->
-    <!-- ==================== PHÂN HỆ 1: TIẾT HỌC PA1, XIN VỀ & NHẬP MỞ RỘNG ==================== -->
+<!-- === HẾT GIAI ĐOẠN 2A (INDEX PHẦN 1/2) — DÁN TIẾP GIAI ĐOẠN 2B NGAY DƯỚI DÒNG NÀY === -->
+<!-- ==================== PHÂN HỆ 1: TIẾT HỌC PA1, XIN VỀ & NHẬP MỞ RỘNG ==================== -->
     <section id="viewHub1" class="hidden">
       <div class="card">
         <div class="card-hd">
@@ -616,15 +557,13 @@
           <button type="button" class="tab-btn hidden" id="btnTabAdminManual" data-tab="h1Manual" onclick="switchHub1Tab('h1ManualPanel', this)">Admin Nhập tay</button>
         </div>
 
-        <!-- PANEL: XẾP LOẠI TIẾT HỌC PA1 (ĐỌC NHANH 1 LÈO + CHẠM 1 LẦN + 2 NÚT LƯU) -->
+        <!-- PANEL: XẾP LOẠI TIẾT HỌC PA1 (ĐỌC THỨ 2-7 NHẢY ĐÚNG NGÀY + 2 NÚT LƯU) -->
         <div id="h1LessonPanel">
           <button type="button" class="v395-voice-cta v39-fx-mid" onclick="startV395SmartVoiceFill('LESSON', this)">
-            <span class="v395-voice-ico">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg>
-            </span>
+            <span class="v395-voice-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg></span>
             <span style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh Xếp loại Tiết học (Tự điền cả 5 ô)</div>
-              <div class="text-muted" style="font-size:11px;">VD: “5 tốt”, “4 tốt 1 khá”, “10A2 bốn tốt một khá”, “hôm qua 5 tốt”</div>
+              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh Xếp loại Tiết học (Tự nhảy đúng Thứ 2 → Thứ 7)</div>
+              <div class="text-muted" style="font-size:11px;">VD: “10A1 thứ 2 4 khá 1 tốt”, “11B2 thứ tư 5 tốt”, “thứ 6 tuần trước 4 tốt 1 khá”</div>
             </span>
             <span class="v395-wave"><i></i><i></i><i></i><i></i></span>
           </button>
@@ -657,7 +596,7 @@
           </div>
 
           <div id="lesPreviewText" class="text-royal mb-2">Tổng buổi: 5 tiết • +50 điểm</div>
-          <div class="v395-dual-save mb-2">
+          <div class="v395-dual-save mb-2" data-float-ctx="LESSON">
             <button type="button" class="btn btn-outline" onclick="submitLessonToQueueV395()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7l-2 7H6l-2-7Z"/><path d="M4 13h5l1.5 2h3L15 13h5"/></svg>
               <span>Lưu Hàng đợi</span>
@@ -674,12 +613,10 @@
           <div id="lesRecordedTableWrap" class="tbl-wrap"></div>
         </div>
 
-        <!-- PANEL: XIN VỀ GIỮA BUỔI (ĐỌC NHANH 1 LÈO + 2 NÚT LƯU) -->
+        <!-- PANEL: XIN VỀ GIỮA BUỔI -->
         <div id="h1LeavePanel" class="hidden">
           <button type="button" class="v395-voice-cta v39-fx-mid" onclick="startV395SmartVoiceFill('LEAVE', this)">
-            <span class="v395-voice-ico">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg>
-            </span>
+            <span class="v395-voice-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg></span>
             <span style="flex:1;min-width:0;">
               <div style="font-weight:800;font-size:13.2px;">Đọc nhanh Xin về giữa buổi</div>
               <div class="text-muted" style="font-size:11px;">VD: “10A1 Phạm Như An xin về 2 tiết đau bụng phụ huynh đón”</div>
@@ -707,25 +644,25 @@
             <label class="lbl">Lý do xin về</label>
             <div class="v39-voice-box"><input type="text" id="lvReason" class="inp" placeholder="Ghi rõ lý do và xác nhận PHHS / GVCN..."></div>
           </div>
-          <div class="v395-dual-save">
+          <div class="v395-dual-save" data-float-ctx="LEAVE">
             <button type="button" class="btn btn-outline" onclick="submitEarlyLeaveToQueueV395()">Lưu Hàng đợi</button>
             <button type="button" class="btn btn-primary" onclick="submitEarlyLeaveForm()">Lưu &amp; Gửi Xin về</button>
           </div>
         </div>
 
-        <!-- PANEL: GHI NHẬN NỀ NẾP MỞ RỘNG (TRỰC CỔNG / ĐIỂM DANH / ĐỘT XUẤT) -->
+        <!-- PANEL: GHI NHẬN NỀ NẾP MỞ RỘNG (ĐỒNG BỘ GIAO DIỆN GHIM HS + GHIM LỖI + ĐỌC 1 LÈO NHIỀU EM) -->
         <div id="h1RecordPanel" class="hidden">
           <div id="h1ModeBanner" class="info-box mb-2"></div>
           <button type="button" class="v395-voice-cta v39-fx-mid" onclick="startV395SmartVoiceFill('REC', this)">
-            <span class="v395-voice-ico">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg>
-            </span>
+            <span class="v395-voice-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21m-3.5 0h7"/></svg></span>
             <span style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh 1 lèo (Lớp + Học sinh + Lỗi / Thưởng)</div>
-              <div class="text-muted" style="font-size:11px;">VD: “10A1 Phạm Như An đi học trễ” hoặc “11B2 Nguyễn Vy thiếu bảng tên”</div>
+              <div style="font-weight:800;font-size:13.2px;">Đọc nhanh 1 lèo (Đọc từng em tự ghim lên, hoặc nhiều em cùng/khác lỗi)</div>
+              <div class="text-muted" style="font-size:11px;">VD: “vy 10A1 đi trễ” hoặc “10A1 An đi trễ, Vy thiếu bảng tên”</div>
             </span>
             <span class="v395-wave"><i></i><i></i><i></i><i></i></span>
           </button>
+          <div id="v396RecVoicePick" class="v39-drop hidden mb-2"></div>
+          <div id="v396MultiPairBoxR" class="v396-multipair-box hidden"></div>
 
           <div class="grid-3 mb-2">
             <div><label class="lbl">1. Chọn Chi đoàn</label><select id="recClass" class="inp inp-highlight" onchange="onRecClassChanged()"></select></div>
@@ -746,19 +683,21 @@
 
           <div class="mb-2" style="background:var(--soft-bg);border:1px solid var(--soft-border);border-radius:var(--radius-inp);padding:10px;">
             <div class="flex-between mb-1">
-              <label class="lbl" style="margin:0;">2. Chọn Học sinh / Tập thể (<span id="recSelectedCount" class="text-royal">0</span>)</label>
+              <label class="lbl" style="margin:0;">2. Học sinh / Tập thể đã chọn (<span id="recSelectedCount" class="text-royal">0</span>)</label>
               <div class="flex">
                 <button type="button" class="btn btn-outline btn-sm" onclick="toggleRecCollective()">Tập thể lớp</button>
                 <button type="button" class="btn btn-ghost btn-sm" onclick="clearRecStudents()">Bỏ chọn</button>
               </div>
             </div>
+            <!-- Đồng bộ dải thẻ học sinh đang ghim giống Điểm danh lớp -->
+            <div id="recPinnedTags" class="v39-tags"></div>
             <div class="v39-voice-box mb-1"><input type="text" id="recStuSearch" class="inp" placeholder="Tìm nhanh tên hoặc Mã HS..." oninput="filterRecStudentList()"></div>
             <div id="recStudentBox" class="stu-box"></div>
           </div>
 
           <div class="mb-2" style="background:var(--card-alt);border:1px solid var(--soft-border);border-radius:var(--radius-inp);padding:10px;">
             <div class="flex-between mb-1">
-              <label class="lbl" style="margin:0;">3. Chọn Mục điểm cộng / trừ</label>
+              <label class="lbl" style="margin:0;">3. Chọn Mục điểm cộng / trừ cụ thể</label>
               <label id="multiRuleToggleWrap" class="flex" style="font-size:12px;font-weight:700;color:var(--primary-dark);cursor:pointer;">
                 <input type="checkbox" id="chkMultiRuleMode" onchange="toggleMultiRuleMode()" style="width:17px;height:17px;accent-color:var(--primary);">
                 Chọn nhiều mã khác nhau
@@ -786,14 +725,16 @@
                 <div id="recChips" class="chip-wrap"></div>
               </div>
               <div class="mt-2">
-                <label class="lbl">Chi tiết bổ sung (tùy chọn — có thể ghim cho nhiều HS)</label>
+                <label class="lbl">Chi tiết bổ sung / Lỗi phát sinh (có thể ghim cho nhiều HS)</label>
+                <div id="v396PinnedBarR" class="v396-pinned-bar hidden"></div>
                 <div class="v395-note-pin-row">
-                  <div class="v39-voice-box"><input type="text" id="recCustomDetail" class="inp" placeholder="Ghi thêm thông tin cụ thể (VD: Khám nghĩa vụ quân sự)..."></div>
+                  <div class="v39-voice-box"><input type="text" id="recCustomDetail" class="inp" placeholder="Ghi thêm thông tin cụ thể (VD: Khám nghĩa vụ quân sự, Mặc áo khoác)..." oninput="onV395SemanticNoteInput('REC')"></div>
                   <button type="button" id="btnPinNoteRec" class="v395-pin-toggle" onclick="togglePinNoteV395('REC')" title="Ghim chi tiết bổ sung">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z"/><path d="M12 14v7"/></svg>
                     <span>Ghim</span>
                   </button>
                 </div>
+                <div id="v395NoteSemanticHintR" class="info-box mt-1 hidden"></div>
               </div>
             </div>
             <div id="multiRuleArea" class="hidden mt-2">
@@ -801,7 +742,7 @@
             </div>
           </div>
 
-          <div class="v395-dual-save">
+          <div class="v395-dual-save" data-float-ctx="REC">
             <button type="button" class="btn btn-outline" onclick="submitRecFormToQueueV395()">Lưu Hàng đợi</button>
             <button type="button" id="btnSubmitRec" class="btn btn-primary" onclick="submitRecForm()">Lưu &amp; Gửi ngay</button>
           </div>
@@ -823,7 +764,7 @@
         </div>
       </div>
     </section>
-    <!-- === HẾT PHẦN 3B-1 — DÁN TIẾP PHẦN 3B-2 NGAY DƯỚI DÒNG NÀY === -->
+
     <!-- ==================== PHÂN HỆ 2: LAO ĐỘNG & ĐOÀN VIÊN CHUNG SỨC ==================== -->
     <section id="viewHub2" class="hidden">
       <div class="card">
@@ -893,7 +834,7 @@
             <div><label class="lbl">Đến ngày</label><input type="date" id="dvToDate" class="inp"></div>
           </div>
           <div class="mb-2"><label class="lbl">Chọn Đoàn viên tham gia</label><div id="dvStudentBox" class="stu-box"></div></div>
-          <div class="v395-dual-save">
+          <div class="v395-dual-save" data-float-ctx="UNION">
             <button type="button" class="btn btn-outline" onclick="submitYouthUnionToQueueV395()">Lưu Hàng đợi</button>
             <button type="button" class="btn btn-ok" onclick="submitYouthUnionForm()">Lưu &amp; Gửi Đoàn viên chung sức</button>
           </div>
@@ -1214,13 +1155,13 @@
         </div>
       </div>
     </section>
-    <!-- === HẾT PHẦN 3B-2 — DÁN TIẾP PHẦN 3B-3 NGAY DƯỚI DÒNG NÀY === -->
-    <!-- ==================== PHÂN HỆ 6: QUẢN TRỊ ĐỘNG, PIN CÁ NHÂN & CẢNH BÁO THIẾT BỊ ==================== -->
+
+    <!-- ==================== PHÂN HỆ 6: QUẢN TRỊ ĐỘNG, PIN 6-12 & SINH TRẮC HỌC ==================== -->
     <section id="viewHub6" class="hidden">
       <div class="card">
         <div class="card-hd"><h3 class="card-title">8. Quản trị Động, Khung điểm &amp; Tài khoản</h3><button type="button" class="btn btn-ghost btn-sm" onclick="openHub(0)">Trang chủ</button></div>
         <div class="tabs" id="adminTabsBar">
-          <button type="button" class="tab-btn active" data-admtab="tabPwd" onclick="switchAdminTab('tabPwd', this)">Đổi mật khẩu</button>
+          <button type="button" class="tab-btn active" data-admtab="tabPwd" onclick="switchAdminTab('tabPwd', this)">Đổi mật khẩu &amp; Sinh trắc học</button>
           <button type="button" class="tab-btn admin-only hidden" data-admtab="tabCfg" onclick="switchAdminTab('tabCfg', this)">Cấu hình Động</button>
           <button type="button" class="tab-btn admin-only hidden" data-admtab="tabRules" onclick="switchAdminTab('tabRules', this)">Khung điểm &amp; Chuẩn hóa</button>
           <button type="button" class="tab-btn admin-only hidden" data-admtab="tabW19" onclick="switchAdminTab('tabW19', this)">Tuần 1–9 &amp; Chuyên cần</button>
@@ -1231,9 +1172,17 @@
         </div>
 
         <div id="tabPwd">
-          <div class="grid-3 mb-2"><div><label class="lbl">Mật khẩu / PIN hiện tại</label><input type="password" id="pwdOld" class="inp"></div><div><label class="lbl">Mật khẩu mới (6–8 ký tự)</label><input type="password" id="pwdNew" class="inp" maxlength="8" oninput="checkPwdStrength()"></div><div><label class="lbl">Nhập lại mật khẩu mới</label><input type="password" id="pwdConfirm" class="inp" maxlength="8"></div></div>
-          <div class="info-box mb-2"><div class="pwd-meter-track" id="pwdMeterTrack"><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div></div><div id="pwdStrengthBar">Yêu cầu độ dài từ 6 đến 8 ký tự.</div></div>
-          <button type="button" class="btn btn-primary" onclick="submitChangePassword()">Lưu Mật khẩu</button>
+          <div class="grid-3 mb-2">
+            <div><label class="lbl">Mật khẩu / PIN hiện tại</label><input type="password" id="pwdOld" class="inp" maxlength="12"></div>
+            <div><label class="lbl">Mật khẩu mới (6–12 ký tự)</label><input type="password" id="pwdNew" class="inp" maxlength="12" oninput="checkPwdStrength()"></div>
+            <div><label class="lbl">Nhập lại mật khẩu mới</label><input type="password" id="pwdConfirm" class="inp" maxlength="12"></div>
+          </div>
+          <div class="info-box mb-2"><div class="pwd-meter-track" id="pwdMeterTrack"><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div><div class="pwd-meter-seg"></div></div><div id="pwdStrengthBar">Yêu cầu độ dài từ 6 đến 12 ký tự.</div></div>
+          <div class="flex-wrap mb-3">
+            <button type="button" class="btn btn-primary" onclick="submitChangePassword()">Lưu Mật khẩu</button>
+            <button type="button" id="btnBioSetupInHub6" class="btn btn-outline hidden" onclick="toggleBiometricSetupV396()">Bật Vân tay / Khuôn mặt</button>
+          </div>
+          <div id="v396DeviceInfoBox" class="info-box"></div>
         </div>
 
         <div id="tabCfg" class="hidden">
@@ -1298,7 +1247,7 @@
           </div>
 
           <input type="hidden" id="usrRowIdx">
-          <div class="grid-3 mb-2"><div><label class="lbl">Họ tên / Đơn vị</label><div class="v39-voice-box"><input type="text" id="usrName" class="inp"></div></div><div><label class="lbl">Vai trò</label><select id="usrRole" class="inp"><option value="BAN_CAN_SU">BAN_CAN_SU</option><option value="SAO_DO">SAO_DO</option><option value="GVCN">GVCN</option><option value="ADMIN">ADMIN</option><option value="BAO_VE">BAO_VE</option><option value="NV_HO_TRO">NV_HO_TRO</option><option value="HOC_SINH">HOC_SINH</option></select></div><div><label class="lbl">Mã PIN</label><input type="text" id="usrPin" class="inp"></div></div>
+          <div class="grid-3 mb-2"><div><label class="lbl">Họ tên / Đơn vị</label><div class="v39-voice-box"><input type="text" id="usrName" class="inp"></div></div><div><label class="lbl">Vai trò</label><select id="usrRole" class="inp"><option value="BAN_CAN_SU">BAN_CAN_SU</option><option value="SAO_DO">SAO_DO</option><option value="GVCN">GVCN</option><option value="ADMIN">ADMIN</option><option value="BAO_VE">BAO_VE</option><option value="NV_HO_TRO">NV_HO_TRO</option><option value="HOC_SINH">HOC_SINH</option></select></div><div><label class="lbl">Mã PIN (6–12 ký tự)</label><input type="text" id="usrPin" class="inp" maxlength="12"></div></div>
           <div class="grid-3 mb-2"><div><label class="lbl">Phạm vi lớp</label><input type="text" id="usrScope" class="inp" value="ALL"></div><div><label class="lbl">Ghi chú</label><div class="v39-voice-box"><input type="text" id="usrNote" class="inp"></div></div><div class="flex" style="align-items:flex-end;"><button type="button" class="btn btn-primary btn-sm" onclick="saveAdminUserForm()">Lưu Tài khoản</button><button type="button" class="btn btn-ghost btn-sm" onclick="resetAdminUserForm()">Hủy</button></div></div>
           <div id="usersAdminTableWrap" class="tbl-wrap"></div>
         </div>
@@ -1332,7 +1281,7 @@
       </div>
     </section>
 
-    <!-- ==================== PHÂN HỆ 7: SAO ĐỎ, ĐIỂM DANH, BCS & BTV ==================== -->
+    <!-- ==================== PHÂN HỆ 7: SAO ĐỎ, ĐIỂM DANH (3 NÚT 1 HÀNG + BÙ NGÀY CŨ), BCS & BTV ==================== -->
     <section id="viewHub7" class="hidden">
       <div class="card">
         <div class="card-hd"><h3 class="card-title">5. Đội Sao đỏ, Điểm danh trực cổng, BCS &amp; Ban Thường vụ</h3><div class="flex-wrap"><button type="button" class="btn btn-cyan btn-sm" onclick="openHub(3); switchHub3Tab('h3BcsWork', document.querySelector('#viewHub3 .tab-btn:nth-child(5)'));">Đánh giá SĐ &amp; BCS</button><button type="button" class="btn btn-ghost btn-sm" onclick="openHub(0)">Trang chủ</button></div></div>
@@ -1348,10 +1297,32 @@
           <div class="psych-banner mb-2" id="sdAttSchedBanner">Đang tải lịch trực cổng Đội ngũ Sao đỏ...</div>
           <div class="card" style="background:var(--card-alt);">
             <div class="flex-between mb-2"><h4 class="card-title">1. Điểm danh Sao đỏ trực cổng buổi sáng</h4><button type="button" id="btnSdOpenSchedCfg" class="btn btn-outline btn-sm admin-only hidden" onclick="openV352SaoDoSchedModal()">Chỉnh lịch trực khối</button></div>
-            <div class="flex-wrap mb-2"><input type="date" id="sdAttDate" class="inp" style="width:auto;" onchange="loadV352SaoDoAttendancePortal()"><input type="time" id="sdAttTime" class="inp" style="width:auto;"><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('sdAttTime').value=getNowTimeHHMM();">Giờ hiện tại</button><label class="flex" style="font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" id="sdAttShowAllGrades" style="width:16px;height:16px;accent-color:var(--primary);" onchange="loadV352SaoDoAttendancePortal()"> Hiện cả 3 khối</label><button type="button" class="btn btn-primary btn-sm" onclick="loadV352SaoDoAttendancePortal()">Tải danh sách</button></div>
+            <div class="flex-wrap mb-1">
+              <input type="date" id="sdAttDate" class="inp" style="width:auto;" onchange="loadV352SaoDoAttendancePortal()">
+              <input type="time" id="sdAttTime" class="inp" style="width:auto;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('sdAttTime').value=getNowTimeHHMM();">Giờ hiện tại</button>
+              <label class="flex" style="font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" id="sdAttShowAllGrades" style="width:16px;height:16px;accent-color:var(--primary);" onchange="loadV352SaoDoAttendancePortal()"> Hiện cả 3 khối</label>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadV352SaoDoAttendancePortal()">Tải danh sách</button>
+            </div>
+            <!-- Chọn nhanh ngày trước để điểm danh bù Sao đỏ -->
+            <div class="v34-qdate-bar mb-2">
+              <button type="button" class="v34-qdate-btn" onclick="setSdAttQuickDateOffsetV396(0)">Hôm nay</button>
+              <button type="button" class="v34-qdate-btn" onclick="setSdAttQuickDateOffsetV396(-1)">Hôm qua (Bù)</button>
+              <button type="button" class="v34-qdate-btn" onclick="setSdAttQuickDateOffsetV396(-2)">Hôm kia (Bù)</button>
+            </div>
             <div class="sd-sched-export-bar"><span style="font-size:12px;font-weight:800;color:var(--primary-dark);">Gửi lịch trực cổng &amp; nhắc giờ vào nhóm Sao đỏ:</span><div class="flex-wrap" style="gap:6px;"><button type="button" class="sd-svg-btn sd-btn-vcp" onclick="exportV356SaoDoGateSchedule('DAY')">Lịch Ngày (A4)</button><button type="button" class="sd-svg-btn sd-btn-vcp" onclick="exportV356SaoDoGateSchedule('WEEK')">Lịch Tuần (A4)</button><button type="button" class="sd-svg-btn sd-btn-present" onclick="copyV356SaoDoZaloNotice('DAY')">Chép tin Ngày</button><button type="button" class="sd-svg-btn sd-btn-vcp" onclick="copyV356SaoDoZaloNotice('WEEK')">Chép tin Tuần</button></div></div>
             <div id="sdAttStatsStrip" class="stat-grid"></div><div id="sdAttSyncStatusBox" class="info-box mb-2 hidden"></div>
-            <div id="sdAttAdminBar" class="info-box mb-2 hidden"><div class="flex-between"><label class="flex" style="font-weight:700;cursor:pointer;"><input type="checkbox" id="sdAttChkAll" style="width:17px;height:17px;accent-color:var(--primary);" onchange="toggleAllV352SaoDoPending(this.checked)"> Chọn tất cả chưa điểm danh (<span id="sdAttPickedCnt">0</span>)</label><div class="flex-wrap"><button type="button" class="sd-svg-btn sd-btn-present" onclick="submitV352SaoDoBatch('CO_MAT')">Có mặt (Lưu)</button><button type="button" class="sd-svg-btn sd-btn-vcp" onclick="submitV352SaoDoBatch('VANG_CO_PHEP')">Vắng CP (0đ)</button><button type="button" class="sd-svg-btn sd-btn-vkp" onclick="submitV352SaoDoBatch('VANG_KHONG_PHEP')">Vắng trực (-5đ)</button></div></div></div>
+            <div id="sdAttAdminBar" class="info-box mb-2 hidden">
+              <label class="flex" style="font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="sdAttChkAll" style="width:17px;height:17px;accent-color:var(--primary);" onchange="toggleAllV352SaoDoPending(this.checked)">
+                <span>Chọn tất cả chưa điểm danh (<b id="sdAttPickedCnt">0</b>)</span>
+              </label>
+              <div class="v396-sd-btn-row">
+                <button type="button" class="sd-svg-btn sd-btn-present" onclick="submitV352SaoDoBatch('CO_MAT')">Có mặt (Lưu)</button>
+                <button type="button" class="sd-svg-btn sd-btn-vcp" onclick="submitV352SaoDoBatch('VANG_CO_PHEP')">Vắng CP (0đ)</button>
+                <button type="button" class="sd-svg-btn sd-btn-vkp" onclick="submitV352SaoDoBatch('VANG_KHONG_PHEP')">Vắng KP (-5đ)</button>
+              </div>
+            </div>
             <div id="sdAttChecklistWrap" class="sd-att-grid"></div>
           </div>
           <div class="card">
@@ -1361,7 +1332,7 @@
           </div>
         </div>
         <div id="h7Duty" class="hidden">
-          <div class="flex-wrap mb-2"><input type="date" id="sdDutyDate" class="inp" style="width:auto;" onchange="loadSaoDoPortalV31()"><select id="sdDutyWeek" class="inp" style="width:auto;" onchange="loadSaoDoPortalV31()"></select><button type="button" class="btn btn-primary btn-sm" onclick="loadSaoDoPortalV31()">Xem lịch trực</button></div>
+          <div class="flex-wrap mb-2"><input type="date" id="sdDutyDate" class="inp" style="width:auto;" onchange="onSdDutyDateChangedV396()"><select id="sdDutyWeek" class="inp" style="width:auto;" onchange="loadSaoDoPortalV31()"></select><button type="button" class="btn btn-primary btn-sm" onclick="loadSaoDoPortalV31()">Xem lịch trực</button></div>
           <div id="sdSwapBanner" class="psych-banner mb-2"></div>
           <div class="info-box mb-2"><div style="font-weight:700;margin-bottom:6px;">Xuất Lịch trực chéo Sao đỏ chuẩn A4:</div><div class="flex-wrap"><button type="button" class="btn btn-outline btn-sm" onclick="exportSaoDoDuty('DAY')">Theo Ngày</button><button type="button" class="btn btn-outline btn-sm" onclick="exportSaoDoDuty('WEEK')">Theo Tuần</button><input type="month" id="sdExportMonth" class="inp" style="width:auto;min-height:34px;padding:4px 8px;"><button type="button" class="btn btn-outline btn-sm" onclick="exportSaoDoDuty('MONTH')">Theo Tháng</button><button type="button" class="btn btn-cyan btn-sm" onclick="exportSaoDoDuty('HK1')">Học kỳ 1</button><button type="button" class="btn btn-cyan btn-sm" onclick="exportSaoDoDuty('HK2')">Học kỳ 2</button><button type="button" class="btn btn-primary btn-sm" onclick="exportSaoDoDuty('YEAR')">Cả năm</button></div></div>
           <div id="sdDutyTableWrap" class="tbl-wrap"></div>
@@ -1390,7 +1361,7 @@
       </div>
     </section>
 
-    <!-- ==================== PHÂN HỆ 8, 9, 10 ==================== -->
+    <!-- ==================== PHÂN HỆ 8, 9, 10 (THANH ĐỒNG BỘ SLIM 5PX + BẢO HIỂM 4H) ==================== -->
     <section id="viewHub8" class="hidden">
       <div class="card">
         <div class="card-hd"><h3 class="card-title">7. Quy chế Thi đua Chi đoàn &amp; Văn bản dấu mộc</h3><button type="button" class="btn btn-ghost btn-sm" onclick="openHub(0)">Trang chủ</button></div>
@@ -1423,8 +1394,20 @@
     <section id="viewHub10" class="hidden">
       <div class="card">
         <div class="card-hd"><h3 class="card-title">Hàng đợi Offline &amp; Tự động đồng bộ</h3><div class="flex-wrap"><button type="button" class="btn btn-outline btn-sm" onclick="openTrashBinModalV395()">Thùng rác</button><button type="button" class="btn btn-ghost btn-sm" onclick="openHub(0)">Trang chủ</button></div></div>
-        <div class="info-box mb-2 flex-between"><span>Bấm <b>Lưu Hàng đợi</b> để nhập liên thanh cực nhanh, rà soát/sửa/xóa lại từng học sinh hoặc để hệ thống tự đồng bộ ngầm.</span><label class="flex" style="font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="chkV395AutoSync" checked onchange="toggleV395AutoSync(this.checked)" style="width:16px;height:16px;accent-color:var(--primary);"> Tự đồng bộ khi có mạng</label></div>
-        <div id="v39SyncProgBox" class="psych-banner mb-2 hidden"></div>
+        <div class="info-box mb-2 flex-between">
+          <span>Bấm <b>Lưu Hàng đợi</b> để nhập liên tiếp và rà soát lại. Nếu bỏ tích <i>Tự đồng bộ</i>, hệ thống vẫn <b>tự gửi bảo hiểm sau 4 giờ</b> khi có mạng.</span>
+          <label class="flex" style="font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="chkV395AutoSync" checked onchange="toggleV395AutoSync(this.checked)" style="width:16px;height:16px;accent-color:var(--primary);"> Tự đồng bộ khi có mạng</label>
+        </div>
+
+        <!-- Thanh tiến trình đồng bộ siêu mảnh 5px chạy mượt từng 1% theo 6 chủ đề -->
+        <div id="v39SyncProgBox" class="v396-sync-box hidden">
+          <div class="v396-sync-top">
+            <span id="v396SyncLbl" class="v396-sync-lbl">Đang chuẩn bị đồng bộ...</span>
+            <span id="v396SyncPct" class="v396-sync-pct">0%</span>
+          </div>
+          <div class="v396-sync-track"><div id="v396SyncFill" class="v396-sync-fill"></div></div>
+        </div>
+
         <div class="v39-voice-box mb-2"><input id="v395QueueSearchInp" type="search" class="inp" placeholder="Gõ hoặc nói tên học sinh, lớp, ngày sinh, lỗi để tìm trong Hàng đợi..." oninput="renderHub10Queue()"></div>
         <div class="flex-between mb-2"><b id="v39QueueSummary">0 phiếu chờ đồng bộ</b><div class="flex" style="gap:6px;"><button type="button" id="v39BtnSyncAll" class="btn btn-ok btn-sm" onclick="syncV39QueueAll(false)">Đồng bộ ngay</button><button type="button" class="btn btn-ghost btn-sm" onclick="clearV39QueueConfirm()">Xóa hàng đợi</button></div></div>
         <div id="v39QueueListWrap"></div>
@@ -1434,7 +1417,7 @@
     </section>
 
     <div id="v39PageFooter" class="v39-page-footer" onclick="openV35AuthorModal()">
-      V39.5 Youth Pulse Unified Pro • Hệ thống Chấm điểm Thi đua Chi đoàn THPT Chu Văn An A • © 2026 Thiết kế bởi <b>Đặng Ngọc Phú</b>
+      V39.6 Youth Pulse Unified Pro • Hệ thống Chấm điểm Thi đua Chi đoàn THPT Chu Văn An A • © 2026 Thiết kế bởi <b>Đặng Ngọc Phú</b>
     </div>
   </main>
 </div>
@@ -1484,18 +1467,21 @@
 <!-- ==================== CÁC CỬA SỔ MODAL ==================== -->
 <div id="modalV35Search" class="modal-bg hidden" onclick="if(event.target===this)closeModal('modalV35Search')">
   <div class="modal-box" style="max-width:620px;">
-    <div class="modal-hd"><b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg> Tìm kiếm Vạn năng (Toàn hệ thống)</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalV35Search')">✕</button></div>
-    <div class="modal-bd"><div class="v39-voice-box mb-2"><input id="v35SpotInput" type="search" class="inp inp-highlight" placeholder="Nói/gõ: báo cáo, 10A1, quy chế, người tốt, phản hồi, vy 10, thùng rác..." oninput="onV35SpotInput()"></div><div id="v35SpotResults" style="max-height:58vh;overflow-y:auto;"></div></div>
+    <div class="modal-hd"><b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg> Tìm kiếm Vạn năng AI (Toàn hệ thống)</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalV35Search')">✕</button></div>
+    <div class="modal-bd"><div class="v39-voice-box mb-2"><input id="v35SpotInput" type="search" class="inp inp-highlight" placeholder="Nói/gõ: 10a1 đi học trễ, 10a1 điểm cộng, khối 10 vắng, top 5, vy 10..." oninput="onV35SpotInput()"></div><div id="v35SpotResults" style="max-height:58vh;overflow-y:auto;"></div></div>
   </div>
 </div>
 
 <div id="modalSpotlightV34" class="modal-bg hidden" onclick="if(event.target===this)closeModal('modalSpotlightV34')">
-  <div class="modal-box" style="max-width:720px;">
+  <div class="modal-box" style="max-width:740px;">
     <div class="modal-hd"><b id="spotModalTitle">Tra cứu Thi đua</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalSpotlightV34')">✕</button></div>
     <div class="modal-bd">
       <div class="flex-between mb-2">
         <div id="spotPeriodTabs" class="flex-wrap" style="gap:5px;"><button type="button" class="btn btn-outline btn-sm" data-p="DAY" onclick="switchSpotlightPeriodV34('DAY')">Ngày</button><button type="button" class="btn btn-primary btn-sm" data-p="WEEK" onclick="switchSpotlightPeriodV34('WEEK')">Tuần</button><button type="button" class="btn btn-outline btn-sm" data-p="MONTH" onclick="switchSpotlightPeriodV34('MONTH')">Tháng</button><button type="button" class="btn btn-outline btn-sm" data-p="HK1" onclick="switchSpotlightPeriodV34('HK1')">HK1</button><button type="button" class="btn btn-outline btn-sm" data-p="HK2" onclick="switchSpotlightPeriodV34('HK2')">HK2</button><button type="button" class="btn btn-outline btn-sm" data-p="YEAR" onclick="switchSpotlightPeriodV34('YEAR')">Năm học</button></div>
-        <button type="button" id="btnSpotGoNativeV34" class="btn btn-cyan btn-sm hidden" onclick="triggerSpotNativeJumpV34()">Mở mẫu gốc</button>
+        <div class="flex" style="gap:5px;">
+          <button type="button" id="btnSpotCopyZaloV396" class="btn btn-ok btn-sm hidden" onclick="copySpotOmniZaloV396()">Chép gửi Zalo</button>
+          <button type="button" id="btnSpotGoNativeV34" class="btn btn-cyan btn-sm hidden" onclick="triggerSpotNativeJumpV34()">Mở mẫu gốc</button>
+        </div>
       </div>
       <div id="spotSubFilterRow" class="flex-wrap mb-2"></div><div id="spotModalBody">Đang tải dữ liệu...</div>
     </div>
@@ -1560,7 +1546,7 @@
 <div id="v35SettingsSheet" class="modal-bg hidden" onclick="if(event.target===this)closeModal('v35SettingsSheet')"><div class="modal-box" style="max-width:440px;"><div class="modal-hd"><b>Cài đặt &amp; Tài khoản</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('v35SettingsSheet')">✕</button></div><div class="modal-bd" id="v35SettingsBody"></div></div></div>
 
 <div id="modalAuthorInfoV34" class="modal-bg hidden" onclick="if(event.target===this)closeModal('modalAuthorInfoV34')">
-  <div class="modal-box" style="max-width:420px;text-align:center;"><div class="modal-hd"><b>Thông tin Hệ thống &amp; Bản quyền</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalAuthorInfoV34')">✕</button></div><div class="modal-bd"><h3 style="margin:4px 0;">Hệ thống Chấm điểm Thi đua Chi đoàn</h3><div class="text-muted mb-2">Đoàn trường THPT Chu Văn An A • Năm học 2026 – 2027</div><div class="info-box" style="text-align:left;line-height:1.65;"><div>• <b>Phiên bản:</b> V39.5 Youth Pulse Unified Pro</div><div>• <b>Thiết kế &amp; Phát triển:</b> <b class="text-royal">Đặng Ngọc Phú</b></div><div>• <b>Đơn vị:</b> Phường Chơn Thành, TP. Đồng Nai</div></div></div><div class="modal-ft"><button type="button" class="btn btn-primary btn-block" onclick="closeModal('modalAuthorInfoV34')">Đóng</button></div></div>
+  <div class="modal-box" style="max-width:420px;text-align:center;"><div class="modal-hd"><b>Thông tin Hệ thống &amp; Bản quyền</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalAuthorInfoV34')">✕</button></div><div class="modal-bd"><h3 style="margin:4px 0;">Hệ thống Chấm điểm Thi đua Chi đoàn</h3><div class="text-muted mb-2">Đoàn trường THPT Chu Văn An A • Năm học 2026 – 2027</div><div class="info-box" style="text-align:left;line-height:1.65;"><div>• <b>Phiên bản:</b> V39.6 Youth Pulse Unified Pro</div><div>• <b>Thiết kế &amp; Phát triển:</b> <b class="text-royal">Đặng Ngọc Phú</b></div><div>• <b>Đơn vị:</b> Phường Chơn Thành, TP. Đồng Nai</div></div></div><div class="modal-ft"><button type="button" class="btn btn-primary btn-block" onclick="closeModal('modalAuthorInfoV34')">Đóng</button></div></div>
 </div>
 
 <div id="modalBcsIdentity" class="modal-bg hidden"><div class="modal-box" style="max-width:460px;"><div class="modal-hd"><b>Định danh Cán bộ Chi đoàn <span id="bcsIdClassLbl"></span></b><button type="button" id="btnCloseBcsIdModal" class="btn btn-ghost btn-sm hidden" onclick="closeModal('modalBcsIdentity')">✕</button></div><div class="modal-bd"><div class="info-box mb-2">Chọn đúng Chức vụ và Họ tên thật của bạn. Hệ thống tự ghi nhớ thiết bị và gửi báo cáo bảo mật nếu phát hiện chọn tên người khác trên cùng máy.</div><div id="bcsDeviceWarnBox" class="v395-sec-warn mb-2 hidden"></div><div class="mb-2"><label class="lbl">Chức vụ</label><select id="bcsIdPos" class="inp"></select></div><div class="mb-2"><label class="lbl">Họ và tên trong lớp</label><select id="bcsIdStudent" class="inp inp-highlight" onchange="checkBcsDeviceIdentityPreviewV395()"></select></div><div class="mb-2"><label class="lbl">Hoặc gõ họ tên</label><div class="v39-voice-box"><input type="text" id="bcsIdCustomName" class="inp" oninput="checkBcsDeviceIdentityPreviewV395()"></div></div></div><div class="modal-ft"><button type="button" class="btn btn-primary btn-block" onclick="confirmBcsIdentity()">Xác nhận định danh</button></div></div></div>
@@ -1576,8 +1562,8 @@
 <div id="modalDocPreview" class="modal-bg hidden"><div class="modal-box" style="max-width:980px;"><div class="modal-hd"><b id="docPreviewTitle">Xem trước Văn bản Hành chính A4</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalDocPreview')">✕</button></div><div style="padding:10px 14px;background:var(--soft-bg);border-bottom:1px solid var(--soft-border);"><div class="grid-4" style="gap:8px;align-items:end;"><div><label class="lbl">Người duyệt (Bên trái)</label><select id="docSignApproverType" class="inp" style="min-height:36px;padding:5px 8px;" onchange="onDocApproverTypeChange()"><option value="NONE">Nơi nhận (Mặc định)</option><option value="BGH">BAN GIÁM HIỆU</option><option value="GVCN">GIÁO VIÊN CHỦ NHIỆM</option><option value="CUSTOM">Tự gõ tay</option></select></div><div id="docSignApproverTitleWrap" class="hidden"><label class="lbl">Chức danh duyệt</label><input type="text" id="docSignApproverTitle" class="inp" style="min-height:36px;padding:5px 8px;"></div><div id="docSignApproverNameWrap" class="hidden"><label class="lbl">Họ tên duyệt</label><input type="text" id="docSignApproverName" class="inp" style="min-height:36px;padding:5px 8px;"></div><div><label class="lbl">Người xuất / BTV</label><select id="docSignIssuerSel" class="inp" style="min-height:36px;padding:5px 8px;"></select></div></div><div class="mt-1 text-right"><button type="button" class="btn btn-cyan btn-sm" onclick="regenerateCurrentDocWithSigners()">Áp dụng chữ ký</button></div></div><div class="modal-bd" style="background:#CBD5E1;padding:12px;"><iframe id="docPreviewFrame" style="width:100%;height:58vh;border:1px solid #94A3B8;background:#FFF;border-radius:8px;"></iframe></div><div class="modal-ft"><button type="button" class="btn btn-primary btn-sm" onclick="downloadCurrentDocAsWord()">Tải Word (.doc)</button><button type="button" class="btn btn-ok btn-sm" onclick="downloadCurrentDocAsExcelA4()">Tải Excel A4 (.xls)</button><button type="button" class="btn btn-cyan btn-sm" onclick="printCurrentDocPdf()">In / Lưu PDF</button><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalDocPreview')">Đóng</button></div></div></div>
 <div id="modalMediaViewer" class="modal-bg hidden"><div class="modal-box" style="max-width:960px;"><div class="modal-hd"><b id="mvTitle">Xem văn bản có dấu mộc</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalMediaViewer')">✕</button></div><div class="modal-bd" id="mvBody" style="background:#0F172A;text-align:center;min-height:66vh;"></div><div class="modal-ft"><a id="mvDownloadBtn" href="#" target="_blank" rel="noopener" class="btn btn-ok btn-sm" style="text-decoration:none;">Tải xuống</a><a id="mvOpenNewBtn" href="#" target="_blank" rel="noopener" class="btn btn-cyan btn-sm" style="text-decoration:none;">Mở toàn màn hình</a><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalMediaViewer')">Đóng</button></div></div></div>
 
-<script src="app-core.js?v=395" defer></script>
-<script src="app-hubs.js?v=395" defer></script>
+<script src="app-core.js?v=396" defer></script>
+<script src="app-hubs.js?v=396" defer></script>
 <script src="scanner_pro.js?v=395" defer></script>
 </body>
 </html>
