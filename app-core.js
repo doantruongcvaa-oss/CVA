@@ -9,7 +9,7 @@
 
 const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec';
 const APP_VER_SHORT = 'V39.6';
-const APP_BUILD_ID  = '20261224-02';
+const APP_BUILD_ID  = '20261224-03';
 const AUTO_SYNC_INSURANCE_MS = 4 * 60 * 60 * 1000; // Bảo hiểm tự đồng bộ sau 4 tiếng
 
 const K_API          = 'CVA_V39_API_URL';
