@@ -2476,3 +2476,91 @@ function exportDocA4(docType, extraParams) {
     openModal('modalDocPreview');
   });
 }
+
+// === V39.6.2 PATCH: XUẤT LỊCH TRỰC CHÉO CHẮC CHẮN 100%, XÓA MỤC DUYỆT KẸT, RÚT GỌN NHÃN & BẢNG BCS GỌN ===
+(function applyV3962UiTweaks() {
+  const run = () => {
+    const modeCamLbl = document.querySelector('#v39ModeCam > span:last-child');
+    if (modeCamLbl) modeCamLbl.textContent = 'Quét thẻ';
+    const digInp = document.getElementById('v39CamDigits');
+    if (digInp) digInp.placeholder = 'Gõ / nói 4 số cuối mã HS...';
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+})();
+
+// Nâng cấp Ô Duyệt Admin: thêm nút đỏ "Xóa mục kẹt" cho các đề nghị mất dấu lịch sử
+function openAdminUrgentModal() {
+  const list = APP.pendingOverwrites || [], bd = document.getElementById('adminUrgentBody');
+  bd.innerHTML = !list.length ? '<div class="info-box text-center text-ok">Hiện không có đề nghị hoặc cảnh báo nào chờ duyệt.</div>'
+    : list.map(it => {
+        const isSec = String(it.moduleName || '').indexOf('Bảo mật') >= 0;
+        const safeCode = esc(it.maYC || '').replace(/'/g, "\\'");
+        return `<div class="card" style="padding:11px;margin-bottom:8px;border-left:4px solid ${isSec ? 'var(--err)' : 'var(--warn)'};">
+          <div class="flex-between mb-1"><b>${esc(it.maYC)} • ${esc(it.moduleName)}</b><span class="pill ${isSec ? 'pill-red' : 'pill-amber'}">${esc(it.lop || 'ALL')} • ${esc(it.week || '')}</span></div>
+          <div class="text-muted" style="font-size:11.5px;">Người gửi: <b>${esc(it.actorName)}</b> (${esc(it.time)})</div>
+          <div class="mt-1" style="font-size:12.5px;"><b>Cũ:</b> ${esc(it.oldSummary)}<br><b>Mới:</b> ${esc(it.newSummary)}<br><b>Lý do:</b> ${esc(it.reason)}</div>
+          <div class="flex-wrap mt-2">
+            <button type="button" class="btn btn-ok btn-sm" onclick="resolveUrgentItemAdmin(${it.rowIdx},'APPROVED')">${isSec ? 'Đã kiểm tra (Đóng)' : 'Chấp thuận &amp; Áp dụng'}</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="resolveUrgentItemAdmin(${it.rowIdx},'REJECTED')">Từ chối</button>
+            <button type="button" class="btn btn-err btn-sm" onclick="forceDeleteUrgentItemAdminV396(${it.rowIdx},'${safeCode}')">Xóa mục kẹt</button>
+          </div></div>`;
+      }).join('');
+  openModal('modalAdminUrgent');
+}
+
+function forceDeleteUrgentItemAdminV396(rowIdx, maYC) {
+  openFinalConfirm('Xóa mục không duyệt được (Mất dấu)', `<div class="warn-box">Xóa hẳn đề nghị <b>${esc(maYC || ('#' + rowIdx))}</b> khỏi Hàng đợi Admin phê duyệt (không thay đổi sổ điểm)?</div>`, () => {
+    runServer('omniSearchServerV396', [{ action: 'FORCE_DELETE_PENDING_V396', userRole: APP.user.role, adminName: APP.user.name, rowIdx, maYC }], 'Đang xóa mục kẹt...', res => {
+      showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
+      if (res && res.success) {
+        playVoiceConfirmBeep(true);
+        APP.pendingOverwrites = (APP.pendingOverwrites || []).filter(x => (maYC ? x.maYC !== maYC : x.rowIdx !== rowIdx));
+        updateUrgentTopBadge();
+        openAdminUrgentModal();
+      }
+    });
+  });
+}
+
+// Bảng Đánh giá Sao đỏ & BCS: thu gọn cột Phạm vi lớp thành tối đa 2 dòng (chạm để xem hết)
+function loadBcsWorkloadData() {
+  runServer('getBcsWorkloadOnlyV29', [{ periodType: document.getElementById('bwPeriod').value, week: document.getElementById('bwWeek').value, date: isoToVN(document.getElementById('bwDate').value), month: document.getElementById('bwMonth').value, fromWeek: document.getElementById('bwFromW').value, toWeek: document.getElementById('bwToW').value, className: document.getElementById('bwClass').value, officerGroup: document.getElementById('bwGroup').value }], 'Đang thống kê số lượt thao tác...', res => {
+    if (!res || !res.success) return;
+    const sm = res.summary || { total: 0, excellent: 0, dualRoleCount: 0, inactive: 0 };
+    document.getElementById('bwSummaryStrip').innerHTML = `<div class="stat-card sc-total"><div class="stat-val">${sm.total}</div><div class="stat-lbl">Tổng Sao đỏ &amp; BCS</div></div><div class="stat-card sc-plus"><div class="stat-val">${sm.excellent}</div><div class="stat-lbl">Tích cực xuất sắc</div></div><div class="stat-card sc-rank"><div class="stat-val">${sm.dualRoleCount}</div><div class="stat-lbl">Kiêm nhiệm (gộp)</div></div><div class="stat-card sc-minus"><div class="stat-val">${sm.inactive}</div><div class="stat-lbl">Chưa có lượt</div></div>`;
+    document.getElementById('bwTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>#</th><th>Lớp</th><th>Họ và tên &amp; Chức vụ</th><th>Lưu nề nếp</th><th>Tiết học</th><th>Tổng lượt</th><th>Phạm vi (Chạm mở rộng)</th><th>Đánh giá</th></tr></thead><tbody>` +
+      (res.rows || []).map((a, i) => {
+        const pCls = a.badgeColor === 'green' ? 'pill-green' : (a.badgeColor === 'blue' ? 'pill-blue' : (a.badgeColor === 'cyan' ? 'pill-cyan' : 'pill-amber'));
+        return `<tr><td>${i + 1}</td><td><b>${esc(a.lop)}</b></td><td><b>${esc(a.hoTen)}</b>${a.isDualRole ? ' <span class="pill pill-blue" style="font-size:10.5px;">Kiêm nhiệm</span>' : ''}<div class="text-muted" style="font-size:11.5px;">${esc(a.chucVu)}</div></td><td><span class="text-err">${a.errOps || 0}</span> / <span class="text-ok">${(a.bonusOps || 0) + (a.zeroOps || 0)}</span></td><td>${a.lessonOps || 0} buổi</td><td><b class="text-royal" style="font-size:14.5px;">${a.totalActions} lượt</b><div class="text-muted">${a.daysActive} ngày</div></td><td style="font-size:11.5px;"><b>${a.classesCount || 0} lớp</b>${a.classesText ? `<div class="text-muted v396-cls-clamp" onclick="this.classList.toggle('expanded')" title="Chạm để xem hết / thu gọn">${esc(a.classesText)}</div>` : ''}</td><td><span class="pill ${pCls}">${esc(a.rating)}</span><div class="text-muted" style="font-size:11.5px;">${esc(a.psychComment)}</div></td></tr>`;
+      }).join('') + `</tbody></table>`;
+    const pb = document.getElementById('bwPsychBox'); pb.textContent = res.overallPsychRemark || ''; pb.classList.toggle('hidden', !res.overallPsychRemark);
+  });
+}
+
+// Xuất Văn bản A4 siêu ổn định: đi qua cổng omniSearchServerV396 (đã mở sẵn quyền) + dự phòng trực tiếp
+function exportDocA4(docType, extraParams) {
+  let params = Object.assign({ docType, userRole: APP.user ? APP.user.role : 'HOC_SINH', userName: APP.user ? APP.user.name : '' }, getSelectedDocSignerOptions(), extraParams || {});
+  if (docType === 'RANKING_SUMMARY_SHORT' || docType === 'WEEKLY_FULL_25') params = Object.assign(params, getRankFilterPayload());
+  else if (docType === 'PROGRESS_REPORT') params = Object.assign(params, { periodType: document.getElementById('prPeriod').value, week: document.getElementById('prWeek').value, compareWeek: document.getElementById('prCompareW').value, fromWeek: document.getElementById('prFromW').value, toWeek: document.getElementById('prToW').value });
+  else if (docType === 'LESSON_AUDIT_REPORT') params = Object.assign(params, { periodType: document.getElementById('laPeriod').value, week: document.getElementById('laWeek').value, date: isoToVN(document.getElementById('laDate').value), month: document.getElementById('laMonth').value, fromWeek: document.getElementById('laFromW').value, toWeek: document.getElementById('laToW').value, expectedPerWeek: Number(document.getElementById('laStdSessions').value) || 6 });
+  else if (docType === 'BCS_WORKLOAD_REPORT') params = Object.assign(params, { periodType: document.getElementById('bwPeriod').value, week: document.getElementById('bwWeek').value, date: isoToVN(document.getElementById('bwDate').value), month: document.getElementById('bwMonth').value, fromWeek: document.getElementById('bwFromW').value, toWeek: document.getElementById('bwToW').value, className: document.getElementById('bwClass').value, officerGroup: document.getElementById('bwGroup').value });
+  else if (docType === 'DAILY_REPORT') params = Object.assign(params, { periodType: document.getElementById('drPeriod').value, date: isoToVN(document.getElementById('drDate').value), week: document.getElementById('drWeek').value, month: document.getElementById('drMonth').value, fromWeek: document.getElementById('drFromW').value, toWeek: document.getElementById('drToW').value, className: document.getElementById('drClass').value, filterType: document.getElementById('drType').value });
+  else if (docType === 'ATTENDANCE_SUMMARY_REPORT') params = Object.assign(params, { periodType: document.getElementById('asPeriod').value, week: document.getElementById('asWeek').value, fromWeek: document.getElementById('asFromW').value, toWeek: document.getElementById('asToW').value, className: document.getElementById('asClass').value });
+
+  APP.lastDocRequest = params;
+  const openDoc = res => {
+    APP.currentDoc = { html: res.html || '', fileName: res.fileName || ('Bao_Cao_' + docType) };
+    document.getElementById('docPreviewTitle').textContent = res.title || 'Xem trước Văn bản Hành chính A4';
+    document.getElementById('docPreviewFrame').srcdoc = APP.currentDoc.html;
+    openModal('modalDocPreview');
+  };
+
+  runServer('omniSearchServerV396', [Object.assign({ action: 'EXPORT_DOC_V396' }, params)], 'Đang tạo Văn bản Hành chính A4...', res => {
+    if (res && res.success && res.html) { openDoc(res); return; }
+    runServer('buildOfficialDocumentHtmlV352', [params], false, res2 => {
+      if (res2 && res2.success && res2.html) { openDoc(res2); return; }
+      showToast((res2 && res2.message) || (res && res.message) || 'Không thể tạo văn bản A4.', 'err');
+    });
+  });
+}
