@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=396">
+  <link rel="stylesheet" href="styles.css?v=3963">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
 </head>
@@ -1562,8 +1562,8 @@
 <div id="modalDocPreview" class="modal-bg hidden"><div class="modal-box" style="max-width:980px;"><div class="modal-hd"><b id="docPreviewTitle">Xem trước Văn bản Hành chính A4</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalDocPreview')">✕</button></div><div style="padding:10px 14px;background:var(--soft-bg);border-bottom:1px solid var(--soft-border);"><div class="grid-4" style="gap:8px;align-items:end;"><div><label class="lbl">Người duyệt (Bên trái)</label><select id="docSignApproverType" class="inp" style="min-height:36px;padding:5px 8px;" onchange="onDocApproverTypeChange()"><option value="NONE">Nơi nhận (Mặc định)</option><option value="BGH">BAN GIÁM HIỆU</option><option value="GVCN">GIÁO VIÊN CHỦ NHIỆM</option><option value="CUSTOM">Tự gõ tay</option></select></div><div id="docSignApproverTitleWrap" class="hidden"><label class="lbl">Chức danh duyệt</label><input type="text" id="docSignApproverTitle" class="inp" style="min-height:36px;padding:5px 8px;"></div><div id="docSignApproverNameWrap" class="hidden"><label class="lbl">Họ tên duyệt</label><input type="text" id="docSignApproverName" class="inp" style="min-height:36px;padding:5px 8px;"></div><div><label class="lbl">Người xuất / BTV</label><select id="docSignIssuerSel" class="inp" style="min-height:36px;padding:5px 8px;"></select></div></div><div class="mt-1 text-right"><button type="button" class="btn btn-cyan btn-sm" onclick="regenerateCurrentDocWithSigners()">Áp dụng chữ ký</button></div></div><div class="modal-bd" style="background:#CBD5E1;padding:12px;"><iframe id="docPreviewFrame" style="width:100%;height:58vh;border:1px solid #94A3B8;background:#FFF;border-radius:8px;"></iframe></div><div class="modal-ft"><button type="button" class="btn btn-primary btn-sm" onclick="downloadCurrentDocAsWord()">Tải Word (.doc)</button><button type="button" class="btn btn-ok btn-sm" onclick="downloadCurrentDocAsExcelA4()">Tải Excel A4 (.xls)</button><button type="button" class="btn btn-cyan btn-sm" onclick="printCurrentDocPdf()">In / Lưu PDF</button><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalDocPreview')">Đóng</button></div></div></div>
 <div id="modalMediaViewer" class="modal-bg hidden"><div class="modal-box" style="max-width:960px;"><div class="modal-hd"><b id="mvTitle">Xem văn bản có dấu mộc</b><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalMediaViewer')">✕</button></div><div class="modal-bd" id="mvBody" style="background:#0F172A;text-align:center;min-height:66vh;"></div><div class="modal-ft"><a id="mvDownloadBtn" href="#" target="_blank" rel="noopener" class="btn btn-ok btn-sm" style="text-decoration:none;">Tải xuống</a><a id="mvOpenNewBtn" href="#" target="_blank" rel="noopener" class="btn btn-cyan btn-sm" style="text-decoration:none;">Mở toàn màn hình</a><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalMediaViewer')">Đóng</button></div></div></div>
 
-<script src="app-core.js?v=396" defer></script>
-<script src="app-hubs.js?v=396" defer></script>
+<script src="app-core.js?v=3963" defer></script>
+<script src="app-hubs.js?v=3963" defer></script>
 <script src="scanner_pro.js?v=395" defer></script>
 </body>
 </html>
