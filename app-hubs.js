@@ -2439,3 +2439,40 @@ function printCurrentDocPdf() {
   const fr = document.getElementById('docPreviewFrame');
   if (fr && fr.contentWindow) { fr.contentWindow.focus(); fr.contentWindow.print(); }
 }
+
+// === V39.6.1 PATCH: VÁ HÀM XUẤT VĂN BẢN A4 & LỊCH TRỰC CHÉO THEO NGÀY ===
+function exportSaoDoDuty(mode) {
+  const iso = (document.getElementById('sdDutyDate') || {}).value || getTodayIso();
+  const dateVN = isoToVN(iso);
+  const wk = (document.getElementById('sdDutyWeek') || {}).value || findWeekLocal(iso) || APP.currentWeek;
+  const mon = (document.getElementById('sdExportMonth') || {}).value || getThisMonthYM();
+  const m = String(mode || 'WEEK').toUpperCase();
+  exportDocA4('SAO_DO_DUTY_SCHEDULE', { periodType: m, mode: m, subMode: m, date: dateVN, week: wk, month: mon });
+}
+
+function exportV356SaoDoGateSchedule(mode) {
+  const iso = (document.getElementById('sdAttDate') || {}).value || getTodayIso();
+  const m = String(mode || 'DAY').toUpperCase();
+  exportDocA4(m === 'DAY' ? 'SAO_DO_GATE_SCHEDULE_DAY' : 'SAO_DO_GATE_SCHEDULE_WEEK', {
+    periodType: m, mode: m, date: isoToVN(iso), week: findWeekLocal(iso) || APP.currentWeek
+  });
+}
+
+function exportDocA4(docType, extraParams) {
+  let params = Object.assign({ docType, userRole: APP.user ? APP.user.role : 'HOC_SINH', userName: APP.user ? APP.user.name : '' }, getSelectedDocSignerOptions(), extraParams || {});
+  if (docType === 'RANKING_SUMMARY_SHORT' || docType === 'WEEKLY_FULL_25') params = Object.assign(params, getRankFilterPayload());
+  else if (docType === 'PROGRESS_REPORT') params = Object.assign(params, { periodType: document.getElementById('prPeriod').value, week: document.getElementById('prWeek').value, compareWeek: document.getElementById('prCompareW').value, fromWeek: document.getElementById('prFromW').value, toWeek: document.getElementById('prToW').value });
+  else if (docType === 'LESSON_AUDIT_REPORT') params = Object.assign(params, { periodType: document.getElementById('laPeriod').value, week: document.getElementById('laWeek').value, date: isoToVN(document.getElementById('laDate').value), month: document.getElementById('laMonth').value, fromWeek: document.getElementById('laFromW').value, toWeek: document.getElementById('laToW').value, expectedPerWeek: Number(document.getElementById('laStdSessions').value) || 6 });
+  else if (docType === 'BCS_WORKLOAD_REPORT') params = Object.assign(params, { periodType: document.getElementById('bwPeriod').value, week: document.getElementById('bwWeek').value, date: isoToVN(document.getElementById('bwDate').value), month: document.getElementById('bwMonth').value, fromWeek: document.getElementById('bwFromW').value, toWeek: document.getElementById('bwToW').value, className: document.getElementById('bwClass').value, officerGroup: document.getElementById('bwGroup').value });
+  else if (docType === 'DAILY_REPORT') params = Object.assign(params, { periodType: document.getElementById('drPeriod').value, date: isoToVN(document.getElementById('drDate').value), week: document.getElementById('drWeek').value, month: document.getElementById('drMonth').value, fromWeek: document.getElementById('drFromW').value, toWeek: document.getElementById('drToW').value, className: document.getElementById('drClass').value, filterType: document.getElementById('drType').value });
+  else if (docType === 'ATTENDANCE_SUMMARY_REPORT') params = Object.assign(params, { periodType: document.getElementById('asPeriod').value, week: document.getElementById('asWeek').value, fromWeek: document.getElementById('asFromW').value, toWeek: document.getElementById('asToW').value, className: document.getElementById('asClass').value });
+
+  APP.lastDocRequest = params;
+  runServer('buildOfficialDocumentHtmlV352', [params], 'Đang tạo Văn bản Hành chính A4...', res => {
+    if (!res || !res.success) { showToast((res && res.message) || 'Không thể tạo văn bản.', 'err'); return; }
+    APP.currentDoc = { html: res.html || '', fileName: res.fileName || ('Bao_Cao_' + docType) };
+    document.getElementById('docPreviewTitle').textContent = res.title || 'Xem trước Văn bản Hành chính A4';
+    document.getElementById('docPreviewFrame').srcdoc = APP.currentDoc.html;
+    openModal('modalDocPreview');
+  });
+}
