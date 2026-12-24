@@ -883,6 +883,7 @@ function fetchStudentsCached(cls, cb) {
   }, () => { if (cb) cb([]); });
 }
 // === HẾT PHẦN 2C.1 / 3 — DÁN TIẾP PHẦN 2C.2 NGAY DƯỚI DÒNG NÀY ===
+
 // ============================================================================
 // ĐOÀN TRƯỜNG THPT CHU VĂN AN A — APP-CORE.JS (V39.6)
 // PHẦN 2C.2 / 3: ĐỘNG CƠ LỖI CON NGUYÊN TỬ, TỰ SỬA CHÍNH TẢ, VOICE AI 5 TẦNG
@@ -998,9 +999,13 @@ function buildLocalIndexes(cat) {
   const gvcnMap = {};
   (APP.classes || []).forEach(c => { gvcnMap[c.lop] = c.gvcn || ''; });
 
-  if (cat && cat.classes) {
-    Object.keys(cat.classes).forEach(cls => {
-      const arr = cat.classes[cls] || [];
+  const byClsMap = (cat && (cat.studentsByClass || cat.classes)) || null;
+  if (byClsMap) {
+    Object.keys(byClsMap).forEach(cls => {
+      const arr = byClsMap[cls] || [];
+      if (arr.length && (!APP.studentsCache[cls] || !APP.studentsCache[cls].length)) {
+        APP.studentsCache[cls] = arr.map((s, i) => ({ stt: i + 1, maHS: String(s.maHS || s.id || '').trim(), hoTen: String(s.hoTen || s.name || '').trim(), ngaySinh: String(s.ngaySinh || s.dob || '').trim() }));
+      }
       arr.forEach(s => {
         const ma = String(s.maHS || s.id || '').trim();
         const name = String(s.hoTen || s.name || '').trim();
@@ -1036,7 +1041,7 @@ function buildLocalIndexes(cat) {
   V39.studentsFlat = flat;
   V39.studentByCode = byCode;
   if (cat && Array.isArray(cat.saoDoRoster) && cat.saoDoRoster.length) V39.saoDoRoster = cat.saoDoRoster;
-  if (cat && cat.saoDoCfg) V39.saoDoCfg = cat.saoDoCfg;
+  if (cat && (cat.saoDoScheduleConfig || cat.saoDoCfg)) V39.saoDoCfg = cat.saoDoScheduleConfig || cat.saoDoCfg;
 
   // Lập chỉ mục danh mục điểm: TÁCH LỖI CON NGUYÊN TỬ LÊN TRƯỚC, ĐÁNH DẤU MÃ CHA CÓ GỢI Ý
   const sr = [], rMap = new Map(), seenKey = new Set();
@@ -1834,7 +1839,7 @@ function restoreSessionFromLocal() {
     document.getElementById('appShell').classList.remove('hidden');
     updateDockVisibility();
     if (navigator.onLine) {
-      runServer('refreshSessionStateV37', [], false, fresh => {
+      runServer('refreshSessionStateV37', [{ userRole: APP.user.role }], false, fresh => {
         if (fresh && fresh.success) {
           APP.pendingOverwrites = fresh.pendingOverwrites || [];
           if (fresh.currentWeek) APP.currentWeek = fresh.currentWeek;
@@ -1847,6 +1852,14 @@ function restoreSessionFromLocal() {
           saveSessionLocally(fresh);
         }
       });
+      setTimeout(() => {
+        try {
+          const cat = JSON.parse(localStorage.getItem(K_CATALOG) || 'null');
+          if (!cat || !(cat.studentsByClass || cat.classes) || !V39.studentsFlat.length || ((Date.now() - (cat._savedAt || cat.syncedAt || 0)) > 3 * 3600 * 1000)) {
+            syncOfflineCatalogV39(true);
+          }
+        } catch (e) { syncOfflineCatalogV39(true); }
+      }, 450);
       setTimeout(() => refreshServerTrashCountV396(), 600);
     }
     return true;
@@ -2014,7 +2027,7 @@ function updateUrgentTopBadge() {
   const cnt = (APP.pendingOverwrites || []).length;
   const btn = document.getElementById('btnAdminUrgentTop'), num = document.getElementById('urgentCountTop');
   if (num) num.textContent = cnt;
-  if (btn) btn.classList.toggle('hidden', !isAdmin || cnt === 0);
+  if (btn) btn.classList.toggle('hidden', !isAdmin);
 }
 function updateDockVisibility() {
   const dock = document.getElementById('v39DockWrap'); if (!dock) return;
@@ -2098,7 +2111,7 @@ function populateAllDropdowns() {
 
 function showUndoBanner(res, desc) {
   if (!res || !Array.isArray(res.writtenRows) || !res.writtenRows.length) return;
-  APP.undoState = { rows: res.writtenRows, deadline: Date.now() + 5 * 60 * 1000, desc: desc || 'Vừa lưu dữ liệu' };
+  APP.undoState = { rows: res.writtenRows, savedAt: res.savedAt || Date.now(), deadline: Date.now() + 5 * 60 * 1000, desc: desc || 'Vừa lưu dữ liệu' };
   document.getElementById('undoDesc').textContent = APP.undoState.desc;
   document.getElementById('undoBanner').classList.remove('hidden');
   document.getElementById('undoPillBtn').classList.add('hidden');
@@ -2121,14 +2134,16 @@ function restoreUndoBannerV31() { if (!APP.undoState) return; document.getElemen
 function triggerUndoRecent() {
   if (!APP.undoState) return;
   const rows = APP.undoState.rows.slice();
+  const savedAt = APP.undoState.savedAt || Date.now();
   APP.undoState = null; clearInterval(APP.undoTimer);
   document.getElementById('undoBanner').classList.add('hidden');
   document.getElementById('undoPillBtn').classList.add('hidden');
-  runServer('undoRecentRecords', [{ userRole: APP.user.role, userName: APP.user.name, writtenRows: rows }], 'Đang thu hồi bản ghi...', res => {
+  runServer('undoRecentSubmission', [{ userRole: APP.user.role, userName: APP.user.name, writtenRows: rows, savedAt }], 'Đang thu hồi bản ghi...', res => {
     showToast((res && res.message) || 'Đã thu hồi.', (res && res.success) ? 'ok' : 'err');
   });
 }
 // === HẾT PHẦN 2C.2 / 3 — DÁN TIẾP PHẦN 2C.3 (PHẦN CUỐI app-core.js) NGAY DƯỚI DÒNG NÀY ===
+
 // ============================================================================
 // ĐOÀN TRƯỜNG THPT CHU VĂN AN A — APP-CORE.JS (V39.6)
 // PHẦN 2C.3 / 3: CHẤM NHANH 4 CHẾ ĐỘ, HÀNG ĐỢI & THANH SLIM 5PX CHẠY MƯỢT 1%,
@@ -2138,50 +2153,63 @@ function triggerUndoRecent() {
 // ============================================================================
 // 8. ĐỒNG BỘ DANH MỤC OFFLINE, GHIM LỖI CỐ ĐỊNH, OVERRIDE & CHỤP/QUÉT THẺ
 // ============================================================================
-function syncOfflineCatalogV39(silent) {
+async function syncOfflineCatalogV39(silent, forcePublic) {
   if (!navigator.onLine) {
     if (!silent) showToast('Đang ngoại tuyến — dùng danh sách đã lưu trên máy.', 'warn');
     return;
   }
   const btn = document.getElementById('v39CatStatus');
   if (btn && !silent) btn.textContent = 'Đang nạp...';
-  runServer('getOfflineCatalogV37', [{ userRole: APP.user ? APP.user.role : 'HOC_SINH' }], silent ? false : 'Đang nạp danh sách 25 lớp Offline...', res => {
-    if (!res || !res.success) {
-      // Dự phòng nếu máy chủ dùng tên hàm V34 compact index
-      runServer('getCompactSearchIndexV34', [], false, alt => {
-        if (alt && alt.success && alt.students) {
-          const byCls = {};
-          alt.students.forEach(s => {
-            const c = s.lop || s.c || ''; if (!c) return;
-            if (!byCls[c]) byCls[c] = [];
-            byCls[c].push({ maHS: s.maHS || s.id || '', hoTen: s.hoTen || s.n || '', ngaySinh: s.ngaySinh || s.d || '' });
-          });
-          const catObj = { classes: byCls, rules: APP.rules || [], syncedAt: Date.now() };
-          try { localStorage.setItem(K_CATALOG, JSON.stringify(catObj)); } catch (e) {}
-          buildLocalIndexes(catObj);
-          if (!silent) { triggerSensoryFeedbackV396(true); showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh Offline!`, 'ok'); }
+  const isLoggedStaff = !forcePublic && !!(APP.sessionToken && APP.user && APP.user.role !== 'HOC_SINH');
+  const action = isLoggedStaff ? 'get_offline_catalog' : 'get_public_catalog';
+  if (!silent) showToast(isLoggedStaff ? 'Đang cập nhật 1.045 HS, Sao đỏ & Quy chế...' : 'Đang cập nhật Danh mục Quy chế & 25 Lớp...', 'warn');
+  try {
+    const url = getApiUrl() + '?action=' + action + (!silent ? '&refresh=1' : '') + '&t=' + Date.now();
+    const resp = await fetch(url, { method: 'GET', credentials: 'omit', redirect: 'follow', cache: 'no-store' });
+    const data = await resp.json();
+    if (data && data.success) {
+      data._savedAt = Date.now();
+      data.syncedAt = data._savedAt;
+      if (Array.isArray(data.rules) && data.rules.length) APP.rules = data.rules;
+      if (data.saoDoScheduleConfig) V39.saoDoCfg = data.saoDoScheduleConfig;
+      if (data.studentsByClass || data.classes) {
+        if (!data.classes && data.studentsByClass) data.classes = data.studentsByClass;
+        if (!data.studentsByClass && data.classes) data.studentsByClass = data.classes;
+        try { localStorage.setItem(K_CATALOG, JSON.stringify(data)); } catch (e) {}
+        buildLocalIndexes(data);
+        if (!silent) {
+          triggerSensoryFeedbackV396(true);
+          showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh (25 lớp) sẵn sàng Offline!`, 'ok');
         }
-      });
+        return;
+      }
+      buildLocalIndexes(Object.assign({}, JSON.parse(localStorage.getItem(K_CATALOG) || '{}'), data));
       return;
     }
-    const catObj = {
-      classes: res.classes || res.studentsByClass || {},
-      rules: (Array.isArray(res.rules) && res.rules.length) ? res.rules : (APP.rules || []),
-      saoDoRoster: res.saoDoRoster || [],
-      saoDoCfg: res.saoDoCfg || null,
-      syncedAt: Date.now()
-    };
-    if (Array.isArray(res.rules) && res.rules.length) APP.rules = res.rules;
-    try { localStorage.setItem(K_CATALOG, JSON.stringify(catObj)); } catch (e) {}
-    buildLocalIndexes(catObj);
-    if (!silent) {
-      triggerSensoryFeedbackV396(true);
-      showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh (25 lớp) sẵn sàng Offline!`, 'ok');
+  } catch (e) {}
+  // Dự phòng qua RPC compact index nếu mạng chặn GET
+  runServer('getCompactSearchIndexV34', [], false, alt => {
+    if (alt && alt.success && Array.isArray(alt.students)) {
+      const byCls = {};
+      alt.students.forEach(s => {
+        const c = s.lop || s.c || ''; if (!c) return;
+        if (!byCls[c]) byCls[c] = [];
+        byCls[c].push({ maHS: s.maHS || s.id || '', hoTen: s.hoTen || s.n || '', ngaySinh: s.ngaySinh || s.d || '' });
+      });
+      const catObj = { studentsByClass: byCls, classes: byCls, rules: APP.rules || [], _savedAt: Date.now(), syncedAt: Date.now() };
+      try { localStorage.setItem(K_CATALOG, JSON.stringify(catObj)); } catch (e) {}
+      buildLocalIndexes(catObj);
+      if (!silent) { triggerSensoryFeedbackV396(true); showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh Offline!`, 'ok'); }
+    } else if (!silent) {
+      if (btn) btn.textContent = V39.studentsFlat.length ? `${V39.studentsFlat.length} HS` : 'Nạp DS';
+      showToast('Không thể cập nhật dữ liệu lúc này — thử lại sau nhé.', 'err');
     }
   }, () => {
     if (btn) btn.textContent = V39.studentsFlat.length ? `${V39.studentsFlat.length} HS` : 'Nạp DS';
+    if (!silent) showToast('Không thể cập nhật dữ liệu lúc này.', 'err');
   });
 }
+window.syncOfflineCatalogV37 = syncOfflineCatalogV39;
 
 function switchV39QuickMode(mode) {
   if (mode === 'SEARCH') { openV35SearchModal(); return; }
@@ -3379,6 +3407,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   setTimeout(() => checkAppUpdateV395(false), 2600);
   setTimeout(() => checkInsurance4hAutoSyncV396(), 3500);
 });
+
+window.V39_CORE = {
+  getStudentsFlat: () => V39.studentsFlat,
+  findStuByCode: raw => {
+    const clean = String(raw || '').trim(); if (!clean) return null;
+    if (V39.studentByCode.has(clean)) return V39.studentByCode.get(clean);
+    for (const d of (clean.match(/\d{6,15}/g) || [])) if (V39.studentByCode.has(d)) return V39.studentByCode.get(d);
+    const dig = clean.replace(/\D/g, '');
+    if (dig && V39.studentByCode.has(dig)) return V39.studentByCode.get(dig);
+    if (dig.length >= 6) {
+      const m = V39.studentsFlat.filter(s => s.maHS && s.maHS.endsWith(dig));
+      if (m.length === 1) return m[0];
+    }
+    return null;
+  },
+  commitStudent: (stu, sourceTag) => v39HandleScannedStudent(stu, sourceTag),
+  ensureCatalogReady: () => V39.studentsFlat.length > 50 ? Promise.resolve(V39.studentsFlat) : syncOfflineCatalogV39(true).then(() => V39.studentsFlat)
+};
 
 window.APP = APP;
 window.V39 = V39;
