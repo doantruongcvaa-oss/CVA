@@ -1,3 +1,1028 @@
+/**
+ * ============================================================================
+ * ĐOÀN TRƯỜNG THPT CHU VĂN AN A — APP-HUBS.JS (CLEAN V39.5 YOUTH PULSE UNIFIED)
+ * TRỌN BỘ PHÂN HỆ 1 -> 9, THÙNG RÁC 2 CHIỀU & XUẤT VĂN BẢN A4
+ * ============================================================================
+ */
+'use strict';
+
+// ============================================================================
+// 1. PHÂN HỆ 1: TIẾT HỌC PA1 (TỰ KHỚP TUẦN), XIN VỀ, GHI NHẬN MỞ RỘNG & ADMIN
+// ============================================================================
+function updateMobileStickySaveBar() {
+  const bar = document.getElementById('mobileStickySaveBar'); if (!bar) return;
+  const inRec = (APP.activeHub === 1 && APP.h1Panel === 'h1RecordPanel');
+  const hasTgt = APP.recCollective || (APP.recSelectedStudents && APP.recSelectedStudents.length > 0);
+  const mainBtn = document.getElementById('btnSubmitRec');
+  const mainVis = mainBtn ? (mainBtn.getBoundingClientRect().top < window.innerHeight - 85 && mainBtn.getBoundingClientRect().bottom > 40) : false;
+  const show = inRec && hasTgt && !mainVis;
+  bar.classList.toggle('hidden', !show);
+  if (!show) return;
+  const cls = (document.getElementById('recClass') || {}).value || '';
+  document.getElementById('stickySaveSummary').textContent = APP.recCollective ? `Tập thể ${cls}` : `${APP.recSelectedStudents.length} học sinh (${cls})`;
+  const sub = document.getElementById('stickySaveSub');
+  if (APP.multiRuleMode) sub.textContent = `Đang chọn ${document.querySelectorAll('#multiRuleListBox .mr-cb:checked').length} mục điểm`;
+  else sub.textContent = APP.recSelectedStackChips.length > 1 ? `Đã chọn ${APP.recSelectedStackChips.length} lỗi cùng lượt` : 'Chọn Hàng đợi hoặc Lưu & Gửi';
+}
+window.addEventListener('scroll', () => { updateMobileStickySaveBar(); if (typeof syncSdFloatingBar === 'function') syncSdFloatingBar(); }, { passive: true });
+
+function setHub1ActiveBtn(btn) {
+  document.querySelectorAll('#hub1Tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function switchHub1Mode(mode, btn) {
+  setHub1ActiveBtn(btn);
+  APP.recMode = mode; APP.h1Panel = 'h1RecordPanel';
+  ['h1RecordPanel', 'h1LessonPanel', 'h1LeavePanel', 'h1ManualPanel'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== 'h1RecordPanel'));
+  const banners = {
+    '1_TRUC_TAI_CONG': 'Trực tại cổng: Đi trễ ≤ ' + (APP.sysConfig.LATE_APPROVAL_CUTOFF || '06:45') + ' chuyển Admin duyệt; ưu tiên lỗi phổ biến.',
+    '2_DIEM_DANH': 'Điểm danh buổi sáng: Khóa chéo chống ghi trùng chuyên cần và mâu thuẫn vắng học.',
+    '3_CAP_NHAT_DOT_XUAT': 'Trực đột xuất & Khen thưởng: Hỗ trợ chọn nhiều lỗi cụ thể cùng lượt.'
+  };
+  document.getElementById('h1ModeBanner').textContent = banners[mode] || '';
+  const isAtt = mode === '2_DIEM_DANH';
+  document.getElementById('multiRuleToggleWrap').classList.toggle('hidden', isAtt);
+  if (isAtt && APP.multiRuleMode) { document.getElementById('chkMultiRuleMode').checked = false; toggleMultiRuleMode(); }
+  renderRecRuleSelect(); onRecClassChanged(); updateMobileStickySaveBar();
+}
+
+function switchHub1Tab(panelId, btn) {
+  setHub1ActiveBtn(btn);
+  APP.h1Panel = panelId;
+  ['h1RecordPanel', 'h1LessonPanel', 'h1LeavePanel', 'h1ManualPanel'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== panelId));
+  updateMobileStickySaveBar();
+  if (panelId === 'h1LessonPanel') onLesDateChangedV395();
+  if (panelId === 'h1LeavePanel') loadLeaveStudents();
+  if (panelId === 'h1ManualPanel') loadManualStudents();
+}
+
+function setRecNowTime() {
+  document.getElementById('recDate').value = getTodayIso();
+  document.getElementById('recTime').value = getNowTimeHHMM();
+  onRecDateChanged(); showToast('Đã đặt về ngày và giờ hiện tại.', 'ok');
+}
+function setRecQuickDateOffset(off) {
+  const d = new Date(); d.setDate(d.getDate() + off); const p = n => String(n).padStart(2, '0');
+  document.getElementById('recDate').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  onRecDateChanged();
+}
+function onRecDateChanged() {
+  const wk = findWeekLocal(document.getElementById('recDate').value);
+  if (wk && document.getElementById('recWeek')) document.getElementById('recWeek').value = wk;
+}
+function onRecClassChanged() {
+  const cls = document.getElementById('recClass').value;
+  APP.recSelectedStudents = []; APP.recCollective = false;
+  document.getElementById('recStuSearch').value = '';
+  document.getElementById('recStudentBox').innerHTML = `<div class="text-muted text-center" style="padding:10px;">Đang tải danh sách lớp ${esc(cls)}...</div>`;
+  fetchStudentsCached(cls, list => { renderRecStudentBox(list); updateRecSelectedCount(); });
+}
+function renderRecStudentBox(list) {
+  const box = document.getElementById('recStudentBox'), cls = document.getElementById('recClass').value;
+  const students = list || APP.studentsCache[cls] || [];
+  box.innerHTML = !students.length
+    ? `<div class="text-muted text-center" style="padding:12px;">Lớp ${esc(cls)} chưa có danh sách học sinh.</div>`
+    : students.map(s => `<label class="stu-item" data-q="${esc(normVN(s.hoTen + ' ' + s.maHS))}">
+        <input type="checkbox" class="rec-stu-cb" value="${esc(s.maHS)}" data-name="${esc(s.hoTen)}" onchange="syncRecSelectedStudents()">
+        <span style="flex:1;">${s.stt}. ${esc(s.hoTen)}</span><span class="text-muted" style="font-size:11.5px;">${esc(s.maHS)}</span>
+      </label>`).join('');
+}
+function filterRecStudentList() {
+  const q = normVN(document.getElementById('recStuSearch').value);
+  document.querySelectorAll('#recStudentBox .stu-item').forEach(el => {
+    el.style.display = (!q || (el.getAttribute('data-q') || '').indexOf(q) >= 0) ? 'flex' : 'none';
+  });
+}
+function syncRecSelectedStudents() {
+  APP.recCollective = false;
+  APP.recSelectedStudents = Array.from(document.querySelectorAll('#recStudentBox .rec-stu-cb:checked')).map(cb => {
+    cb.closest('.stu-item').classList.add('selected');
+    return { maHS: cb.value, hoTen: cb.getAttribute('data-name') };
+  });
+  document.querySelectorAll('#recStudentBox .rec-stu-cb:not(:checked)').forEach(cb => cb.closest('.stu-item').classList.remove('selected'));
+  updateRecSelectedCount();
+}
+function toggleRecCollective() { clearRecStudents(); APP.recCollective = true; updateRecSelectedCount(); showToast('Đang chọn Tập thể lớp ' + document.getElementById('recClass').value, 'ok'); }
+function clearRecStudents() {
+  APP.recCollective = false; APP.recSelectedStudents = [];
+  document.querySelectorAll('#recStudentBox .rec-stu-cb').forEach(cb => { cb.checked = false; cb.closest('.stu-item').classList.remove('selected'); });
+  updateRecSelectedCount();
+}
+function updateRecSelectedCount() {
+  document.getElementById('recSelectedCount').textContent = APP.recCollective ? ('Tập thể ' + document.getElementById('recClass').value) : (APP.recSelectedStudents.length + ' HS');
+  updateRecSubmitBtnLabel();
+}
+function getRulesForRecMode() {
+  const m = APP.recMode;
+  return (APP.rules || []).filter(r => {
+    const rm = String(r.mode || '');
+    if (m === '1_TRUC_TAI_CONG') return rm.indexOf('1_TRUC_TAI_CONG') >= 0;
+    if (m === '2_DIEM_DANH') return rm.indexOf('2_DIEM_DANH') >= 0;
+    return rm.indexOf('3_CAP_NHAT_DOT_XUAT') >= 0 || rm.indexOf('3_DOT_XUAT') >= 0;
+  });
+}
+function renderRecRuleSelect() {
+  const list = getRulesForRecMode();
+  document.getElementById('recRule').innerHTML = list.map(r => {
+    const ptsTxt = r.ma === '3010' ? '-10đ / +1→+10đ' : ((r.diem > 0 ? '+' : '') + r.diem + 'đ');
+    return `<option value="${esc(r.ma)}">[${esc(r.ma)}] ${esc(r.ten)} (${ptsTxt})</option>`;
+  }).join('');
+  onRecRuleChanged();
+  if (APP.multiRuleMode) renderMultiRuleListBox();
+}
+function onRecRuleChanged() {
+  const code = document.getElementById('recRule').value;
+  const r = (APP.rules || []).find(x => String(x.ma) === String(code));
+  APP.recSelectedStackChips = [];
+  if (!V39.pinnedNoteR) document.getElementById('recCustomDetail').value = '';
+  document.getElementById('tht3010Box').classList.toggle('hidden', code !== '3010');
+  if (!r) return;
+  document.getElementById('recRuleMetaInfo').innerHTML = `<b>${esc(r.nhom)}</b> • ${esc(r.ghiChu || '')}`;
+  const goiY = Array.isArray(r.goiY) ? r.goiY : [], clsTone = r.diem < 0 ? 'minus' : (r.diem > 0 ? 'plus' : '');
+  document.getElementById('recChips').innerHTML = !goiY.length
+    ? '<span class="text-muted">Nhập chi tiết bổ sung bên dưới nếu cần.</span>'
+    : goiY.map(txt => `<span class="chip ${clsTone}" data-chip="${esc(txt)}" onclick="toggleStackChip(this)">${esc(txt)}</span>`).join('');
+  updateRecSubmitBtnLabel();
+}
+function toggleStackChip(el) {
+  if (APP.recMode === '2_DIEM_DANH') document.querySelectorAll('#recChips .chip.active').forEach(c => { if (c !== el) c.classList.remove('active'); });
+  el.classList.toggle('active');
+  APP.recSelectedStackChips = Array.from(document.querySelectorAll('#recChips .chip.active')).map(c => c.getAttribute('data-chip'));
+  updateRecSubmitBtnLabel();
+}
+function clearSelectedStackChips() {
+  APP.recSelectedStackChips = [];
+  document.querySelectorAll('#recChips .chip.active').forEach(c => c.classList.remove('active'));
+  updateRecSubmitBtnLabel();
+}
+function toggleMultiRuleMode() {
+  APP.multiRuleMode = document.getElementById('chkMultiRuleMode').checked;
+  document.getElementById('singleRuleArea').classList.toggle('hidden', APP.multiRuleMode);
+  document.getElementById('multiRuleArea').classList.toggle('hidden', !APP.multiRuleMode);
+  if (APP.multiRuleMode) renderMultiRuleListBox();
+  updateRecSubmitBtnLabel();
+}
+function renderMultiRuleListBox() {
+  document.getElementById('multiRuleListBox').innerHTML = getRulesForRecMode().map(r => {
+    const ptsTxt = r.ma === '3010' ? '+1→+10 / -10' : ((r.diem > 0 ? '+' : '') + r.diem + 'đ');
+    return `<div class="multi-rule-row"><input type="checkbox" class="mr-cb" value="${esc(r.ma)}" style="width:18px;height:18px;accent-color:var(--primary);" onchange="updateRecSubmitBtnLabel()">
+      <div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:12.5px;">${esc(r.ten)} <span class="${r.diem < 0 ? 'text-err' : 'text-ok'}">(${ptsTxt})</span></div>
+      <input type="text" class="inp mr-det mt-1" data-ma="${esc(r.ma)}" style="min-height:32px;padding:4px 8px;font-size:12px;" placeholder="Chi tiết cụ thể (tùy chọn)..."></div></div>`;
+  }).join('');
+}
+function updateRecSubmitBtnLabel() { updateMobileStickySaveBar(); }
+
+function submitRecFormToQueueV395() {
+  const cls = document.getElementById('recClass').value;
+  const isoDate = document.getElementById('recDate').value || getTodayIso();
+  const timeVal = document.getElementById('recTime').value || getNowTimeHHMM();
+  const targets = APP.recCollective
+    ? [{ lop: cls, maHS: 'TT-' + cls, hoTen: 'Tập thể Chi đoàn ' + cls, isCollective: true }]
+    : APP.recSelectedStudents.map(s => ({ lop: cls, maHS: s.maHS, hoTen: s.hoTen, isCollective: false }));
+  if (!targets.length) { showToast('Vui lòng chọn ít nhất 1 học sinh hoặc Tập thể lớp.', 'warn'); return; }
+
+  let rulesToQueue = [], noteVal = '';
+  if (APP.multiRuleMode) {
+    const checked = Array.from(document.querySelectorAll('#multiRuleListBox .mr-cb:checked'));
+    if (!checked.length) { showToast('Vui lòng tích chọn ít nhất 1 mục điểm.', 'warn'); return; }
+    rulesToQueue = checked.map(cb => {
+      const rObj = (APP.rules || []).find(x => String(x.ma) === String(cb.value));
+      const detInp = document.querySelector(`#multiRuleListBox .mr-det[data-ma="${cb.value}"]`);
+      const det = (detInp && detInp.value.trim()) ? detInp.value.trim() : (rObj ? rObj.ten : cb.value);
+      return { code: String(cb.value), detail: det, diem: rObj ? (Number(rObj.diem) || 0) : 0 };
+    });
+  } else {
+    const code = document.getElementById('recRule').value;
+    const rObj = (APP.rules || []).find(x => String(x.ma) === String(code));
+    const customDetail = document.getElementById('recCustomDetail').value.trim();
+    const stack = APP.recSelectedStackChips.slice();
+    if (stack.length) {
+      rulesToQueue = stack.map(d => ({ code, detail: d, diem: rObj ? (Number(rObj.diem) || 0) : 0 }));
+      noteVal = customDetail;
+    } else {
+      rulesToQueue = [{ code, detail: customDetail || (rObj ? rObj.ten : code), diem: rObj ? (Number(rObj.diem) || 0) : 0 }];
+    }
+  }
+
+  enqueueV39Batch(targets, rulesToQueue, isoDate, timeVal, noteVal, 'DISCIPLINE');
+  clearRecStudents(); clearSelectedStackChips();
+  if (!V39.pinnedNoteR) document.getElementById('recCustomDetail').value = '';
+  playVoiceConfirmBeep(true);
+  showToast(`Đã lưu vào Hàng đợi (${V39.queue.length} phiếu) — sẵn sàng nhập tiếp!`, 'ok');
+}
+
+function submitRecForm(extraOpts) {
+  const cls = document.getElementById('recClass').value;
+  const dateVN = isoToVN(document.getElementById('recDate').value);
+  const timeVal = document.getElementById('recTime').value || getNowTimeHHMM();
+  const weekStr = document.getElementById('recWeek').value;
+  const students = APP.recCollective ? [] : APP.recSelectedStudents.slice();
+  if (!APP.recCollective && !students.length) { showToast('Vui lòng chọn ít nhất 1 học sinh hoặc bấm Tập thể lớp.', 'warn'); return; }
+  const tgtLabel = APP.recCollective ? `Tập thể Chi đoàn ${cls}` : students.map(s => s.hoTen).join(', ');
+
+  if (!navigator.onLine && !extraOpts) { submitRecFormToQueueV395(); return; }
+
+  if (APP.multiRuleMode && !extraOpts) {
+    const checked = Array.from(document.querySelectorAll('#multiRuleListBox .mr-cb:checked'));
+    if (!checked.length) { showToast('Vui lòng tích chọn ít nhất 1 mục điểm.', 'warn'); return; }
+    const ruleItems = checked.map(cb => {
+      const detInp = document.querySelector(`#multiRuleListBox .mr-det[data-ma="${cb.value}"]`);
+      return { ruleCode: cb.value, customDetail: detInp ? detInp.value.trim() : '' };
+    });
+    const payload = { userName: APP.user.name, userRole: APP.user.role, modeTab: APP.recMode, className: cls, week: weekStr, capturedDate: dateVN, capturedTime: timeVal, students, ruleItems };
+    openFinalConfirm('Xác nhận Lưu nhiều mục', `<div class="info-box"><div><b>Chi đoàn:</b> ${esc(cls)} • ${esc(weekStr)} (${esc(dateVN)} lúc ${esc(timeVal)})</div><div><b>Đối tượng:</b> ${esc(tgtLabel)}</div><div><b>Số mục:</b> ${ruleItems.length} mục</div></div>`, () => {
+      runServer('submitMultiDisciplineRecordsV30', [payload], 'Đang lưu dữ liệu...', res => {
+        showToast((res && res.message) || 'Lỗi lưu.', (res && res.success) ? 'ok' : 'err');
+        if (res && res.success) { clearRecStudents(); document.querySelectorAll('#multiRuleListBox .mr-cb').forEach(c => c.checked = false); if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+      });
+    });
+    return;
+  }
+
+  const code = document.getElementById('recRule').value;
+  const customDetail = document.getElementById('recCustomDetail').value.trim();
+  const stackDetails = APP.recSelectedStackChips.slice();
+  if (customDetail) { if (stackDetails.length) stackDetails[stackDetails.length - 1] += ' (' + customDetail + ')'; else stackDetails.push(customDetail); }
+
+  const payload = Object.assign({
+    userName: APP.user.name, userRole: APP.user.role, modeTab: APP.recMode,
+    className: cls, week: weekStr, capturedDate: dateVN, capturedTime: timeVal,
+    ruleCode: code, thtCount: code === '3010' ? Number(document.getElementById('recTht3010Count').value) : undefined,
+    stackDetails, customDetail: stackDetails.join('; '), students
+  }, extraOpts || {});
+
+  const doSend = () => {
+    runServer('submitDisciplineRecord', [payload], 'Đang lưu sổ cái...', res => {
+      if (res && !res.success && res.conflictType) {
+        APP.pendingOverwrite = { type: 'DISCIPLINE', payload, existing: res.existing };
+        const ex = res.existing || {}, pr = res.proposed || {};
+        document.getElementById('owMessage').textContent = res.message;
+        document.getElementById('owOldDetail').innerHTML = `<b>${esc(ex.hoTen)}</b><br>[${esc(ex.maLoi)}] ${esc(ex.noiDung)} (<b>${ex.diem}đ</b>)<br>Gốc: ${esc(ex.nguoiGhi)}`;
+        document.getElementById('owNewDetail').innerHTML = `[${esc(pr.maLoi)}] ${esc(pr.noiDung)} (<b>${pr.diem}đ</b>)<br>Lúc ${esc(pr.timeStr)}`;
+        document.getElementById('btnOwAddNew').classList.toggle('hidden', !res.canAddNew);
+        document.getElementById('owReasonInput').value = '';
+        openModal('modalOverwrite');
+        return;
+      }
+      if (!res || !res.success) { showToast((res && res.message) || 'Lưu thất bại.', 'err'); return; }
+      showToast(res.message, res.queuedForAdmin ? 'warn' : 'ok');
+      clearRecStudents(); clearSelectedStackChips();
+      if (!V39.pinnedNoteR) document.getElementById('recCustomDetail').value = '';
+      if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message);
+    });
+  };
+  if (extraOpts) { doSend(); return; }
+  const r = (APP.rules || []).find(x => String(x.ma) === String(code));
+  openFinalConfirm('Xác nhận Ghi nhận', `<div class="info-box"><div><b>Chi đoàn:</b> ${esc(cls)} • ${esc(weekStr)} (${esc(dateVN)} lúc ${esc(timeVal)})</div><div><b>Đối tượng:</b> ${esc(tgtLabel)}</div><div><b>Mục điểm:</b> ${esc(r ? r.ten : code)}</div><div class="mt-1"><b>Chi tiết:</b> ${esc(stackDetails.join('; ') || (r ? r.ten : ''))}</div></div>`, doSend);
+}
+
+function confirmOverwriteAction(choice) {
+  if (!APP.pendingOverwrite) return;
+  const reason = document.getElementById('owReasonInput').value.trim();
+  if (choice === 'OVERWRITE' && !reason) { showToast('Vui lòng nhập lý do cập nhật đè.', 'warn'); return; }
+  const pend = APP.pendingOverwrite; APP.pendingOverwrite = null; closeModal('modalOverwrite');
+  if (pend.type === 'DISCIPLINE') {
+    if (choice === 'ADD_NEW') submitRecForm({ forceRepeat: true });
+    else submitRecForm({ overwriteRowIdx: pend.existing.rowIdx, overwriteReason: reason });
+  } else if (pend.type === 'LESSON') submitLessonForm(true, reason);
+}
+
+// Xếp loại Tiết học V39.5: Nút chạm 1 lần + Tự khớp Tuần theo Ngày học + Lưu Hàng đợi
+function applyLessonPresetV395(t, k, tb, y, km) {
+  [['lesTot', t], ['lesKha', k], ['lesTb', tb], ['lesYeu', y], ['lesKem', km]].forEach(([id, v]) => {
+    const el = document.getElementById(id); if (el) { el.value = v; flashFieldEl(el); }
+  });
+  previewLessonCalc(); playVoiceConfirmBeep(true);
+}
+function onLesDateChangedV395() {
+  const iso = (document.getElementById('lesDate') || {}).value;
+  if (iso) {
+    const matchedWeek = findWeekLocal(iso);
+    const wkSel = document.getElementById('lesWeek');
+    if (wkSel && matchedWeek) wkSel.value = matchedWeek;
+  }
+  loadLessonContext();
+}
+function previewLessonCalc() {
+  const t = Number(document.getElementById('lesTot').value) || 0, k = Number(document.getElementById('lesKha').value) || 0,
+    tb = Number(document.getElementById('lesTb').value) || 0, y = Number(document.getElementById('lesYeu').value) || 0,
+    km = Number(document.getElementById('lesKem').value) || 0;
+  const score = t * 10 + k * 5 - y * 5 - km * 10;
+  document.getElementById('lesPreviewText').textContent = `Tổng buổi: ${t + k + tb + y + km} tiết • ${score >= 0 ? '+' : ''}${score} điểm`;
+}
+function loadLessonContext() {
+  const cls = document.getElementById('lesClass').value, dateVN = isoToVN(document.getElementById('lesDate').value), weekStr = document.getElementById('lesWeek').value;
+  if (!cls) return;
+  runServer('getWeeklyLessonContext', [{ className: cls, date: dateVN, week: weekStr }], 'Đang tải dữ liệu tiết học...', res => {
+    if (!res || !res.success) return;
+    if (res.week) document.getElementById('lesWeek').value = res.week;
+    const da = res.dayAttendance || { cp: 0, kp: 0, tronTiet: 0, exempt: 0 }, wa = res.weekAttendance || { cp: 0, kp: 0, tronTiet: 0, exempt: 0 };
+    document.getElementById('lesAttBox').innerHTML = `<b>${esc(res.thu)} (${esc(res.dateVN)}):</b> ${da.cp} CP · <b class="${da.kp > 0 ? 'text-err' : ''}">${da.kp} KP</b> · ${da.tronTiet} BT · ${da.exempt} Miễn<br><b>Lũy kế ${esc(res.week)}:</b> ${wa.cp} CP · <b class="${wa.kp > 0 ? 'text-err' : ''}">${wa.kp} KP</b> · ${wa.tronTiet} BT`;
+    const pa = res.pa1Preview;
+    document.getElementById('lesPa1Box').innerHTML = pa ? `<b>Quy đổi PA1 (${esc(cls)}):</b> ${pa.actualLessons}/${pa.stdLessons} tiết → Gốc <b>${pa.rawScore}đ</b> • Sau PA1: <b class="text-ok">${pa.normalizedScore}đ</b>${pa.diffPts ? ` (${pa.diffPts > 0 ? '+' : ''}${pa.diffPts}đ)` : ''}${pa.bonus100 ? ` • +${pa.bonus100}đ (100%T)` : ''}${pa.noteTag ? `<div class="text-muted" style="font-size:11px;">${esc(pa.noteTag)}</div>` : ''}` : 'Chưa có dữ liệu tiết học tuần này.';
+    if (res.existingSession) {
+      document.getElementById('lesTot').value = res.existingSession.tot; document.getElementById('lesKha').value = res.existingSession.kha;
+      document.getElementById('lesTb').value = res.existingSession.tb; document.getElementById('lesYeu').value = res.existingSession.yeu;
+      document.getElementById('lesKem').value = res.existingSession.kem;
+    }
+    previewLessonCalc();
+    const rows = res.recordedDays || [];
+    document.getElementById('lesRecordedTableWrap').innerHTML = !rows.length
+      ? `<div class="text-muted text-center" style="padding:12px;">Chưa có buổi xếp loại tiết học nào trong ${esc(res.week)}.</div>`
+      : `<table class="tbl"><thead><tr><th>Thứ / Ngày</th><th>Cơ cấu tiết</th><th>Điểm</th><th>Người ghi</th><th>Trạng thái</th></tr></thead><tbody>` +
+        rows.map(r => `<tr><td><b>${esc(r.thu)}</b><br><span class="text-muted">${esc(r.dateVN)}</span></td><td>T:${r.tot} · K:${r.kha} · TB:${r.tb} · Y:${r.yeu} · Kém:${r.kem} (${r.tongTiet}t)</td><td class="text-ok">+${r.diem}đ</td><td>${esc(r.nguoiGhi)}</td><td><span class="pill pill-cyan">${esc(r.trangThai)}</span></td></tr>`).join('') + `</tbody></table>`;
+  });
+}
+function buildLessonPayloadV395(confirmOverwrite, overwriteReason) {
+  const iso = document.getElementById('lesDate').value || getTodayIso();
+  return {
+    userName: APP.user.name, userRole: APP.user.role, className: document.getElementById('lesClass').value,
+    date: isoToVN(iso), week: findWeekLocal(iso),
+    tot: Number(document.getElementById('lesTot').value) || 0, kha: Number(document.getElementById('lesKha').value) || 0,
+    tb: Number(document.getElementById('lesTb').value) || 0, yeu: Number(document.getElementById('lesYeu').value) || 0,
+    kem: Number(document.getElementById('lesKem').value) || 0,
+    confirmOverwrite: !!confirmOverwrite, overwriteReason: overwriteReason || ''
+  };
+}
+function submitLessonToQueueV395() {
+  const p = buildLessonPayloadV395(true, 'Lưu từ Hàng đợi');
+  const score = p.tot * 10 + p.kha * 5 - p.yeu * 5 - p.kem * 10;
+  const iso = document.getElementById('lesDate').value || getTodayIso();
+  enqueueV39Batch(
+    [{ lop: p.className, maHS: 'TT-' + p.className, hoTen: 'Tập thể Chi đoàn ' + p.className, isCollective: true }],
+    [{ code: '2101', detail: `Xếp loại Tiết học (T:${p.tot} · K:${p.kha} · TB:${p.tb} · Y:${p.yeu} · Kém:${p.kem})`, diem: score }],
+    iso, getNowTimeHHMM(), 'Xếp loại Tiết học SĐB', 'LESSON_RATING', p
+  );
+  playVoiceConfirmBeep(true);
+  showToast(`Đã lưu Xếp loại Tiết học ${p.className} vào Hàng đợi (${V39.queue.length} phiếu)!`, 'ok');
+}
+function submitLessonForm(confirmOverwrite, overwriteReason) {
+  if (!navigator.onLine) { submitLessonToQueueV395(); return; }
+  const payload = buildLessonPayloadV395(confirmOverwrite, overwriteReason);
+  runServer('submitLessonRating', [payload], 'Đang lưu Xếp loại Tiết học...', res => {
+    if (res && !res.success && res.conflictType === 'LESSON_DUPLICATE') {
+      APP.pendingOverwrite = { type: 'LESSON', payload };
+      const ex = res.existing || {};
+      document.getElementById('owMessage').textContent = res.message;
+      document.getElementById('owOldDetail').innerHTML = `T:${ex.tot} / K:${ex.kha} / TB:${ex.tb} / Y:${ex.yeu} / Kém:${ex.kem} = <b>${ex.diem}đ</b><br>Gốc: ${esc(ex.nguoiGhi)}`;
+      document.getElementById('owNewDetail').innerHTML = `T:${payload.tot} / K:${payload.kha} / TB:${payload.tb} / Y:${payload.yeu} / Kém:${payload.kem}`;
+      document.getElementById('btnOwAddNew').classList.add('hidden');
+      document.getElementById('owReasonInput').value = 'Cập nhật khớp Sổ đầu bài';
+      openModal('modalOverwrite');
+      return;
+    }
+    showToast((res && res.message) || 'Lỗi lưu tiết học.', (res && res.success) ? 'ok' : 'err');
+    if (res && res.success) loadLessonContext();
+  });
+}
+function triggerRunWeekendPa1() {
+  const w = document.getElementById('lesWeek').value;
+  openFinalConfirm('Chốt Quy đổi PA1', `<div class="info-box">Chốt Quy đổi PA1 (tự thích ứng tuần nghỉ lễ) và Thưởng 100% Tiết Tốt cho 25 lớp trong <b>${esc(w)}</b>?</div>`, () => {
+    runServer('runWeekendLessonNormalizationBatchV30', [{ userRole: APP.user.role, userName: APP.user.name, week: w }], 'Đang chốt PA1...', res => {
+      showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
+      if (res && res.success) loadLessonContext();
+    });
+  });
+}
+function triggerCleanDupLessons() {
+  runServer('cleanupDuplicateLessonSessionsV29', [{ userRole: APP.user.role }], 'Đang dọn trùng Thứ...', res => {
+    showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
+    if (res && res.success) loadLessonContext();
+  });
+}
+
+function loadLeaveStudents() {
+  fetchStudentsCached(document.getElementById('lvClass').value, list => {
+    document.getElementById('lvStudent').innerHTML = list.map(s => `<option value="${esc(s.maHS)}" data-name="${esc(s.hoTen)}">${s.stt}. ${esc(s.hoTen)} (${esc(s.maHS)})</option>`).join('');
+  });
+}
+function buildEarlyLeavePayloadV395() {
+  const sel = document.getElementById('lvStudent'), opt = sel.options[sel.selectedIndex];
+  if (!opt) return null;
+  const mode = document.getElementById('lvExemptMode').value;
+  return {
+    userName: APP.user.name, userRole: APP.user.role, className: document.getElementById('lvClass').value,
+    maHS: opt.value, hoTen: opt.getAttribute('data-name'), lessonsOff: document.getElementById('lvLessons').value,
+    date: isoToVN(document.getElementById('lvDate').value), time: document.getElementById('lvTime').value,
+    isHospitalExempt: mode === 'EXEMPT', deductScore: mode === 'DEDUCT',
+    reason: document.getElementById('lvReason').value.trim() || 'Xin về giữa buổi có xác nhận GVCN / PHHS'
+  };
+}
+function submitEarlyLeaveToQueueV395() {
+  const p = buildEarlyLeavePayloadV395(); if (!p) { showToast('Vui lòng chọn học sinh.', 'warn'); return; }
+  const iso = document.getElementById('lvDate').value || getTodayIso();
+  enqueueV39Batch(
+    [{ lop: p.className, maHS: p.maHS, hoTen: p.hoTen, isCollective: false }],
+    [{ code: p.deductScore ? '1007' : '1001', detail: `Xin về giữa buổi (${p.lessonsOff}): ${p.reason}`, diem: p.deductScore ? -2 : 0 }],
+    iso, p.time || getNowTimeHHMM(), p.reason, 'EARLY_LEAVE', p
+  );
+  document.getElementById('lvReason').value = ''; playVoiceConfirmBeep(true);
+  showToast(`Đã lưu Xin về của ${p.hoTen} vào Hàng đợi!`, 'ok');
+}
+function submitEarlyLeaveForm() {
+  if (!navigator.onLine) { submitEarlyLeaveToQueueV395(); return; }
+  const p = buildEarlyLeavePayloadV395(); if (!p) { showToast('Vui lòng chọn học sinh.', 'warn'); return; }
+  runServer('submitEarlyLeave', [p], 'Đang lưu Học sinh xin về...', res => {
+    showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
+    if (res && res.success) { document.getElementById('lvReason').value = ''; if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+  });
+}
+function loadManualStudents() {
+  const cls = document.getElementById('manClass').value;
+  fetchStudentsCached(cls, list => {
+    document.getElementById('manStudent').innerHTML = `<option value="">Tập thể Chi đoàn ${esc(cls)}</option>` +
+      list.map(s => `<option value="${esc(s.maHS)}" data-name="${esc(s.hoTen)}">${s.stt}. ${esc(s.hoTen)} (${esc(s.maHS)})</option>`).join('');
+  });
+}
+function submitAdminManualForm() {
+  const sel = document.getElementById('manStudent'), opt = sel.options[sel.selectedIndex];
+  const stuArr = (opt && opt.value) ? [{ maHS: opt.value, hoTen: opt.getAttribute('data-name') }] : [];
+  runServer('submitAdminManualScore', [{
+    userName: APP.user.name, userRole: APP.user.role, className: document.getElementById('manClass').value,
+    week: document.getElementById('manWeek').value, points: document.getElementById('manPoints').value,
+    reason: document.getElementById('manReason').value.trim(), students: stuArr
+  }], 'Đang lưu Admin nhập tay...', res => {
+    showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
+    if (res && res.success) { document.getElementById('manPoints').value = ''; document.getElementById('manReason').value = ''; if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+  });
+}
+
+// ============================================================================
+// 2. PHÂN HỆ 2: LAO ĐỘNG RÈN LUYỆN LINH HOẠT & ĐOÀN VIÊN CHUNG SỨC
+// ============================================================================
+let v39LaborFilter = 'ALL';
+function switchHub2Tab(panelId, btn) {
+  document.querySelectorAll('#viewHub2 .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['h2Labor', 'h2Union'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== panelId));
+  if (panelId === 'h2Labor') loadLaborGloryList(); else loadDvStudents();
+}
+function loadLaborGloryList() {
+  const wk = document.getElementById('ldWeek').value || APP.currentWeek;
+  runServer('getLaborGloryCandidates', [{ week: wk, userRole: APP.user ? APP.user.role : '' }], 'Đang tải danh sách rèn luyện...', res => {
+    if (!res || !res.success) { showToast((res && res.message) || 'Lỗi tải danh sách.', 'err'); return; }
+    APP.laborData = res; renderLaborGloryTable();
+  });
+}
+function renderLaborGloryTable() {
+  const data = APP.laborData; if (!data) return;
+  const sm = data.stats || { unassigned: 0, pending: 0, done: 0, failed: 0 }, f = v39LaborFilter;
+  document.getElementById('v38LaborStats').innerHTML =
+    `<div class="la-filter-card ${f === 'CHUA_PHAN_CONG' ? 'active' : ''}" onclick="v39LaborFilter=(v39LaborFilter==='CHUA_PHAN_CONG'?'ALL':'CHUA_PHAN_CONG');renderLaborGloryTable();"><div class="la-filter-num">${sm.unassigned}</div><div class="la-filter-lbl">Chưa phân công</div></div>` +
+    `<div class="la-filter-card ${f === 'CHUA_HOAN_THANH' ? 'active' : ''}" onclick="v39LaborFilter=(v39LaborFilter==='CHUA_HOAN_THANH'?'ALL':'CHUA_HOAN_THANH');renderLaborGloryTable();"><div class="la-filter-num text-warn">${sm.pending}</div><div class="la-filter-lbl">Chưa hoàn thành</div></div>` +
+    `<div class="la-filter-card ${f === 'DA_HOAN_THANH' ? 'active' : ''}" onclick="v39LaborFilter=(v39LaborFilter==='DA_HOAN_THANH'?'ALL':'DA_HOAN_THANH');renderLaborGloryTable();"><div class="la-filter-num text-ok">${sm.done}</div><div class="la-filter-lbl">Đã hoàn thành</div></div>` +
+    `<div class="la-filter-card ${f === 'KHONG_THUC_HIEN' ? 'active' : ''}" onclick="v39LaborFilter=(v39LaborFilter==='KHONG_THUC_HIEN'?'ALL':'KHONG_THUC_HIEN');renderLaborGloryTable();"><div class="la-filter-num text-err">${sm.failed}</div><div class="la-filter-lbl">Không thực hiện</div></div>`;
+
+  const q = normVN((document.getElementById('v38LaborSearch') || {}).value || '');
+  const list = (data.candidates || []).filter(s => (f === 'ALL' || s.statusCode === f) && (!q || normVN(s.hoTen + ' ' + s.lop + ' ' + s.taskDesc).indexOf(q) >= 0));
+  document.getElementById('ldTableWrap').innerHTML = `<table class="tbl"><thead><tr>
+    <th style="width:34px;"><input type="checkbox" onchange="document.querySelectorAll('.ld-cb').forEach(c=>c.checked=this.checked)"></th>
+    <th>#</th><th>Lớp</th><th>Họ và tên</th><th>Điểm trừ</th><th>Nhiệm vụ • Khu vực • Dụng cụ • Giờ</th><th>Trạng thái</th><th>Nhanh</th>
+  </tr></thead><tbody>` +
+  (list.map(s => {
+    const isDone = s.statusCode === 'DA_HOAN_THANH' || s.statusCode === 'MIEN_TRU';
+    const trCls = isDone ? 'v38-ld-done' : (s.statusCode === 'CHUA_HOAN_THANH' ? 'v38-ld-pending' : '');
+    const pillCls = isDone ? 'pill-green' : (s.statusCode === 'KHONG_THUC_HIEN' ? 'pill-red' : (s.statusCode === 'CHUA_HOAN_THANH' ? 'pill-amber' : 'pill-cyan'));
+    const taskHtml = s.taskDesc ? `<b>${esc(s.taskDesc)}</b><div class="text-muted" style="font-size:11px;">KV: ${esc(s.area || '—')} • DC: ${esc(s.tools || '—')} • ${esc(s.scheduleTime || '—')}</div>` : '<span class="text-muted">Chưa phân công</span>';
+    const quickBtn = isDone ? `<button type="button" class="v39-clear-mini" onclick="v38QuickOneLabor('${esc(s.assignKey)}','CHUA_HOAN_THANH')">Mở lại</button>` : `<button type="button" class="btn btn-ok btn-sm" style="min-height:28px;padding:2px 8px;font-size:11px;" onclick="v38QuickOneLabor('${esc(s.assignKey)}','DA_HOAN_THANH')">Xong</button>`;
+    return `<tr class="${trCls}"><td><input type="checkbox" class="ld-cb" data-key="${esc(s.assignKey)}" style="width:18px;height:18px;accent-color:var(--primary);"></td>
+      <td><b>${s.stt}</b></td><td><b>${esc(s.lop)}</b></td><td><b>${esc(s.hoTen)}</b><div class="text-muted" style="font-size:11px;">${esc(s.reasonsText)}</div></td>
+      <td class="text-err"><b>${s.net}đ</b></td><td style="font-size:12px;">${taskHtml}</td><td><span class="pill ${pillCls}">${esc(s.status)}</span></td><td>${quickBtn}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="text-center text-muted">Không có học sinh nào thuộc bộ lọc.</td></tr>') + `</tbody></table>`;
+}
+function getPickedLaborItems() { const keys = new Set(Array.from(document.querySelectorAll('.ld-cb:checked')).map(c => c.getAttribute('data-key'))); return ((APP.laborData && APP.laborData.candidates) || []).filter(s => keys.has(s.assignKey)); }
+function v38SelectTopLabor(n) { const cbs = Array.from(document.querySelectorAll('.ld-cb')); cbs.forEach((c, i) => { c.checked = (n > 0 && i < n); }); if (n > 0) showToast(`Đã chọn Top ${Math.min(n, cbs.length)} học sinh điểm thấp nhất.`, 'ok'); }
+function v38SaveLaborAssign() {
+  const items = getPickedLaborItems(); if (!items.length) { showToast('Vui lòng tích chọn học sinh.', 'warn'); return; }
+  const taskDesc = (document.getElementById('v38LdTask') || {}).value.trim(); if (!taskDesc) { showToast('Vui lòng nhập Nhiệm vụ cụ thể.', 'warn'); return; }
+  runServer('assignLaborGloryBatchV38', [{ userRole: APP.user.role, userName: APP.user.name, week: document.getElementById('ldWeek').value, taskDesc, area: (document.getElementById('v38LdArea') || {}).value.trim(), tools: (document.getElementById('v38LdTools') || {}).value.trim(), scheduleTime: (document.getElementById('v38LdTime') || {}).value.trim(), items }], 'Đang lưu phân công...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) loadLaborGloryList(); });
+}
+function v38UpdateLaborBatch(action) {
+  const items = getPickedLaborItems(); if (!items.length) { showToast('Vui lòng chọn ít nhất 1 học sinh.', 'warn'); return; }
+  runServer('updateLaborStatusBatchV38', [{ userRole: APP.user.role, userName: APP.user.name, week: document.getElementById('ldWeek').value, statusAction: action, items }], 'Đang cập nhật...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) loadLaborGloryList(); });
+}
+function v38QuickOneLabor(key, action) {
+  const item = ((APP.laborData && APP.laborData.candidates) || []).find(s => s.assignKey === key); if (!item) return;
+  runServer('updateLaborStatusBatchV38', [{ userRole: APP.user.role, userName: APP.user.name, week: document.getElementById('ldWeek').value, statusAction: action, items: [item] }], 'Đang cập nhật...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) loadLaborGloryList(); });
+}
+function v38CopyLaborZalo() {
+  const picked = getPickedLaborItems(), list = picked.length ? picked : ((APP.laborData && APP.laborData.candidates) || []).filter(s => s.statusCode === 'CHUA_HOAN_THANH');
+  if (!list.length) { showToast('Hãy tích chọn học sinh hoặc phân công trước.', 'warn'); return; }
+  const txt = `THÔNG BÁO HOẠT ĐỘNG RÈN LUYỆN (${(APP.laborData && APP.laborData.week) || ''})\n` + list.map((s, i) => `${i + 1}. ${s.hoTen} (${s.lop}) | ${s.taskDesc || 'Rèn luyện'} | KV: ${s.area || 'Sân trường'} | DC: ${s.tools || 'Theo hướng dẫn'} | ${s.scheduleTime || ''}`).join('\n');
+  navigator.clipboard.writeText(txt).then(() => showToast(`Đã chép tin Zalo cho ${list.length} học sinh!`, 'ok')).catch(() => showToast('Không sao chép tự động được.', 'warn'));
+}
+function v38ExportLaborA4() { const keys = getPickedLaborItems().map(s => s.assignKey); exportDocA4('LABOR_GLORY', { week: document.getElementById('ldWeek').value, selectedKeys: keys, onlyAssigned: keys.length === 0 }); }
+function loadDvStudents() {
+  const cls = document.getElementById('dvClass').value, box = document.getElementById('dvStudentBox'); if (!cls || !box) return;
+  fetchStudentsCached(cls, list => { box.innerHTML = list.map(s => `<label class="stu-item"><input type="checkbox" class="dv-stu-cb" value="${esc(s.maHS)}" data-name="${esc(s.hoTen)}"><span style="flex:1;">${s.stt}. ${esc(s.hoTen)}</span><span class="text-muted">${esc(s.maHS)}</span></label>`).join(''); });
+}
+function buildYouthUnionPayloadV395() {
+  const students = Array.from(document.querySelectorAll('.dv-stu-cb:checked')).map(cb => ({ maHS: cb.value, hoTen: cb.getAttribute('data-name') }));
+  if (!students.length) return null;
+  return {
+    userName: APP.user.name, className: document.getElementById('dvClass').value, week: document.getElementById('dvWeek').value,
+    points: Number(document.getElementById('dvPoints').value) || 30, activity: document.getElementById('dvActivity').value.trim() || 'Tham gia ngày Chủ nhật xanh',
+    fromDate: isoToVN(document.getElementById('dvFromDate').value), toDate: isoToVN(document.getElementById('dvToDate').value), students
+  };
+}
+function submitYouthUnionToQueueV395() {
+  const p = buildYouthUnionPayloadV395(); if (!p) { showToast('Vui lòng chọn ít nhất 1 Đoàn viên.', 'warn'); return; }
+  const iso = document.getElementById('dvFromDate').value || getTodayIso();
+  enqueueV39Batch(p.students.map(s => ({ lop: p.className, maHS: s.maHS, hoTen: s.hoTen, isCollective: false })), [{ code: '5001', detail: p.activity, diem: p.points }], iso, getNowTimeHHMM(), p.activity, 'YOUTH_UNION', p);
+  document.querySelectorAll('.dv-stu-cb').forEach(c => c.checked = false); playVoiceConfirmBeep(true);
+  showToast(`Đã lưu ${p.students.length} Đoàn viên chung sức vào Hàng đợi!`, 'ok');
+}
+function submitYouthUnionForm() {
+  if (!navigator.onLine) { submitYouthUnionToQueueV395(); return; }
+  const p = buildYouthUnionPayloadV395(); if (!p) { showToast('Vui lòng chọn ít nhất 1 Đoàn viên.', 'warn'); return; }
+  runServer('submitYouthUnionActivity', [p], 'Đang lưu Đoàn viên chung sức...', res => {
+    showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
+    if (res && res.success) { document.querySelectorAll('.dv-stu-cb').forEach(c => c.checked = false); if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+  });
+}
+
+// ============================================================================
+// 3. PHÂN HỆ 3: BXH 25 CHI ĐOÀN, BIỂU ĐỒ 6 CHỦ ĐỀ, CHI TIẾT V38 & 3 KIỂM TOÁN
+// ============================================================================
+function switchHub3Tab(panelId, btn) {
+  document.querySelectorAll('#viewHub3 .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['h3Rank', 'h3Stars', 'h3Progress', 'h3LesAudit', 'h3BcsWork'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== panelId));
+  if (panelId === 'h3Rank') loadRankingData();
+  else if (panelId === 'h3Stars') loadBrightStarsData();
+  else if (panelId === 'h3Progress') loadProgressData();
+  else if (panelId === 'h3LesAudit') loadLessonAuditData();
+  else if (panelId === 'h3BcsWork') loadBcsWorkloadData();
+}
+function onRankPeriodChange() {
+  const val = document.getElementById('rkPeriod').value;
+  document.getElementById('rkWeek').classList.toggle('hidden', val !== 'WEEK');
+  document.getElementById('rkDate').classList.toggle('hidden', val !== 'DAY');
+  document.getElementById('rkFromW').classList.toggle('hidden', val !== 'RANGE');
+  document.getElementById('rkToW').classList.toggle('hidden', val !== 'RANGE');
+  loadRankingData();
+}
+function getRankFilterPayload() {
+  return { periodType: document.getElementById('rkPeriod').value, week: document.getElementById('rkWeek').value, date: isoToVN(document.getElementById('rkDate').value), fromWeek: document.getElementById('rkFromW').value, toWeek: document.getElementById('rkToW').value };
+}
+function exportSelectedClassFromRank() {
+  const cls = (document.getElementById('rkExportClassSel') || {}).value;
+  if (!cls) { showToast('Vui lòng chọn Chi đoàn cần xuất.', 'warn'); return; }
+  exportDocA4('SINGLE_CLASS', Object.assign({ className: cls }, getRankFilterPayload()));
+}
+function loadRankingData() {
+  const payload = getRankFilterPayload();
+  runServer('getLiveRankingForChartAndTable', [payload], 'Đang tải Bảng Xếp Hạng 25 Chi đoàn...', res => {
+    if (!res || !res.success) { showToast((res && res.message) || 'Lỗi tải BXH.', 'err'); return; }
+    APP.liveRankingData = res;
+    document.getElementById('rkFormulaBanner').innerHTML = `<b>${esc(res.titleLabel)}</b> — ${esc(res.formulaNote || '')}${res.activeWeeksCount > 1 ? ` • <b>${res.activeWeeksCount} tuần thực học</b>` : ''}`;
+    const lockBtn = document.getElementById('btnLockWeekRank');
+    if (APP.user && APP.user.role === 'ADMIN' && payload.periodType === 'WEEK') {
+      const isLk = !!(APP.lockedWeeks[payload.week] && APP.lockedWeeks[payload.week].locked);
+      lockBtn.classList.remove('hidden'); lockBtn.textContent = isLk ? 'Mở khóa tuần' : 'Khóa tuần';
+    } else lockBtn.classList.add('hidden');
+    renderRankingChart(res); renderRankingTable(res);
+  });
+}
+
+function hexToRgbArr(hex) { const h = hex.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function sampleColorRamp(stops, t) {
+  const sc = Math.max(0, Math.min(1, t)) * (stops.length - 1), idx = Math.min(stops.length - 2, Math.floor(sc)), f = sc - idx;
+  const c1 = hexToRgbArr(stops[idx]), c2 = hexToRgbArr(stops[idx + 1]);
+  const r = Math.round(c1[0] + (c2[0] - c1[0]) * f), g = Math.round(c1[1] + (c2[1] - c1[1]) * f), b = Math.round(c1[2] + (c2[2] - c1[2]) * f);
+  return { r, g, b, solid: `rgb(${r},${g},${b})` };
+}
+function getThemeChartPaletteV335(themeCls) {
+  const map = {
+    'theme-youth':    { stops: ['#1D4ED8', '#2563EB', '#0EA5E9', '#38BDF8', '#F59E0B', '#FB7185'], dark: false },
+    'theme-berry':    { stops: ['#BE185D', '#EC4899', '#A855F7', '#C084FC', '#FB923C', '#F43F5E'], dark: false },
+    'theme-titanium': { stops: ['#0F172A', '#1E293B', '#475569', '#64748B', '#F97316', '#DC2626'], dark: false },
+    'theme-prism':    { stops: ['#7C3AED', '#3B82F6', '#06B6D4', '#10B981', '#F59E0B', '#F43F5E'], dark: false },
+    'theme-calm':     { stops: ['#065F46', '#059669', '#10B981', '#38BDF8', '#F59E0B', '#FB7185'], dark: false },
+    'theme-gaming':   { stops: ['#00F0FF', '#00D2FF', '#3B82F6', '#A855F7', '#E879F9', '#FF2A85'], dark: true }
+  };
+  return map[themeCls] || map['theme-youth'];
+}
+function buildSmoothChartColorsV335(ctx, count) {
+  const pal = getThemeChartPaletteV335(APP.currentTheme), h = (ctx && ctx.canvas) ? ctx.canvas.height : 280;
+  const fills = [], borders = [], total = Math.max(1, count - 1);
+  for (let i = 0; i < count; i++) {
+    const c = sampleColorRamp(pal.stops, i / total);
+    if (ctx) { const grad = ctx.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, `rgba(${c.r},${c.g},${c.b},${pal.dark ? 0.98 : 0.95})`); grad.addColorStop(1, `rgba(${c.r},${c.g},${c.b},${pal.dark ? 0.42 : 0.56})`); fills.push(grad); }
+    else fills.push(c.solid);
+    borders.push(`rgba(${c.r},${c.g},${c.b},${pal.dark ? 1 : 0.85})`);
+  }
+  return { fills, borders, dark: pal.dark };
+}
+function updateRankingChartThemeSmooth() {
+  if (!APP.rankingChart || !APP.liveRankingData) return;
+  const chart = APP.rankingChart, sty = buildSmoothChartColorsV335(chart.ctx, (APP.liveRankingData.rows || []).length);
+  chart.data.datasets[0].backgroundColor = sty.fills; chart.data.datasets[0].borderColor = sty.borders;
+  chart.data.datasets[0].borderWidth = sty.dark ? 1.8 : 0.5;
+  chart.options.scales.y.grid.color = sty.dark ? 'rgba(0,240,255,0.16)' : '#E2E8F0';
+  chart.options.scales.y.ticks.color = sty.dark ? '#CBD5E1' : '#475569';
+  chart.options.scales.x.ticks.color = sty.dark ? '#00F0FF' : '#0F172A';
+  chart.options.plugins.legend.labels.color = sty.dark ? '#F8FAFC' : '#0F172A';
+  chart.update();
+}
+function renderRankingChart(res) {
+  const canvas = document.getElementById('rankChartCanvas'); if (!canvas || typeof Chart === 'undefined') return;
+  if (APP.rankingChart) { APP.rankingChart.destroy(); APP.rankingChart = null; }
+  const rows = res.rows || [], ctx = canvas.getContext('2d'), sty = buildSmoothChartColorsV335(ctx, rows.length), isStu = APP.user && APP.user.role === 'HOC_SINH';
+  APP.rankingChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: rows.map(r => r.lop), datasets: [{ label: res.rankingMethod === 'AVG' ? 'Điểm TB Chi đoàn' : 'Tổng điểm Chi đoàn', data: rows.map(r => Number(r.tong) || 0), backgroundColor: sty.fills, borderColor: sty.borders, borderWidth: sty.dark ? 1.8 : 0.5, borderRadius: sty.dark ? 4 : 8, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, labels: { color: sty.dark ? '#F8FAFC' : '#0F172A', font: { weight: 'bold' } } } },
+      scales: { y: { min: res.chartSuggestedMin, suggestedMax: res.chartSuggestedMax, grid: { color: sty.dark ? 'rgba(0,240,255,0.16)' : '#E2E8F0' }, ticks: { color: sty.dark ? '#CBD5E1' : '#475569' } }, x: { grid: { display: false }, ticks: { color: sty.dark ? '#00F0FF' : '#0F172A', font: { weight: 'bold', size: 11 } } } },
+      onClick: (_, els) => { if (!isStu && els && els.length && rows[els[0].index]) openClassDrilldown(rows[els[0].index].lop); }
+    }
+  });
+}
+function buildClassErrorMicroBadges(b) {
+  b = b || {}; const kp = Number(b.vangKP) || 0, late = Number(b.diTre) || 0, cp = Number(b.vangCP) || 0;
+  const other = (Number(b.tacPhong) || 0) + (Number(b.noiQuy) || 0) + (Number(b.atgtNang) || 0) + (Number(b.khac) || 0), tags = [];
+  if (kp > 0) tags.push(`<span class="err-tag et-kp">KP/BT: ${kp}</span>`);
+  if (late > 0) tags.push(`<span class="err-tag et-late">Trễ: ${late}</span>`);
+  if (cp > 0) tags.push(`<span class="err-tag et-cp">CP: ${cp}</span>`);
+  if (other > 0) tags.push(`<span class="err-tag et-other">Lỗi khác: ${other}</span>`);
+  return `<div class="err-micro-strip">${tags.length ? tags.join('') : '<span class="err-tag et-clean">Không phát sinh lỗi</span>'}</div>`;
+}
+function renderRankingTable(res) {
+  const rows = res.rows || [], isPeriodAvg = res.rankingMethod === 'AVG', isStu = APP.user && APP.user.role === 'HOC_SINH';
+  const compHead = res.compareLabel || (isPeriodAvg ? 'Tổng cộng dồn' : 'Ghi chú');
+  document.getElementById('rkTableWrap').innerHTML = `<table class="tbl"><thead><tr>
+    <th>Hạng</th><th>Chi đoàn &amp; Lỗi phổ biến</th><th>GVCN</th><th>Cộng &amp; Tiết (PA1)</th>
+    <th>Điểm trừ</th><th>${isPeriodAvg ? 'Điểm TB' : 'Tổng điểm'}</th><th>${esc(compHead)}</th><th>Xếp loại</th>${isStu ? '' : '<th>Chi tiết</th>'}
+  </tr></thead><tbody>` +
+  rows.map(r => {
+    const isTop5 = r.hang <= 5, rowCls = (isTop5 ? 'rk-row rk-top5' : (r.xepLoai === 'Hoàn thành nhiệm vụ' ? 'rk-row rk-warn-row' : 'rk-row')) + (isStu ? ' no-click' : '');
+    const xlCls = r.xepLoai.indexOf('xuất sắc') >= 0 ? 'pill-green' : (r.xepLoai.indexOf('tốt') >= 0 ? 'pill-blue' : 'pill-amber');
+    let diffHtml = '—';
+    if (r.scoreDiff !== null && r.scoreDiff !== undefined) diffHtml = `<div class="${r.scoreDiff >= 0 ? 'text-ok' : 'text-err'}">${r.scoreDiff > 0 ? '+' : ''}${r.scoreDiff}đ</div><span class="pill ${r.rankDiff >= 0 ? 'pill-green' : 'pill-red'}" style="font-size:10.5px;">${r.rankDiff > 0 ? '▲ +' + r.rankDiff : (r.rankDiff < 0 ? '▼ ' + r.rankDiff : '—')}</span>`;
+    else if (isPeriodAvg && r.tongCongDon) diffHtml = `<b>${Math.round(r.tongCongDon)}đ</b><div class="text-muted">(${r.weeksCount} tuần)</div>`;
+    return `<tr class="${rowCls}" ${isStu ? '' : `onclick="openClassDrilldown('${esc(r.lop)}')"`}>
+      <td><b style="font-size:14.5px;color:${isTop5 ? 'var(--ok)' : 'var(--primary-dark)'};">#${r.hang}</b></td>
+      <td><b style="font-size:14.5px;color:var(--primary-dark);">${esc(r.lop)}</b>${buildClassErrorMicroBadges(r.errBuckets)}</td>
+      <td style="font-size:12px;">${esc(r.gvcn)}</td>
+      <td><span class="text-ok">+${r.diemCong || 0}</span><div class="text-muted" style="font-size:11.5px;">Tiết: ${r.diemTietHoc || 0} ${r.lessonNoteTag ? '(' + esc(r.lessonNoteTag) + ')' : ''}</div>${r.thuong100Tot > 0 ? `<div class="text-ok" style="font-size:11px;">+${r.thuong100Tot}đ (100%T)</div>` : ''}</td>
+      <td class="${(r.diemTru || 0) < 0 ? 'text-err' : 'text-muted'}">${r.diemTru || 0}</td>
+      <td><b style="font-size:15px;color:var(--primary-dark);">${r.tong}</b></td>
+      <td>${diffHtml}</td><td><span class="pill ${xlCls}">${esc(r.xepLoai)}</span></td>
+      ${isStu ? '' : `<td><button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation();openClassDrilldown('${esc(r.lop)}');">Xem ›</button></td>`}
+    </tr>`;
+  }).join('') + `</tbody></table>`;
+}
+function toggleCurrentRankWeekLock() {
+  const wk = document.getElementById('rkWeek').value, curLk = !!(APP.lockedWeeks[wk] && APP.lockedWeeks[wk].locked);
+  openFinalConfirm(curLk ? 'Mở khóa tuần' : 'Khóa sổ tuần', `<div class="warn-box">Xác nhận ${curLk ? 'mở khóa' : 'khóa sổ'} <b>${esc(wk)}</b>?</div>`, () => {
+    runServer('toggleWeekLockByAdmin', [{ userRole: APP.user.role, userName: APP.user.name, week: wk, locked: !curLk }], 'Đang cập nhật khóa tuần...', res => {
+      showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
+      if (res && res.lockedWeeks) { APP.lockedWeeks = res.lockedWeeks; loadRankingData(); }
+    });
+  });
+}
+
+function normActorV39(s) { let t = String(s || '').trim().replace(/\s*[•|]\s*.*$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim(); if (t.indexOf(' - ') !== -1) t = t.split(' - ').pop().trim(); return normVN(t); }
+function canProposeScoreActionV39(rowCls, rowActor, isLocked) {
+  if (!APP.user || APP.user.role === 'HOC_SINH') return false;
+  if (APP.user.role === 'ADMIN') return true;
+  if (isLocked) return false;
+  if (APP.user.scope === 'ALL' || APP.user.scope === rowCls) return true;
+  const myK = normActorV39(APP.user.name), recK = normActorV39(rowActor);
+  return myK !== '' && myK === recK;
+}
+function openClassDrilldown(cls) {
+  if (APP.user && APP.user.role === 'HOC_SINH') return;
+  APP.currentDrilldownClass = cls;
+  const payload = Object.assign({ className: cls, userRole: APP.user ? APP.user.role : '' }, getRankFilterPayload());
+  runServer('getClassDrilldownDetail', [payload], `Đang tải chi tiết Chi đoàn ${cls}...`, res => {
+    if (!res || !res.success) { showToast((res && res.message) || 'Lỗi tải chi tiết.', 'err'); return; }
+    APP.drilldownData = res; renderDrilldownModalBody(); openModal('modalDrilldown');
+  });
+}
+function renderDrilldownModalBody() {
+  const res = APP.drilldownData; if (!res) return;
+  const cls = res.className, s = res.rankSummary || { hang: '-', tong: 0, diemCong: 0, diemTru: 0, xepLoai: '-' };
+  const isAdmin = APP.user && APP.user.role === 'ADMIN', colRecs = (res.records || []).filter(r => r.isCollective), groups = res.studentGroups || [];
+  document.getElementById('ddTitle').textContent = `Chi tiết Chi đoàn ${cls} — ${res.periodLabel} (Hạng #${s.hang} • ${s.tong}đ)`;
+  const top3Html = (res.top3Recurring && res.top3Recurring.length) ? `<div class="psych-banner mb-2" style="font-size:12px;"><b>Gợi ý Sinh hoạt lớp (Top lỗi lặp):</b> ${res.top3Recurring.map(x => `${esc(x.label)} (<b>${x.count}</b>)`).join(' • ')}</div>` : '';
+
+  const makeAct = r => {
+    if (!r.isSynthetic && r.rowIdx >= 5 && canProposeScoreActionV39(cls, r.nguoiGhi, r.locked)) {
+      const sn = esc(r.hoTen).replace(/'/g, "\\'"), sd = esc(r.detail).replace(/'/g, "\\'");
+      return `<div class="icon-act-group">
+        <button type="button" class="icon-btn icon-btn-edit" title="${isAdmin ? 'Sửa trực tiếp' : 'Gửi Admin duyệt sửa'}" onclick="openEditScoreModal(${r.rowIdx},'${sn} — [${esc(r.maLoi)}] (${esc(r.dateVN)})',${r.diem},'${sd}')">${ICON_EDIT_SVG}</button>
+        <button type="button" class="icon-btn icon-btn-del" title="${isAdmin ? 'Chuyển Thùng rác' : 'Gửi Admin duyệt xóa'}" onclick="deleteScoreRecordQuick(${r.rowIdx},'${sn}')">${ICON_DEL_SVG}</button>
+      </div>`;
+    }
+    return '<span class="text-muted">—</span>';
+  };
+
+  let rowsHtml = '', stt = 0;
+  if (colRecs.length) {
+    stt++; const cp = colRecs.filter(x => x.diem > 0).reduce((a, b) => a + b.diem, 0), cm = colRecs.filter(x => x.diem < 0).reduce((a, b) => a + b.diem, 0), cn = cp + cm;
+    colRecs.forEach((r, idx) => {
+      rowsHtml += `<tr class="dd-col-row">${idx === 0 ? `<td rowspan="${colRecs.length}" class="dd-col-merged"><b>${stt}</b></td><td rowspan="${colRecs.length}" class="dd-col-merged"><b>Tập thể ${esc(cls)}</b><div class="text-muted" style="font-size:11px;">Thứ 2 → Thứ 7</div></td>` : ''}<td><b>${esc(r.thu || r.dateVN)}</b><div class="text-muted" style="font-size:11px;">${esc(r.dateVN)}</div></td><td><span class="pill pill-cyan">${esc(r.maLoi)}</span> ${esc(r.detail)} <b>(${r.diem > 0 ? '+' : ''}${r.diem}đ)</b></td><td style="font-size:11.5px;">${esc(r.nguoiGhi)}</td>${idx === 0 ? `<td rowspan="${colRecs.length}" class="dd-col-merged text-ok">+${cp}</td><td rowspan="${colRecs.length}" class="dd-col-merged text-err">${cm}</td><td rowspan="${colRecs.length}" class="dd-col-merged"><b>${cn >= 0 ? '+' : ''}${cn}đ</b></td>` : ''}<td>${makeAct(r)}</td></tr>`;
+    });
+  }
+  groups.forEach(g => {
+    stt++; const rs = Math.max(1, g.rows.length);
+    g.rows.forEach((r, idx) => {
+      rowsHtml += `<tr>${idx === 0 ? `<td rowspan="${rs}"><b>${stt}</b></td><td rowspan="${rs}"><b>${esc(g.hoTen)}</b><div class="text-muted" style="font-size:11px;">${esc(g.maHS)}</div></td>` : ''}<td>${esc(r.dateVN)}<div class="text-muted" style="font-size:11px;">${esc(r.timeStr || '')}</div></td><td><span class="pill pill-cyan">${esc(r.maLoi)}</span> ${esc(r.detail)} <b class="${r.diem < 0 ? 'text-err' : 'text-ok'}">(${r.diem > 0 ? '+' : ''}${r.diem}đ)</b></td><td style="font-size:11.5px;">${esc(r.nguoiGhi)}</td>${idx === 0 ? `<td rowspan="${rs}" class="text-ok">${g.plus > 0 ? ('+' + g.plus) : '0'}</td><td rowspan="${rs}" class="${g.minus < 0 ? 'text-err' : 'text-muted'}">${g.minus}</td><td rowspan="${rs}"><b class="${g.net > 0 ? 'text-ok' : (g.net < 0 ? 'text-err' : '')}">${g.net > 0 ? '+' : ''}${g.net}đ</b></td>` : ''}<td>${makeAct(r)}</td></tr>`;
+    });
+  });
+
+  document.getElementById('ddBody').innerHTML =
+    `<div class="stat-grid"><div class="stat-card sc-rank"><div class="stat-val">#${s.hang}/25</div><div class="stat-lbl">Thứ hạng</div></div><div class="stat-card sc-plus"><div class="stat-val">+${s.diemCong || 0}đ</div><div class="stat-lbl">Cộng &amp; Tiết PA1</div></div><div class="stat-card sc-minus"><div class="stat-val">${s.diemTru || 0}đ</div><div class="stat-lbl">Tổng Điểm trừ</div></div><div class="stat-card sc-total"><div class="stat-val">${s.tong}đ</div><div class="stat-lbl">Tổng / ĐTB</div></div></div>` +
+    top3Html + `<div class="flex-between mb-2"><span class="text-muted">Gộp theo từng học sinh • Xếp tổng điểm từ <b>cao xuống thấp</b></span><button type="button" class="btn btn-cyan btn-sm" onclick="exportCurrentDrilldownA4()">Xuất Báo cáo A4 (Gộp ô)</button></div>` +
+    `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Tập thể / Học sinh</th><th>Ngày/Giờ</th><th>Nội dung cụ thể</th><th>Người ghi</th><th>Cộng</th><th>Trừ</th><th>Tổng</th><th>${isAdmin ? 'Sửa/Xóa' : 'Đề nghị'}</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="9" class="text-center text-muted">Không phát sinh bản ghi.</td></tr>'}</tbody></table></div>`;
+}
+function deleteScoreRecordQuick(rowIdx, hoTen) {
+  openActionReasonModal({
+    title: 'Xóa bản ghi điểm', message: `Bản ghi xóa của <b>${esc(hoTen)}</b> sẽ chuyển vào <b>Thùng rác</b> (có thể khôi phục trong 30 ngày).`,
+    label: 'Lý do xóa bản ghi', placeholder: 'VD: Ghi nhầm học sinh / đã đối soát lại...', btnText: 'Xác nhận',
+    onConfirm: reason => {
+      runServer('editOrDeleteScoreRecord', [{ userRole: APP.user.role, userName: APP.user.name, userScope: APP.user.scope, rowIdx, action: 'DELETE', reason: reason || 'Đề nghị xóa bản ghi nhầm' }], 'Đang xử lý...', res => {
+        showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
+        if (res && res.success) { if (APP.currentDrilldownClass) openClassDrilldown(APP.currentDrilldownClass); loadRankingData(); }
+      });
+    }
+  });
+}
+function exportCurrentDrilldownA4() { if (APP.currentDrilldownClass) exportDocA4('SINGLE_CLASS', Object.assign({ className: APP.currentDrilldownClass }, getRankFilterPayload())); }
+
+function loadBrightStarsData() {
+  runServer('getWhereAreYouAndBrightStars', [{
+    userRole: APP.user ? APP.user.role : 'HOC_SINH', periodType: document.getElementById('stPeriod').value,
+    week: document.getElementById('stWeek').value, date: isoToVN(document.getElementById('stDate').value),
+    month: document.getElementById('stMonth').value, fromWeek: document.getElementById('stFromW').value,
+    toWeek: document.getElementById('stToW').value, className: document.getElementById('stClass').value
+  }], 'Đang tải Gương sáng & Tiến bộ...', res => { if (res && res.success) { APP.brightStarsData = res; renderBrightStarsTables(); } });
+}
+function renderBrightStarsTables() {
+  const res = APP.brightStarsData; if (!res) return;
+  const q = normVN(document.getElementById('stSearchName').value), pBox = document.getElementById('stPersonalBox');
+  if (q && !res.privacyProtected) {
+    const m = (res.allPersonal || []).filter(s => normVN(s.hoTen + ' ' + s.maHS).indexOf(q) >= 0).slice(0, 6);
+    pBox.classList.remove('hidden');
+    pBox.innerHTML = m.length ? m.map(x => `<div><b>${esc(x.hoTen)} (${esc(x.lop)})</b>: Cộng <b class="text-ok">+${x.plus}</b> · Trừ <b class="text-err">${x.minus}</b> · Ròng <b>${x.net > 0 ? '+' : ''}${x.net}đ</b></div>`).join('') : 'Không tìm thấy học sinh phù hợp.';
+  } else pBox.classList.add('hidden');
+  document.getElementById('stBrightWrap').innerHTML = `<table class="tbl"><thead><tr><th>Hạng</th><th>Lớp</th><th>Họ và tên</th><th>Điểm cộng</th><th>Điểm ròng</th><th>Thành tích nổi bật</th></tr></thead><tbody>` + ((res.brightStars || []).map(s => `<tr class="${s.isWinner ? 'rk-top5' : ''}"><td><b>#${s.rank}</b></td><td><b>${esc(s.lop)}</b></td><td><b>${esc(s.hoTen)}</b></td><td class="text-ok">+${s.plus}</td><td class="text-ok">+${s.net}đ</td><td style="font-size:12px;">${esc(s.reasonsText)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">Chưa có gương sáng trong kỳ.</td></tr>') + `</tbody></table>`;
+  const imp = res.improvedStars || [];
+  document.getElementById('v38ImprovedWrap').innerHTML = !imp.length ? '' : `<h4 style="margin:10px 0 6px;color:var(--primary-dark);">Gương sáng Tiến bộ (${imp.length} HS vượt khó không lỗi tuần này)</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>STT</th><th>Lớp</th><th>Họ và tên</th><th>Bước tiến nổi bật</th></tr></thead><tbody>` + imp.map((x, i) => `<tr class="rk-top5"><td>${i + 1}</td><td><b>${esc(x.lop)}</b></td><td><b>${esc(x.hoTen)}</b></td><td class="text-ok">${esc(x.note)}</td></tr>`).join('') + `</tbody></table></div>`;
+  document.getElementById('stBreakWrap').innerHTML = res.privacyProtected ? '<div class="info-box">Theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân học sinh, danh sách rèn luyện chỉ hiển thị cho GVCN và Ban Chấp hành Đoàn trường.</div>' : `<table class="tbl"><thead><tr><th>STT</th><th>Lớp</th><th>Họ và tên</th><th>Điểm ròng</th><th>Nội dung cần khắc phục</th></tr></thead><tbody>` + ((res.breakthrough || []).map(s => `<tr><td>${s.stt}</td><td><b>${esc(s.lop)}</b></td><td><b>${esc(s.hoTen)}</b></td><td class="text-err">${s.net}đ</td><td style="font-size:12px;">${esc(s.reasonsText)}</td></tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted">Không có học sinh vi phạm âm điểm.</td></tr>') + `</tbody></table>`;
+}
+function onProgressMainWeekChange() { const n = parseInt(String(document.getElementById('prWeek').value).replace(/\D/g, ''), 10) || 16; if (n > 1) document.getElementById('prCompareW').value = 'Tuần ' + (n - 1); loadProgressData(); }
+function loadProgressData() {
+  runServer('getProgressComparisonData', [{ periodType: document.getElementById('prPeriod').value, week: document.getElementById('prWeek').value, compareWeek: document.getElementById('prCompareW').value, fromWeek: document.getElementById('prFromW').value, toWeek: document.getElementById('prToW').value }], 'Đang phân tích tiến bộ 25 Chi đoàn...', res => {
+    if (!res || !res.success) return;
+    document.getElementById('prTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>Hạng</th><th>Lớp</th><th>Kỳ này</th><th>Đối chiếu (${esc(res.compareTitle)})</th><th>Chênh điểm</th><th>Đổi bậc</th><th>Xu hướng</th></tr></thead><tbody>` + (res.rows || []).map(r => `<tr class="${r.hang <= 5 ? 'rk-top5' : ''}"><td><b>#${r.hang}</b></td><td><b>${esc(r.lop)}</b><div class="text-muted">${esc(r.gvcn)}</div></td><td><b>${r.tong}đ</b></td><td>${r.prevTong !== null ? `${r.prevTong}đ (H#${r.prevHang})` : '—'}</td><td class="${r.scoreDiff >= 0 ? 'text-ok' : 'text-err'}">${r.scoreDiff > 0 ? '+' : ''}${r.scoreDiff}đ</td><td><b>${r.rankDiff > 0 ? '▲ +' + r.rankDiff : (r.rankDiff < 0 ? '▼ ' + r.rankDiff : '—')}</b></td><td><span class="pill ${r.scoreDiff >= 0 ? 'pill-green' : 'pill-amber'}">${esc(r.trend)}</span></td></tr>`).join('') + `</tbody></table>`;
+  });
+}
+function loadLessonAuditData() {
+  APP.laStatusFilter = 'ALL';
+  runServer('getLessonAuditOnlyV29', [{ periodType: document.getElementById('laPeriod').value, week: document.getElementById('laWeek').value, date: isoToVN(document.getElementById('laDate').value), month: document.getElementById('laMonth').value, fromWeek: document.getElementById('laFromW').value, toWeek: document.getElementById('laToW').value, expectedPerWeek: Math.max(1, Math.min(6, Number(document.getElementById('laStdSessions').value) || 6)) }], 'Đang kiểm toán Xếp loại Tiết học...', res => {
+    if (!res || !res.success) return;
+    APP.lessonAuditData = res; const sm = res.summary || {};
+    const ban = document.getElementById('laScopeBanner'); ban.classList.remove('hidden');
+    ban.innerHTML = `<b>Phạm vi:</b> ${esc(res.scopeLabel || res.week)} | <b>PA1:</b> ${sm.pa1Target || 29} tiết (Thưởng 100%T: +${sm.bonus100Val || 10}đ)`;
+    renderLessonAuditFilterCards(); renderLessonAuditTable();
+  });
+}
+function setLaStatusFilter(code) { APP.laStatusFilter = APP.laStatusFilter === code ? 'ALL' : code; renderLessonAuditFilterCards(); renderLessonAuditTable(); }
+function renderLessonAuditFilterCards() {
+  const sm = (APP.lessonAuditData && APP.lessonAuditData.summary) || { okCnt: 0, partialCnt: 0, missingCnt: 0, errorCnt: 0 }, f = APP.laStatusFilter;
+  document.getElementById('laStatusStrip').innerHTML =
+    `<div class="la-filter-card ${f === 'OK' ? 'active' : ''}" onclick="setLaStatusFilter('OK')"><div class="la-filter-num text-ok">${sm.okCnt}</div><div class="la-filter-lbl"><span class="st-dot dot-ok"></span> Đủ tiến độ</div></div>` +
+    `<div class="la-filter-card ${f === 'PARTIAL' ? 'active' : ''}" onclick="setLaStatusFilter('PARTIAL')"><div class="la-filter-num text-warn">${sm.partialCnt}</div><div class="la-filter-lbl"><span class="st-dot dot-partial"></span> Thiếu tiến độ</div></div>` +
+    `<div class="la-filter-card ${f === 'MISSING' ? 'active' : ''}" onclick="setLaStatusFilter('MISSING')"><div class="la-filter-num" style="color:var(--muted);">${sm.missingCnt}</div><div class="la-filter-lbl"><span class="st-dot dot-missing"></span> Chưa cập nhật</div></div>` +
+    `<div class="la-filter-card ${f === 'ERROR' ? 'active' : ''}" onclick="setLaStatusFilter('ERROR')"><div class="la-filter-num text-err">${sm.errorCnt}</div><div class="la-filter-lbl"><span class="st-dot dot-error"></span> Sai lệch</div></div>`;
+}
+function renderLessonAuditTable() {
+  const res = APP.lessonAuditData; if (!res) return;
+  const isAdmin = APP.user && APP.user.role === 'ADMIN', rows = (res.rows || []).filter(r => APP.laStatusFilter === 'ALL' || r.statusCode === APP.laStatusFilter);
+  document.getElementById('laTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>Lớp</th><th>Thành viên BCS cập nhật</th><th>Tiến độ buổi / Thiếu</th><th>Tiết học &amp; PA1</th><th>Vắng (CP/KP)</th><th>Trạng thái</th><th>Ghi chú</th>${isAdmin ? '<th>Duyệt</th>' : ''}</tr></thead><tbody>` +
+    (rows.map(r => {
+      const pCls = r.statusCode === 'OK' ? 'pill-green' : (r.statusCode === 'PARTIAL' ? 'pill-amber' : (r.statusCode === 'ERROR' ? 'pill-red' : 'pill-cyan'));
+      return `<tr><td><b>${esc(r.lop)}</b><div class="text-muted" style="font-size:11px;">${esc(r.gvcn)}</div></td><td style="font-size:12px;">${esc(r.updatersText || '—')}</td><td><b>${r.sessionsCount}/${r.expectedSessions}</b> <span class="pill pill-blue" style="font-size:10.5px;">${r.completionPct}%</span><div class="text-muted" style="font-size:11px;">${esc(r.missingDaysText || '')}</div></td><td><b>${r.totalLessons}/${r.stdLessons}t → <span class="text-ok">${r.pa1Score}đ</span></b>${r.pa1Diff ? ` (${r.pa1Diff > 0 ? '+' : ''}${r.pa1Diff})` : ''}${r.bonus100 ? `<div class="text-ok" style="font-size:11px;">+${r.bonus100}đ (100%T)</div>` : ''}</td><td style="font-size:12px;">${r.vangCP} CP / <span class="${r.vangKP > 0 ? 'text-err' : ''}">${r.vangKP} KP</span></td><td><span class="pill ${pCls}">${esc(r.statusLabel)}</span></td><td style="font-size:11.5px;">${esc(r.psychNote)}</td>${isAdmin ? `<td><button type="button" class="btn btn-ok btn-sm" onclick="verifyLessonClassAdmin('${esc(r.lop)}','${esc(res.week)}')">Duyệt</button></td>` : ''}</tr>`;
+    }).join('') || '<tr><td colspan="8" class="text-center text-muted">Không có Chi đoàn nào thuộc trạng thái đang lọc.</td></tr>') + `</tbody></table>`;
+}
+function triggerRunWeekendPa1FromAudit() {
+  const w = document.getElementById('laWeek').value || APP.currentWeek;
+  openFinalConfirm('Chốt Quy đổi PA1', `<div class="info-box">Chốt Quy đổi PA1 (tự thích ứng tuần nghỉ lễ) và Thưởng 100% Tiết Tốt cho 25 lớp trong <b>${esc(w)}</b>?</div>`, () => {
+    runServer('runWeekendLessonNormalizationBatchV30', [{ userRole: APP.user.role, userName: APP.user.name, week: w }], 'Đang chốt PA1...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) loadLessonAuditData(); });
+  });
+}
+function verifyLessonClassAdmin(cls, weekStr) { runServer('verifyWeeklyLessonByAdmin', [{ userRole: APP.user.role, adminName: APP.user.name, className: cls, week: weekStr }], 'Đang xác thực SĐB...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) loadLessonAuditData(); }); }
+function loadBcsWorkloadData() {
+  runServer('getBcsWorkloadOnlyV29', [{ periodType: document.getElementById('bwPeriod').value, week: document.getElementById('bwWeek').value, date: isoToVN(document.getElementById('bwDate').value), month: document.getElementById('bwMonth').value, fromWeek: document.getElementById('bwFromW').value, toWeek: document.getElementById('bwToW').value, className: document.getElementById('bwClass').value, officerGroup: document.getElementById('bwGroup').value }], 'Đang thống kê số lượt thao tác...', res => {
+    if (!res || !res.success) return;
+    const sm = res.summary || { total: 0, excellent: 0, dualRoleCount: 0, inactive: 0 };
+    document.getElementById('bwSummaryStrip').innerHTML = `<div class="stat-card sc-total"><div class="stat-val">${sm.total}</div><div class="stat-lbl">Tổng Sao đỏ &amp; BCS</div></div><div class="stat-card sc-plus"><div class="stat-val">${sm.excellent}</div><div class="stat-lbl">Tích cực xuất sắc</div></div><div class="stat-card sc-rank"><div class="stat-val">${sm.dualRoleCount}</div><div class="stat-lbl">Kiêm nhiệm (gộp)</div></div><div class="stat-card sc-minus"><div class="stat-val">${sm.inactive}</div><div class="stat-lbl">Chưa có lượt</div></div>`;
+    document.getElementById('bwTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>#</th><th>Lớp</th><th>Họ và tên &amp; Chức vụ</th><th>Lưu nề nếp</th><th>Tiết học</th><th>Tổng lượt</th><th>Phạm vi</th><th>Đánh giá</th></tr></thead><tbody>` +
+      (res.rows || []).map((a, i) => {
+        const pCls = a.badgeColor === 'green' ? 'pill-green' : (a.badgeColor === 'blue' ? 'pill-blue' : (a.badgeColor === 'cyan' ? 'pill-cyan' : 'pill-amber'));
+        return `<tr><td>${i + 1}</td><td><b>${esc(a.lop)}</b></td><td><b>${esc(a.hoTen)}</b>${a.isDualRole ? ' <span class="pill pill-blue" style="font-size:10.5px;">Kiêm nhiệm</span>' : ''}<div class="text-muted" style="font-size:11.5px;">${esc(a.chucVu)}</div></td><td><span class="text-err">${a.errOps || 0}</span> / <span class="text-ok">${(a.bonusOps || 0) + (a.zeroOps || 0)}</span></td><td>${a.lessonOps || 0} buổi</td><td><b class="text-royal" style="font-size:14.5px;">${a.totalActions} lượt</b><div class="text-muted">${a.daysActive} ngày</div></td><td style="font-size:11.5px;"><b>${a.classesCount || 0} lớp</b>${a.classesText ? `<div class="text-muted">${esc(a.classesText)}</div>` : ''}</td><td><span class="pill ${pCls}">${esc(a.rating)}</span><div class="text-muted" style="font-size:11.5px;">${esc(a.psychComment)}</div></td></tr>`;
+      }).join('') + `</tbody></table>`;
+    const pb = document.getElementById('bwPsychBox'); pb.textContent = res.overallPsychRemark || ''; pb.classList.toggle('hidden', !res.overallPsychRemark);
+  });
+}
+
+// ============================================================================
+// 4. PHÂN HỆ 4: BÁO CÁO NGÀY, CẢNH BÁO GVCN, CHUYÊN CẦN & VNEDU
+// ============================================================================
+function switchHub4Tab(panelId, btn) {
+  document.querySelectorAll('#viewHub4 .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['h4Daily', 'h4Gvcn', 'h4AttSum', 'h4Vnedu'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== panelId));
+  if (panelId === 'h4Daily') loadDailyReportData();
+  else if (panelId === 'h4Gvcn') loadGvcnWarningsData();
+  else if (panelId === 'h4AttSum') loadAttendanceSummaryV32();
+  else if (panelId === 'h4Vnedu') loadVnEduSyncPreview();
+}
+function loadDailyReportData() {
+  runServer('getDailyReportData', [{ periodType: document.getElementById('drPeriod').value, date: isoToVN(document.getElementById('drDate').value), week: document.getElementById('drWeek').value, month: document.getElementById('drMonth').value, fromWeek: document.getElementById('drFromW').value, toWeek: document.getElementById('drToW').value, className: document.getElementById('drClass').value, filterType: document.getElementById('drType').value }], 'Đang tải Báo cáo hằng ngày...', res => {
+    if (!res || !res.success) return;
+    const bar = document.getElementById('drSummaryBar'); bar.classList.remove('hidden');
+    bar.innerHTML = `<b>${esc(res.thu)}, ${esc(res.dateVN)}</b> • Tổng: <b>${res.totalRecords}</b> • Cộng: <b class="text-ok">+${res.totalPlus}đ</b> • Trừ: <b class="text-err">${res.totalMinus}đ</b>`;
+    document.getElementById('drTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>Ngày/Giờ</th><th>Lớp</th><th>Học sinh / Tập thể</th><th>Nội dung cụ thể</th><th>Điểm</th><th>Người ghi</th></tr></thead><tbody>` + ((res.rows || []).map(r => `<tr><td>${esc(r.dateVN)}<div class="text-muted">${esc(r.timeStr)}</div></td><td><b>${esc(r.lop)}</b></td><td><b>${esc(r.hoTen)}</b><div class="text-muted">${esc(r.maHS)}</div></td><td><span class="pill pill-cyan">${esc(r.maLoi)}</span> ${esc(r.detail)}</td><td class="${r.diem > 0 ? 'text-ok' : (r.diem < 0 ? 'text-err' : 'text-muted')}">${r.diem > 0 ? '+' : ''}${r.diem}</td><td style="font-size:12px;">${esc(r.nguoiGhi)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">Không có bản ghi nào.</td></tr>') + `</tbody></table>`;
+  });
+}
+function loadGvcnWarningsData() {
+  runServer('getGvcnWarningCandidates', [{ periodType: document.getElementById('gvPeriod').value, week: document.getElementById('gvWeek').value, date: isoToVN(document.getElementById('gvDate').value), month: document.getElementById('gvMonth').value, fromWeek: document.getElementById('gvFromW').value, toWeek: document.getElementById('gvToW').value, className: document.getElementById('gvClass').value }], 'Đang lọc danh sách phối hợp GVCN...', res => {
+    if (!res || !res.success) return;
+    APP.gvcnWarningsData = res;
+    document.getElementById('gvCountText').textContent = `Tìm thấy ${res.totalWarnings} học sinh chạm ngưỡng (${res.periodLabel})`;
+    document.getElementById('gvTableWrap').innerHTML = `<table class="tbl"><thead><tr><th style="width:36px;">Chọn</th><th>Mức độ</th><th>Lớp</th><th>Học sinh</th><th>Ngày sinh</th><th>Lý do chạm ngưỡng</th><th>Nội dung vi phạm</th><th>Tổng trừ</th></tr></thead><tbody>` + ((res.warnings || []).map(w => `<tr><td><input type="checkbox" class="gv-cb" value="${esc(w.id)}" checked style="width:18px;height:18px;accent-color:var(--primary);"></td><td><span class="pill ${w.severityScore >= 100 ? 'pill-red' : 'pill-amber'}">${esc(w.levelLabel)}</span></td><td><b>${esc(w.lop)}</b><div class="text-muted" style="font-size:11px;">${esc(w.gvcn)}</div></td><td><b>${esc(w.hoTen)}</b><div class="text-muted">${esc(w.maHS)}</div></td><td>${esc(w.ngaySinh)}</td><td style="font-size:12px;">${esc(w.triggerReason)}</td><td style="font-size:11.5px;">${esc(w.groupedErrText)}</td><td class="text-err">${w.totalCount} lần (${w.totalMinus}đ)</td></tr>`).join('') || '<tr><td colspan="8" class="text-center text-ok">Không có học sinh nào chạm ngưỡng cảnh báo.</td></tr>') + `</tbody></table>`;
+  });
+}
+function toggleAllGvcnChecks(ck) { document.querySelectorAll('.gv-cb').forEach(c => c.checked = !!ck); }
+function exportSelectedGvcnNotices() {
+  const ids = Array.from(document.querySelectorAll('.gv-cb:checked')).map(c => c.value);
+  if (!ids.length) { showToast('Vui lòng chọn ít nhất 1 học sinh.', 'warn'); return; }
+  exportDocA4('GVCN_WARN', { periodType: document.getElementById('gvPeriod').value, week: document.getElementById('gvWeek').value, date: isoToVN(document.getElementById('gvDate').value), month: document.getElementById('gvMonth').value, fromWeek: document.getElementById('gvFromW').value, toWeek: document.getElementById('gvToW').value, className: document.getElementById('gvClass').value, selectedStudentIds: ids });
+}
+function loadAttendanceSummaryV32() {
+  runServer('getStudentAttendanceSummaryV32', [{ periodType: document.getElementById('asPeriod').value, week: document.getElementById('asWeek').value, fromWeek: document.getElementById('asFromW').value, toWeek: document.getElementById('asToW').value, className: document.getElementById('asClass').value }], 'Đang tổng hợp chuyên cần...', res => {
+    if (!res || !res.success) return;
+    document.getElementById('asTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>STT</th><th>Lớp</th><th>Mã HS</th><th>Họ và tên</th><th>Vắng CP</th><th>Vắng KP</th><th>Bỏ tiết</th><th>Miễn trừ</th><th>Tổng</th></tr></thead><tbody>` + ((res.rows || []).map((s, i) => `<tr><td>${i + 1}</td><td><b>${esc(s.lop)}</b></td><td>${esc(s.maHS)}</td><td><b>${esc(s.hoTen)}</b></td><td class="${s.cp > 0 ? 'text-royal' : 'text-muted'}">${s.cp}</td><td class="${s.kp > 0 ? 'text-err' : 'text-muted'}">${s.kp}</td><td class="${s.tronTiet > 0 ? 'text-err' : 'text-muted'}">${s.tronTiet}</td><td>${s.exempt}</td><td><b>${s.total}</b></td></tr>`).join('') || '<tr><td colspan="9" class="text-center text-muted">Chưa có dữ liệu chuyên cần.</td></tr>') + `</tbody></table>`;
+  });
+}
+function loadVnEduSyncPreview() {
+  runServer('exportVnEduSyncDataV29', [{ periodType: document.getElementById('vnPeriod').value, week: document.getElementById('vnWeek').value, date: isoToVN(document.getElementById('vnDate').value), month: document.getElementById('vnMonth').value, fromWeek: document.getElementById('vnFromW').value, toWeek: document.getElementById('vnToW').value, className: document.getElementById('vnClass').value }], 'Đang tổng hợp dữ liệu VnEdu...', res => {
+    if (!res || !res.success) return;
+    APP.vnEduData = res;
+    const bar = document.getElementById('vnSummaryBar'); bar.classList.remove('hidden');
+    bar.innerHTML = `Kỳ <b>${esc(res.periodLabel)}</b>: Đủ <b>${res.classCount} sheet lớp</b> nguyên sĩ số (${res.activeClassCount || 0} lớp có lỗi / <b>${res.studentCount} HS</b>) — mã 1007 chuẩn không gắn -1.`;
+    document.getElementById('vnTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>STT</th><th>Lớp</th><th>Mã HS</th><th>Họ tên</th><th>Ngày sinh</th><th>Mã VnEdu</th></tr></thead><tbody>` + ((res.rows || []).slice(0, 300).map(r => `<tr><td>${r.stt}</td><td><b>${esc(r.lop)}</b></td><td>${esc(r.maHS)}</td><td><b>${esc(r.hoTen)}</b></td><td>${esc(r.ngaySinh)}</td><td><code>${esc(r.vneduCodeStr)}</code></td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">Không có phát sinh lỗi trong kỳ.</td></tr>') + `</tbody></table>`;
+  });
+}
+function downloadVnEduFile(which) {
+  if (!APP.vnEduData) { showToast('Vui lòng bấm Nạp dữ liệu trước.', 'warn'); return; }
+  const xml = which === 'RULES' ? APP.vnEduData.rulesCatalogXml : APP.vnEduData.workbookXml;
+  const fName = which === 'RULES' ? 'Danh_Muc_Ne_Nep_VnEdu_V395.xls' : (`Import_VnEdu_${String(APP.vnEduData.periodLabel || 'Tuan').replace(/\W+/g, '_')}.xls`);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' })); a.download = fName; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+// ============================================================================
+// 5. PHÂN HỆ 5: PHẢN HỒI CẤU TRÚC 8 TÌNH HUỐNG & ĐỀ NGHỊ CỘNG ĐIỂM
+// ============================================================================
+let v39FbSelectedStu = null;
+function switchHub5Tab(panelId, btn) {
+  document.querySelectorAll('#viewHub5 .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['h5Send', 'h5Bonus', 'h5List'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== panelId));
+  if (panelId === 'h5List') loadAppealRequestsList();
+  else if (panelId === 'h5Bonus') {
+    const rSel = document.getElementById('h5bRule');
+    if (rSel) rSel.innerHTML = (APP.rules || []).filter(r => Number(r.diem) > 0).map(r => `<option value="${esc(r.ma)}">[${esc(r.ma)}] ${esc(r.ten)} (+${r.diem}đ)</option>`).join('');
+    loadH5BonusStudents();
+  }
+}
+function initHub5ByRole() {
+  const isStu = APP.user && APP.user.role === 'HOC_SINH';
+  document.getElementById('apStudentArea').classList.toggle('hidden', !isStu);
+  document.getElementById('apClassArea').classList.toggle('hidden', isStu);
+  renderV38FbRules();
+  if (!isStu) loadAppealCandidates();
+}
+function loadAppealCandidates() {
+  const isStu = APP.user && APP.user.role === 'HOC_SINH', rawDate = isStu ? document.getElementById('apStuDate').value : document.getElementById('apDate').value;
+  const payload = { userRole: APP.user.role, userScope: APP.user.scope, week: isStu ? document.getElementById('apStuWeek').value : document.getElementById('apWeek').value, date: rawDate ? isoToVN(rawDate) : '', filterType: isStu ? 'ALL' : document.getElementById('apFilterType').value, maHS: isStu ? document.getElementById('apStuId').value.trim() : '', className: isStu ? '' : document.getElementById('apClass').value };
+  if (isStu && !payload.maHS) { showToast('Vui lòng nhập Mã học sinh để tra cứu.', 'warn'); return; }
+  runServer('getAppealCandidatesV29', [payload], 'Đang tải danh sách điểm...', res => {
+    if (!res || !res.success) { showToast((res && res.message) || 'Không tìm thấy.', 'err'); return; }
+    APP.appealCandidates = res.items || []; APP.appealStudentInfo = res.student || null;
+    const ban = document.getElementById('apStuInfoBanner');
+    if (res.student) { ban.classList.remove('hidden'); ban.innerHTML = `<b>${esc(res.student.hoTen)}</b> • Lớp <b>${esc(res.student.lop)}</b> • GVCN: ${esc(res.student.gvcn)} • <b>${APP.appealCandidates.length}</b> bản ghi.`; }
+    else ban.classList.add('hidden');
+    renderAppealCandidatesTable();
+  });
+}
+function renderAppealCandidatesTable() {
+  const q = normVN((document.getElementById('apQuickSearch') || {}).value || '');
+  const items = (APP.appealCandidates || []).map((it, idx) => Object.assign({ _origIdx: idx }, it)).filter(it => !q || normVN(it.hoTen + ' ' + it.maHS + ' ' + it.maLoi + ' ' + it.detail).indexOf(q) >= 0);
+  document.getElementById('apCandidatesWrap').innerHTML = `<table class="tbl"><thead><tr><th style="width:36px;">Chọn</th><th>Ngày/Giờ</th><th>Học sinh</th><th>Nội dung</th><th>Điểm</th><th>Người ghi</th></tr></thead><tbody>` + (items.map(it => `<tr><td><input type="checkbox" class="ap-cb" data-idx="${it._origIdx}" onchange="updateV38FbDelta()" style="width:18px;height:18px;accent-color:var(--primary);"></td><td>${esc(it.dateVN)}<div class="text-muted">${esc(it.timeStr)}</div></td><td><b>${esc(it.hoTen)}</b><div class="text-muted">${esc(it.maHS)}</div></td><td><span class="pill pill-cyan">${esc(it.maLoi)}</span> ${esc(it.detail)}</td><td class="${it.diem < 0 ? 'text-err' : 'text-ok'}">${it.diem > 0 ? '+' : ''}${it.diem}đ</td><td style="font-size:12px;">${esc(it.nguoiGhi)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">Không có dòng điểm nào phù hợp.</td></tr>') + `</tbody></table>`;
+}
+function onV38FbTypeChange() {
+  const t = document.getElementById('v38FbType').value;
+  document.getElementById('v38FbRuleWrap').classList.toggle('hidden', t !== 'SWITCH_RULE');
+  document.getElementById('v38FbStuWrap').classList.toggle('hidden', t !== 'TRANSFER_STUDENT' && t !== 'CHANGE_TARGET_TYPE');
+  document.getElementById('v38FbDateWrap').classList.toggle('hidden', t !== 'CHANGE_DATE' && t !== 'FIX_LESSON');
+  document.getElementById('v38FbLessonWrap').classList.toggle('hidden', t !== 'FIX_LESSON');
+  document.getElementById('v38FbLaborWrap').classList.toggle('hidden', t !== 'LABOR_FEEDBACK');
+  updateV38FbDelta();
+}
+function renderV38FbRules() {
+  const sel = document.getElementById('v38FbRuleSel'); if (!sel) return;
+  const q = (document.getElementById('v38FbRuleSearch') || {}).value || '';
+  const list = q.trim() ? searchRulesSmartV39(q, 45).items : (APP.rules || []).map(r => ({ code: r.ma, detail: r.ten, diem: r.diem }));
+  const seen = new Set();
+  sel.innerHTML = list.filter(r => { if (seen.has(r.code)) return false; seen.add(r.code); return true; }).map(r => `<option value="${esc(r.code)}" data-pts="${r.diem}">[${esc(r.code)}] ${esc(r.detail)} (${r.diem > 0 ? '+' : ''}${r.diem}đ)</option>`).join('');
+  updateV38FbDelta();
+}
+function updateV38FbDelta() {
+  const box = document.getElementById('v38FbDeltaBox'); if (!box) return;
+  const cb = document.querySelector('.ap-cb:checked'), orig = cb ? APP.appealCandidates[Number(cb.getAttribute('data-idx'))] : null;
+  if (document.getElementById('v38FbType').value === 'SWITCH_RULE') {
+    const sel = document.getElementById('v38FbRuleSel'), opt = sel && sel.options[sel.selectedIndex], newPts = opt ? Number(opt.getAttribute('data-pts')) : 0;
+    if (orig && opt) { const diff = newPts - (Number(orig.diem) || 0); box.innerHTML = `Cũ: <b>[${esc(orig.maLoi)}] ${orig.diem}đ</b> → Mới: <b>[${esc(opt.value)}] ${newPts}đ</b> (<span class="${diff >= 0 ? 'text-ok' : 'text-err'}">${diff >= 0 ? '+' : ''}${diff}đ</span>)`; }
+    else box.textContent = 'Tích chọn 1 dòng ở bảng trên để xem chênh lệch điểm.';
+  } else box.textContent = orig ? `Đang chọn: ${orig.hoTen} — [${orig.maLoi}] (${orig.diem}đ)` : 'Nhập đủ thông tin rồi bấm Gửi đề nghị Đối soát.';
+}
+function renderV38FbStuList() {
+  const q = (document.getElementById('v38FbStuSearch') || {}).value || '', box = document.getElementById('v38FbStuList');
+  if (!q.trim()) { box.classList.add('hidden'); return; }
+  const hits = searchStudentsSmartV39(q, 15).items; box.classList.remove('hidden');
+  box.innerHTML = hits.map(s => `<div class="stu-item" onclick="pickV38FbStu('${esc(s.lop)}','${esc(s.maHS)}','${esc(s.hoTen).replace(/'/g, "\\'")}')"><b>${esc(s.hoTen)}</b> <span class="pill pill-cyan">${esc(s.lop)}</span></div>`).join('') || '<div class="text-muted text-center">Không thấy HS.</div>';
+}
+function pickV38FbStu(lop, maHS, hoTen) { v39FbSelectedStu = { lop, maHS, hoTen }; document.getElementById('v38FbStuSearch').value = `${hoTen} (${lop})`; document.getElementById('v38FbStuList').classList.add('hidden'); }
+function submitAppealForm() {
+  const checked = Array.from(document.querySelectorAll('.ap-cb:checked')).map(cb => APP.appealCandidates[Number(cb.getAttribute('data-idx'))]).filter(Boolean);
+  const reason = document.getElementById('apReason').value.trim(); if (!reason) { showToast('Vui lòng nhập lý do đề nghị đối soát.', 'warn'); return; }
+  const act = document.getElementById('v38FbType').value || 'SWITCH_RULE', isStu = APP.user && APP.user.role === 'HOC_SINH', orig = checked[0] || null;
+  const cls = (orig && orig.lop) || (APP.appealStudentInfo && APP.appealStudentInfo.lop) || document.getElementById('apClass').value;
+  const wk = isStu ? document.getElementById('apStuWeek').value : document.getElementById('apWeek').value;
+  const newCode = act === 'SWITCH_RULE' ? (document.getElementById('v38FbRuleSel') || {}).value : '';
+  const newRuleObj = newCode ? (APP.rules || []).find(r => String(r.ma) === newCode) : null;
+  const proposedSummary = act === 'SWITCH_RULE' && newRuleObj ? `[${newRuleObj.ma}] ${newRuleObj.ten} (${newRuleObj.diem}đ)` : (act === 'TRANSFER_STUDENT' && v39FbSelectedStu ? `Chuyển sang ${v39FbSelectedStu.hoTen} (${v39FbSelectedStu.lop})` : (act === 'CHANGE_DATE' ? `Đổi sang ngày ${isoToVN(document.getElementById('v38FbNewDate').value)}` : ''));
+  runServer('submitStructuredAppealV38', [{
+    actionType: act, userName: APP.user.name, userRole: APP.user.role,
+    senderLabel: isStu && APP.appealStudentInfo ? `HS ${APP.appealStudentInfo.hoTen} (${APP.appealStudentInfo.lop})` : APP.user.name,
+    className: cls, week: wk, recordDate: (orig && orig.dateVN) || isoToVN(getTodayIso()),
+    targetSummary: checked.length ? checked.map(c => `${c.hoTen}: [${c.maLoi}] ${c.detail} (${c.diem}đ)`).join(' | ') : `Chi đoàn ${cls}`,
+    proposedSummary, targetRowIdx: orig ? orig.rowIdx : 0, targetRowIds: checked.map(c => c.rowIdx).filter(n => n >= 5),
+    origFingerprint: orig ? { dateVN: orig.dateVN, lop: orig.lop, hoTen: orig.hoTen, maHS: orig.maHS, maLoi: orig.maLoi, diem: orig.diem } : null,
+    newRuleCode: newCode, newRuleDetail: newRuleObj ? newRuleObj.ten : '', newRulePts: newRuleObj ? newRuleObj.diem : null,
+    newStudent: v39FbSelectedStu, penalizeImpersonator2016: !!document.getElementById('v38FbPen2016').checked,
+    newDate: document.getElementById('v38FbNewDate').value || '',
+    lessonFix: act === 'FIX_LESSON' ? { className: cls, week: wk, date: isoToVN(document.getElementById('v38FbNewDate').value || getTodayIso()), tot: Number(document.getElementById('v38FbLTot').value) || 0, kha: Number(document.getElementById('v38FbLKha').value) || 0, tb: Number(document.getElementById('v38FbLTb').value) || 0, yeu: Number(document.getElementById('v38FbLYeu').value) || 0, kem: 0 } : null,
+    laborStatus: document.getElementById('v38FbLaborSt').value || 'MIEN_TRU', reason, note: document.getElementById('apNote').value.trim()
+  }], 'Đang gửi phiếu phản hồi...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) { document.getElementById('apReason').value = ''; document.getElementById('apNote').value = ''; } });
+}
+function loadAppealRequestsList() {
+  runServer('getAppealRequestsV29', [{ userRole: APP.user.role, userScope: APP.user.scope }], 'Đang tải danh sách Đối soát...', res => {
+    if (!res || !res.success) return;
+    APP.appealsList = res.list || []; const isAdmin = APP.user && APP.user.role === 'ADMIN';
+    document.getElementById('apListWrap').innerHTML = `<table class="tbl"><thead><tr><th>Mã / Thời gian</th><th>Lớp &amp; Người gửi</th><th>Nội dung &amp; Đề xuất</th><th>Lý do</th><th>Trạng thái</th>${isAdmin ? '<th>Admin xử lý</th>' : ''}</tr></thead><tbody>` +
+      (APP.appealsList.map(a => {
+        const done = a.status.indexOf('Đã') === 0, pCls = a.status.indexOf('duyệt') >= 0 ? 'pill-green' : (done ? 'pill-blue' : 'pill-amber');
+        const actHtml = isAdmin && !done ? (a.structured ? `<div class="flex-wrap"><button type="button" class="btn btn-ok btn-sm" onclick="resolveV38Appeal(${a.rowIdx},'APPROVED')">Duyệt &amp; Tự áp dụng</button><button type="button" class="btn btn-ghost btn-sm" onclick="resolveV38Appeal(${a.rowIdx},'REJECTED')">Giữ nguyên</button></div>` : `<div class="flex-wrap"><button type="button" class="btn btn-ok btn-sm" onclick="resolveAppealAdmin(${a.rowIdx},'APPROVED',true)">Duyệt &amp; Gỡ gốc</button><button type="button" class="btn btn-ghost btn-sm" onclick="resolveAppealAdmin(${a.rowIdx},'REJECTED',false)">Giữ nguyên</button></div>`) : '<span class="text-muted">Đã xử lý</span>';
+        return `<tr><td><b>${esc(a.maKN)}</b><div class="text-muted">${esc(a.time)}</div></td><td><b>${esc(a.lop)}</b> (${esc(a.week)})<div class="text-muted">${esc(a.sender)}</div></td><td style="font-size:12px;"><span class="pill pill-blue" style="font-size:10.5px;">${esc(a.category)}</span><div class="mt-1">${esc(a.targetSummary)}</div></td><td style="font-size:12px;">${esc(a.reason)}</td><td><span class="pill ${pCls}">${esc(a.status)}</span></td>${isAdmin ? `<td>${actHtml}</td>` : ''}</tr>`;
+      }).join('') || '<tr><td colspan="6" class="text-center text-muted">Chưa có phiếu phản hồi.</td></tr>') + `</tbody></table>`;
+  });
+}
+function resolveV38Appeal(rowIdx, decision) {
+  openActionReasonModal({
+    title: decision === 'APPROVED' ? 'Duyệt & Tự động áp dụng điều chỉnh' : 'Từ chối — Giữ nguyên dữ liệu gốc',
+    message: 'Hệ thống sẽ tự cập nhật sổ cái qua dấu vân tay và lưu snapshot hoàn tác.', label: 'Ghi chú phản hồi (tùy chọn)', btnText: 'Xác nhận',
+    onConfirm: note => { runServer('resolveStructuredAppealByAdminV38', [{ userRole: APP.user.role, adminName: APP.user.name, rowIdx, decision, adminNote: note || '' }], 'Đang áp dụng điều chỉnh...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) loadAppealRequestsList(); }); }
+  });
+}
+function resolveAppealAdmin(rowIdx, decision, removeOrigin) {
+  openActionReasonModal({
+    title: decision === 'APPROVED' ? 'Duyệt đối soát & Gỡ dòng gốc' : 'Phản hồi giữ nguyên', message: 'Nhập ghi chú phản hồi (tùy chọn).', label: 'Ghi chú của Admin', btnText: 'Xác nhận',
+    onConfirm: note => { runServer('resolveAppealByAdminV29', [{ userRole: APP.user.role, adminName: APP.user.name, rowIdx, decision, removeOriginRows: !!removeOrigin, adminNote: note || '' }], 'Đang xử lý...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) loadAppealRequestsList(); }); }
+  });
+}
+function loadH5BonusStudents() {
+  const cls = (document.getElementById('h5bClass') || {}).value, box = document.getElementById('h5bStuBox'); if (!cls || !box) return;
+  fetchStudentsCached(cls, list => { box.innerHTML = list.map(s => `<label class="stu-item"><input type="checkbox" class="h5b-cb" value="${esc(s.maHS)}" data-name="${esc(s.hoTen)}"><span>${s.stt}. ${esc(s.hoTen)}</span></label>`).join(''); });
+}
+function submitHub5BonusProposal() {
+  const cls = document.getElementById('h5bClass').value, reason = document.getElementById('h5bReason').value.trim();
+  if (!reason) { showToast('Vui lòng nhập thành tích cụ thể / minh chứng.', 'warn'); return; }
+  const students = Array.from(document.querySelectorAll('#h5bStuBox .h5b-cb:checked')).map(cb => ({ maHS: cb.value, hoTen: cb.getAttribute('data-name') }));
+  runServer('submitFeedbackOrBonusV35', [{ kind: 'BONUS_PROPOSAL', userName: APP.user.name, userRole: APP.user.role, className: cls, date: isoToVN(document.getElementById('h5bDate').value), ruleCode: document.getElementById('h5bRule').value, students, reason }], 'Đang gửi đề nghị cộng điểm...', res => {
+    showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
+    if (res && res.success) { document.getElementById('h5bReason').value = ''; document.querySelectorAll('#h5bStuBox .h5b-cb').forEach(c => c.checked = false); }
+  });
+}
+
 // ============================================================================
 // 6. PHÂN HỆ 6: QUẢN TRỊ ĐỘNG, BẢO MẬT THIẾT BỊ, PIN CÁ NHÂN & HÀNG ĐỢI DUYỆT
 // ============================================================================
@@ -480,7 +1505,6 @@ function resolveUrgentItemAdmin(rowIdx, decision) {
     }
   });
 }
-// === HẾT PHẦN 5B-1 — DÁN TIẾP PHẦN 5B-2 (ĐOẠN KẾT CUỐI CÙNG) NGAY DƯỚI DÒNG NÀY ===
 
 // ============================================================================
 // 7. PHÂN HỆ 7: ĐIỂM DANH SAO ĐỎ (CÓ SỬA/XÓA THỐNG KÊ), LỊCH TRỰC, BCS & BTV
@@ -1110,3 +2134,4 @@ function downloadCurrentDocAsExcelA4() {
 function printCurrentDocPdf() {
   const fr = document.getElementById('docPreviewFrame');
   if (fr && fr.contentWindow) { fr.contentWindow.focus(); fr.contentWindow.print(); }
+}
