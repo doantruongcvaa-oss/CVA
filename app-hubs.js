@@ -1,7 +1,10 @@
 /**
  * ============================================================================
- * ĐOÀN TRƯỜNG THPT CHU VĂN AN A — APP-HUBS.JS (CLEAN V39.5 YOUTH PULSE UNIFIED)
- * TRỌN BỘ PHÂN HỆ 1 -> 9, THÙNG RÁC 2 CHIỀU & XUẤT VĂN BẢN A4
+ * ĐOÀN TRƯỜNG THPT CHU VĂN AN A — APP-HUBS.JS (CLEAN V39.6 YOUTH PULSE UNIFIED)
+ * PHẦN 2D.1 / 2: PHÂN HỆ 1 -> 5
+ * - Đồng bộ dải thẻ học sinh đang ghim (#recPinnedTags) giống Điểm danh lớp
+ * - Tương thích đầy đủ Voice AI 5 tầng, Thẻ Đang Ghim, Tự sửa chính tả & Bíp/Rung
+ * - BXH 25 Chi đoàn, Biểu đồ 6 chủ đề, Chi tiết gộp ô, Báo cáo/VnEdu & Đối soát 8 tình huống
  * ============================================================================
  */
 'use strict';
@@ -10,21 +13,11 @@
 // 1. PHÂN HỆ 1: TIẾT HỌC PA1 (TỰ KHỚP TUẦN), XIN VỀ, GHI NHẬN MỞ RỘNG & ADMIN
 // ============================================================================
 function updateMobileStickySaveBar() {
-  const bar = document.getElementById('mobileStickySaveBar'); if (!bar) return;
-  const inRec = (APP.activeHub === 1 && APP.h1Panel === 'h1RecordPanel');
-  const hasTgt = APP.recCollective || (APP.recSelectedStudents && APP.recSelectedStudents.length > 0);
-  const mainBtn = document.getElementById('btnSubmitRec');
-  const mainVis = mainBtn ? (mainBtn.getBoundingClientRect().top < window.innerHeight - 85 && mainBtn.getBoundingClientRect().bottom > 40) : false;
-  const show = inRec && hasTgt && !mainVis;
-  bar.classList.toggle('hidden', !show);
-  if (!show) return;
-  const cls = (document.getElementById('recClass') || {}).value || '';
-  document.getElementById('stickySaveSummary').textContent = APP.recCollective ? `Tập thể ${cls}` : `${APP.recSelectedStudents.length} học sinh (${cls})`;
-  const sub = document.getElementById('stickySaveSub');
-  if (APP.multiRuleMode) sub.textContent = `Đang chọn ${document.querySelectorAll('#multiRuleListBox .mr-cb:checked').length} mục điểm`;
-  else sub.textContent = APP.recSelectedStackChips.length > 1 ? `Đã chọn ${APP.recSelectedStackChips.length} lỗi cùng lượt` : 'Chọn Hàng đợi hoặc Lưu & Gửi';
+  // Trên V39.6 thanh nổi 2 giây (#v396FloatSaveBar) đảm nhận toàn hệ thống;
+  // giữ hàm này để tương thích và chỉ ẩn thanh cũ tránh chồng chéo.
+  const bar = document.getElementById('mobileStickySaveBar');
+  if (bar) bar.classList.add('hidden');
 }
-window.addEventListener('scroll', () => { updateMobileStickySaveBar(); if (typeof syncSdFloatingBar === 'function') syncSdFloatingBar(); }, { passive: true });
 
 function setHub1ActiveBtn(btn) {
   document.querySelectorAll('#hub1Tabs .tab-btn').forEach(b => b.classList.remove('active'));
@@ -34,23 +27,32 @@ function setHub1ActiveBtn(btn) {
 function switchHub1Mode(mode, btn) {
   setHub1ActiveBtn(btn);
   APP.recMode = mode; APP.h1Panel = 'h1RecordPanel';
-  ['h1RecordPanel', 'h1LessonPanel', 'h1LeavePanel', 'h1ManualPanel'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== 'h1RecordPanel'));
+  ['h1RecordPanel', 'h1LessonPanel', 'h1LeavePanel', 'h1ManualPanel'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.classList.toggle('hidden', id !== 'h1RecordPanel');
+  });
   const banners = {
     '1_TRUC_TAI_CONG': 'Trực tại cổng: Đi trễ ≤ ' + (APP.sysConfig.LATE_APPROVAL_CUTOFF || '06:45') + ' chuyển Admin duyệt; ưu tiên lỗi phổ biến.',
     '2_DIEM_DANH': 'Điểm danh buổi sáng: Khóa chéo chống ghi trùng chuyên cần và mâu thuẫn vắng học.',
     '3_CAP_NHAT_DOT_XUAT': 'Trực đột xuất & Khen thưởng: Hỗ trợ chọn nhiều lỗi cụ thể cùng lượt.'
   };
-  document.getElementById('h1ModeBanner').textContent = banners[mode] || '';
+  const bEl = document.getElementById('h1ModeBanner'); if (bEl) bEl.textContent = banners[mode] || '';
   const isAtt = mode === '2_DIEM_DANH';
-  document.getElementById('multiRuleToggleWrap').classList.toggle('hidden', isAtt);
-  if (isAtt && APP.multiRuleMode) { document.getElementById('chkMultiRuleMode').checked = false; toggleMultiRuleMode(); }
-  renderRecRuleSelect(); onRecClassChanged(); updateMobileStickySaveBar();
+  const mw = document.getElementById('multiRuleToggleWrap'); if (mw) mw.classList.toggle('hidden', isAtt);
+  if (isAtt && APP.multiRuleMode) {
+    const chk = document.getElementById('chkMultiRuleMode'); if (chk) chk.checked = false;
+    toggleMultiRuleMode();
+  }
+  renderRecRuleSelect(); onRecClassChanged();
+  if (typeof renderPinnedNoteBarV396 === 'function') renderPinnedNoteBarV396('REC');
+  updateMobileStickySaveBar();
 }
 
 function switchHub1Tab(panelId, btn) {
   setHub1ActiveBtn(btn);
   APP.h1Panel = panelId;
-  ['h1RecordPanel', 'h1LessonPanel', 'h1LeavePanel', 'h1ManualPanel'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== panelId));
+  ['h1RecordPanel', 'h1LessonPanel', 'h1LeavePanel', 'h1ManualPanel'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.classList.toggle('hidden', id !== panelId);
+  });
   updateMobileStickySaveBar();
   if (panelId === 'h1LessonPanel') onLesDateChangedV395();
   if (panelId === 'h1LeavePanel') loadLeaveStudents();
@@ -74,19 +76,25 @@ function onRecDateChanged() {
 function onRecClassChanged() {
   const cls = document.getElementById('recClass').value;
   APP.recSelectedStudents = []; APP.recCollective = false;
-  document.getElementById('recStuSearch').value = '';
-  document.getElementById('recStudentBox').innerHTML = `<div class="text-muted text-center" style="padding:10px;">Đang tải danh sách lớp ${esc(cls)}...</div>`;
-  fetchStudentsCached(cls, list => { renderRecStudentBox(list); updateRecSelectedCount(); });
+  const srch = document.getElementById('recStuSearch'); if (srch) srch.value = '';
+  const box = document.getElementById('recStudentBox');
+  if (box) box.innerHTML = `<div class="text-muted text-center" style="padding:10px;">Đang tải danh sách lớp ${esc(cls)}...</div>`;
+  fetchStudentsCached(cls, list => { renderRecStudentBox(list); renderRecPinnedTagsV396(); updateRecSelectedCount(); });
 }
 function renderRecStudentBox(list) {
   const box = document.getElementById('recStudentBox'), cls = document.getElementById('recClass').value;
+  if (!box) return;
   const students = list || APP.studentsCache[cls] || [];
+  const pickedSet = new Set((APP.recSelectedStudents || []).map(x => x.maHS));
   box.innerHTML = !students.length
     ? `<div class="text-muted text-center" style="padding:12px;">Lớp ${esc(cls)} chưa có danh sách học sinh.</div>`
-    : students.map(s => `<label class="stu-item" data-q="${esc(normVN(s.hoTen + ' ' + s.maHS))}">
-        <input type="checkbox" class="rec-stu-cb" value="${esc(s.maHS)}" data-name="${esc(s.hoTen)}" onchange="syncRecSelectedStudents()">
-        <span style="flex:1;">${s.stt}. ${esc(s.hoTen)}</span><span class="text-muted" style="font-size:11.5px;">${esc(s.maHS)}</span>
-      </label>`).join('');
+    : students.map(s => {
+        const on = pickedSet.has(s.maHS);
+        return `<label class="stu-item ${on ? 'selected' : ''}" data-q="${esc(normVN(s.hoTen + ' ' + s.maHS))}">
+          <input type="checkbox" class="rec-stu-cb" value="${esc(s.maHS)}" data-name="${esc(s.hoTen)}" ${on ? 'checked' : ''} onchange="syncRecSelectedStudents()">
+          <span style="flex:1;">${s.stt}. ${esc(s.hoTen)}</span><span class="text-muted" style="font-size:11.5px;">${esc(s.maHS)}</span>
+        </label>`;
+      }).join('');
 }
 function filterRecStudentList() {
   const q = normVN(document.getElementById('recStuSearch').value);
@@ -94,6 +102,34 @@ function filterRecStudentList() {
     el.style.display = (!q || (el.getAttribute('data-q') || '').indexOf(q) >= 0) ? 'flex' : 'none';
   });
 }
+
+// Đồng bộ dải thẻ học sinh đang ghim (#recPinnedTags) giống hệt Điểm danh lớp (V39.6)
+function renderRecPinnedTagsV396() {
+  const box = document.getElementById('recPinnedTags'); if (!box) return;
+  const cls = (document.getElementById('recClass') || {}).value || '';
+  if (APP.recCollective) {
+    box.innerHTML = `<span class="v39-tag" onclick="clearRecStudents()">Tập thể Chi đoàn ${esc(cls)} ✕</span>`;
+    return;
+  }
+  box.innerHTML = (APP.recSelectedStudents || []).map(s =>
+    `<span class="v39-tag" onclick="unpickRecStudentV396('${esc(s.maHS)}')">${esc(s.hoTen)} ✕</span>`
+  ).join('');
+}
+function unpickRecStudentV396(maHS) {
+  APP.recSelectedStudents = (APP.recSelectedStudents || []).filter(x => x.maHS !== maHS);
+  syncRecCheckboxesFromStateV396();
+}
+function syncRecCheckboxesFromStateV396() {
+  const pickedSet = new Set((APP.recSelectedStudents || []).map(x => x.maHS));
+  document.querySelectorAll('#recStudentBox .rec-stu-cb').forEach(cb => {
+    const on = !APP.recCollective && pickedSet.has(cb.value);
+    cb.checked = on;
+    const row = cb.closest('.stu-item'); if (row) row.classList.toggle('selected', on);
+  });
+  renderRecPinnedTagsV396();
+  updateRecSelectedCount();
+}
+
 function syncRecSelectedStudents() {
   APP.recCollective = false;
   APP.recSelectedStudents = Array.from(document.querySelectorAll('#recStudentBox .rec-stu-cb:checked')).map(cb => {
@@ -101,16 +137,24 @@ function syncRecSelectedStudents() {
     return { maHS: cb.value, hoTen: cb.getAttribute('data-name') };
   });
   document.querySelectorAll('#recStudentBox .rec-stu-cb:not(:checked)').forEach(cb => cb.closest('.stu-item').classList.remove('selected'));
+  renderRecPinnedTagsV396();
   updateRecSelectedCount();
 }
-function toggleRecCollective() { clearRecStudents(); APP.recCollective = true; updateRecSelectedCount(); showToast('Đang chọn Tập thể lớp ' + document.getElementById('recClass').value, 'ok'); }
+function toggleRecCollective() {
+  clearRecStudents(); APP.recCollective = true;
+  renderRecPinnedTagsV396(); updateRecSelectedCount();
+  playVoiceConfirmBeep(true);
+  showToast('Đang chọn Tập thể lớp ' + document.getElementById('recClass').value, 'ok');
+}
 function clearRecStudents() {
   APP.recCollective = false; APP.recSelectedStudents = [];
   document.querySelectorAll('#recStudentBox .rec-stu-cb').forEach(cb => { cb.checked = false; cb.closest('.stu-item').classList.remove('selected'); });
+  renderRecPinnedTagsV396();
   updateRecSelectedCount();
 }
 function updateRecSelectedCount() {
-  document.getElementById('recSelectedCount').textContent = APP.recCollective ? ('Tập thể ' + document.getElementById('recClass').value) : (APP.recSelectedStudents.length + ' HS');
+  const el = document.getElementById('recSelectedCount');
+  if (el) el.textContent = APP.recCollective ? ('Tập thể ' + document.getElementById('recClass').value) : (APP.recSelectedStudents.length + ' HS');
   updateRecSubmitBtnLabel();
 }
 function getRulesForRecMode() {
@@ -149,6 +193,7 @@ function toggleStackChip(el) {
   if (APP.recMode === '2_DIEM_DANH') document.querySelectorAll('#recChips .chip.active').forEach(c => { if (c !== el) c.classList.remove('active'); });
   el.classList.toggle('active');
   APP.recSelectedStackChips = Array.from(document.querySelectorAll('#recChips .chip.active')).map(c => c.getAttribute('data-chip'));
+  playVoiceConfirmBeep(true);
   updateRecSubmitBtnLabel();
 }
 function clearSelectedStackChips() {
@@ -189,13 +234,15 @@ function submitRecFormToQueueV395() {
     rulesToQueue = checked.map(cb => {
       const rObj = (APP.rules || []).find(x => String(x.ma) === String(cb.value));
       const detInp = document.querySelector(`#multiRuleListBox .mr-det[data-ma="${cb.value}"]`);
-      const det = (detInp && detInp.value.trim()) ? detInp.value.trim() : (rObj ? rObj.ten : cb.value);
+      const det = (detInp && detInp.value.trim()) ? correctVietnamesePostAsrV396(detInp.value.trim()) : (rObj ? rObj.ten : cb.value);
       return { code: String(cb.value), detail: det, diem: rObj ? (Number(rObj.diem) || 0) : 0 };
     });
   } else {
     const code = document.getElementById('recRule').value;
     const rObj = (APP.rules || []).find(x => String(x.ma) === String(code));
-    const customDetail = document.getElementById('recCustomDetail').value.trim();
+    let customDetail = document.getElementById('recCustomDetail').value.trim();
+    if (!customDetail && V39.pinnedNoteR && V39.pinnedTextR) customDetail = V39.pinnedTextR;
+    if (customDetail) customDetail = correctVietnamesePostAsrV396(customDetail);
     const stack = APP.recSelectedStackChips.slice();
     if (stack.length) {
       rulesToQueue = stack.map(d => ({ code, detail: d, diem: rObj ? (Number(rObj.diem) || 0) : 0 }));
@@ -208,6 +255,7 @@ function submitRecFormToQueueV395() {
   enqueueV39Batch(targets, rulesToQueue, isoDate, timeVal, noteVal, 'DISCIPLINE');
   clearRecStudents(); clearSelectedStackChips();
   if (!V39.pinnedNoteR) document.getElementById('recCustomDetail').value = '';
+  else if (V39.pinnedTextR) document.getElementById('recCustomDetail').value = V39.pinnedTextR;
   playVoiceConfirmBeep(true);
   showToast(`Đã lưu vào Hàng đợi (${V39.queue.length} phiếu) — sẵn sàng nhập tiếp!`, 'ok');
 }
@@ -228,20 +276,22 @@ function submitRecForm(extraOpts) {
     if (!checked.length) { showToast('Vui lòng tích chọn ít nhất 1 mục điểm.', 'warn'); return; }
     const ruleItems = checked.map(cb => {
       const detInp = document.querySelector(`#multiRuleListBox .mr-det[data-ma="${cb.value}"]`);
-      return { ruleCode: cb.value, customDetail: detInp ? detInp.value.trim() : '' };
+      return { ruleCode: cb.value, customDetail: detInp && detInp.value.trim() ? correctVietnamesePostAsrV396(detInp.value.trim()) : '' };
     });
     const payload = { userName: APP.user.name, userRole: APP.user.role, modeTab: APP.recMode, className: cls, week: weekStr, capturedDate: dateVN, capturedTime: timeVal, students, ruleItems };
     openFinalConfirm('Xác nhận Lưu nhiều mục', `<div class="info-box"><div><b>Chi đoàn:</b> ${esc(cls)} • ${esc(weekStr)} (${esc(dateVN)} lúc ${esc(timeVal)})</div><div><b>Đối tượng:</b> ${esc(tgtLabel)}</div><div><b>Số mục:</b> ${ruleItems.length} mục</div></div>`, () => {
       runServer('submitMultiDisciplineRecordsV30', [payload], 'Đang lưu dữ liệu...', res => {
         showToast((res && res.message) || 'Lỗi lưu.', (res && res.success) ? 'ok' : 'err');
-        if (res && res.success) { clearRecStudents(); document.querySelectorAll('#multiRuleListBox .mr-cb').forEach(c => c.checked = false); if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+        if (res && res.success) { playVoiceConfirmBeep(true); clearRecStudents(); document.querySelectorAll('#multiRuleListBox .mr-cb').forEach(c => c.checked = false); if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
       });
     });
     return;
   }
 
   const code = document.getElementById('recRule').value;
-  const customDetail = document.getElementById('recCustomDetail').value.trim();
+  let customDetail = document.getElementById('recCustomDetail').value.trim();
+  if (!customDetail && V39.pinnedNoteR && V39.pinnedTextR) customDetail = V39.pinnedTextR;
+  if (customDetail) customDetail = correctVietnamesePostAsrV396(customDetail);
   const stackDetails = APP.recSelectedStackChips.slice();
   if (customDetail) { if (stackDetails.length) stackDetails[stackDetails.length - 1] += ' (' + customDetail + ')'; else stackDetails.push(customDetail); }
 
@@ -266,9 +316,11 @@ function submitRecForm(extraOpts) {
         return;
       }
       if (!res || !res.success) { showToast((res && res.message) || 'Lưu thất bại.', 'err'); return; }
+      playVoiceConfirmBeep(true);
       showToast(res.message, res.queuedForAdmin ? 'warn' : 'ok');
       clearRecStudents(); clearSelectedStackChips();
       if (!V39.pinnedNoteR) document.getElementById('recCustomDetail').value = '';
+      else if (V39.pinnedTextR) document.getElementById('recCustomDetail').value = V39.pinnedTextR;
       if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message);
     });
   };
@@ -288,7 +340,7 @@ function confirmOverwriteAction(choice) {
   } else if (pend.type === 'LESSON') submitLessonForm(true, reason);
 }
 
-// Xếp loại Tiết học V39.5: Nút chạm 1 lần + Tự khớp Tuần theo Ngày học + Lưu Hàng đợi
+// Xếp loại Tiết học V39.6: Nút chạm 1 lần + Tự khớp Tuần theo Ngày học + Lưu Hàng đợi
 function applyLessonPresetV395(t, k, tb, y, km) {
   [['lesTot', t], ['lesKha', k], ['lesTb', tb], ['lesYeu', y], ['lesKem', km]].forEach(([id, v]) => {
     const el = document.getElementById(id); if (el) { el.value = v; flashFieldEl(el); }
@@ -373,7 +425,7 @@ function submitLessonForm(confirmOverwrite, overwriteReason) {
       return;
     }
     showToast((res && res.message) || 'Lỗi lưu tiết học.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.success) loadLessonContext();
+    if (res && res.success) { playVoiceConfirmBeep(true); loadLessonContext(); }
   });
 }
 function triggerRunWeekendPa1() {
@@ -425,7 +477,7 @@ function submitEarlyLeaveForm() {
   const p = buildEarlyLeavePayloadV395(); if (!p) { showToast('Vui lòng chọn học sinh.', 'warn'); return; }
   runServer('submitEarlyLeave', [p], 'Đang lưu Học sinh xin về...', res => {
     showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.success) { document.getElementById('lvReason').value = ''; if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+    if (res && res.success) { playVoiceConfirmBeep(true); document.getElementById('lvReason').value = ''; if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
   });
 }
 function loadManualStudents() {
@@ -444,7 +496,7 @@ function submitAdminManualForm() {
     reason: document.getElementById('manReason').value.trim(), students: stuArr
   }], 'Đang lưu Admin nhập tay...', res => {
     showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.success) { document.getElementById('manPoints').value = ''; document.getElementById('manReason').value = ''; if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+    if (res && res.success) { playVoiceConfirmBeep(true); document.getElementById('manPoints').value = ''; document.getElementById('manReason').value = ''; if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
   });
 }
 
@@ -510,7 +562,7 @@ function v38CopyLaborZalo() {
   const picked = getPickedLaborItems(), list = picked.length ? picked : ((APP.laborData && APP.laborData.candidates) || []).filter(s => s.statusCode === 'CHUA_HOAN_THANH');
   if (!list.length) { showToast('Hãy tích chọn học sinh hoặc phân công trước.', 'warn'); return; }
   const txt = `THÔNG BÁO HOẠT ĐỘNG RÈN LUYỆN (${(APP.laborData && APP.laborData.week) || ''})\n` + list.map((s, i) => `${i + 1}. ${s.hoTen} (${s.lop}) | ${s.taskDesc || 'Rèn luyện'} | KV: ${s.area || 'Sân trường'} | DC: ${s.tools || 'Theo hướng dẫn'} | ${s.scheduleTime || ''}`).join('\n');
-  navigator.clipboard.writeText(txt).then(() => showToast(`Đã chép tin Zalo cho ${list.length} học sinh!`, 'ok')).catch(() => showToast('Không sao chép tự động được.', 'warn'));
+  navigator.clipboard.writeText(txt).then(() => { playVoiceConfirmBeep(true); showToast(`Đã chép tin Zalo cho ${list.length} học sinh!`, 'ok'); }).catch(() => showToast('Không sao chép tự động được.', 'warn'));
 }
 function v38ExportLaborA4() { const keys = getPickedLaborItems().map(s => s.assignKey); exportDocA4('LABOR_GLORY', { week: document.getElementById('ldWeek').value, selectedKeys: keys, onlyAssigned: keys.length === 0 }); }
 function loadDvStudents() {
@@ -538,7 +590,7 @@ function submitYouthUnionForm() {
   const p = buildYouthUnionPayloadV395(); if (!p) { showToast('Vui lòng chọn ít nhất 1 Đoàn viên.', 'warn'); return; }
   runServer('submitYouthUnionActivity', [p], 'Đang lưu Đoàn viên chung sức...', res => {
     showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.success) { document.querySelectorAll('.dv-stu-cb').forEach(c => c.checked = false); if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
+    if (res && res.success) { playVoiceConfirmBeep(true); document.querySelectorAll('.dv-stu-cb').forEach(c => c.checked = false); if (res.writtenRows && res.writtenRows.length) showUndoBanner(res, res.message); }
   });
 }
 
@@ -747,7 +799,11 @@ function deleteScoreRecordQuick(rowIdx, hoTen) {
     onConfirm: reason => {
       runServer('editOrDeleteScoreRecord', [{ userRole: APP.user.role, userName: APP.user.name, userScope: APP.user.scope, rowIdx, action: 'DELETE', reason: reason || 'Đề nghị xóa bản ghi nhầm' }], 'Đang xử lý...', res => {
         showToast((res && res.message) || 'Lỗi.', (res && res.success) ? 'ok' : 'err');
-        if (res && res.success) { if (APP.currentDrilldownClass) openClassDrilldown(APP.currentDrilldownClass); loadRankingData(); }
+        if (res && res.success) {
+          if (typeof refreshServerTrashCountV396 === 'function') refreshServerTrashCountV396();
+          if (APP.currentDrilldownClass) openClassDrilldown(APP.currentDrilldownClass);
+          loadRankingData();
+        }
       });
     }
   });
@@ -883,7 +939,7 @@ function loadVnEduSyncPreview() {
 function downloadVnEduFile(which) {
   if (!APP.vnEduData) { showToast('Vui lòng bấm Nạp dữ liệu trước.', 'warn'); return; }
   const xml = which === 'RULES' ? APP.vnEduData.rulesCatalogXml : APP.vnEduData.workbookXml;
-  const fName = which === 'RULES' ? 'Danh_Muc_Ne_Nep_VnEdu_V395.xls' : (`Import_VnEdu_${String(APP.vnEduData.periodLabel || 'Tuan').replace(/\W+/g, '_')}.xls`);
+  const fName = which === 'RULES' ? 'Danh_Muc_Ne_Nep_VnEdu_V396.xls' : (`Import_VnEdu_${String(APP.vnEduData.periodLabel || 'Tuan').replace(/\W+/g, '_')}.xls`);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' })); a.download = fName; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
@@ -982,7 +1038,7 @@ function submitAppealForm() {
     newDate: document.getElementById('v38FbNewDate').value || '',
     lessonFix: act === 'FIX_LESSON' ? { className: cls, week: wk, date: isoToVN(document.getElementById('v38FbNewDate').value || getTodayIso()), tot: Number(document.getElementById('v38FbLTot').value) || 0, kha: Number(document.getElementById('v38FbLKha').value) || 0, tb: Number(document.getElementById('v38FbLTb').value) || 0, yeu: Number(document.getElementById('v38FbLYeu').value) || 0, kem: 0 } : null,
     laborStatus: document.getElementById('v38FbLaborSt').value || 'MIEN_TRU', reason, note: document.getElementById('apNote').value.trim()
-  }], 'Đang gửi phiếu phản hồi...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) { document.getElementById('apReason').value = ''; document.getElementById('apNote').value = ''; } });
+  }], 'Đang gửi phiếu phản hồi...', res => { showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err'); if (res && res.success) { playVoiceConfirmBeep(true); document.getElementById('apReason').value = ''; document.getElementById('apNote').value = ''; } });
 }
 function loadAppealRequestsList() {
   runServer('getAppealRequestsV29', [{ userRole: APP.user.role, userScope: APP.user.scope }], 'Đang tải danh sách Đối soát...', res => {
@@ -1019,12 +1075,18 @@ function submitHub5BonusProposal() {
   const students = Array.from(document.querySelectorAll('#h5bStuBox .h5b-cb:checked')).map(cb => ({ maHS: cb.value, hoTen: cb.getAttribute('data-name') }));
   runServer('submitFeedbackOrBonusV35', [{ kind: 'BONUS_PROPOSAL', userName: APP.user.name, userRole: APP.user.role, className: cls, date: isoToVN(document.getElementById('h5bDate').value), ruleCode: document.getElementById('h5bRule').value, students, reason }], 'Đang gửi đề nghị cộng điểm...', res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.success) { document.getElementById('h5bReason').value = ''; document.querySelectorAll('#h5bStuBox .h5b-cb').forEach(c => c.checked = false); }
+    if (res && res.success) { playVoiceConfirmBeep(true); document.getElementById('h5bReason').value = ''; document.querySelectorAll('#h5bStuBox .h5b-cb').forEach(c => c.checked = false); }
   });
 }
+// === HẾT PHẦN 2D.1 / 2 — DÁN TIẾP PHẦN 2D.2 (ĐOẠN KẾT CUỐI CÙNG) NGAY DƯỚI DÒNG NÀY ===
+// ============================================================================
+// ĐOÀN TRƯỜNG THPT CHU VĂN AN A — APP-HUBS.JS (V39.6)
+// PHẦN 2D.2 / 2: PHÂN HỆ 6 -> 10 (MẬT KHẨU 6-12, THU HỒI SINH TRẮC HỌC,
+//                VÁ TRIỆT ĐỂ SAO ĐỎ & LỊCH TRỰC CHÉO, THÙNG RÁC & XUẤT A4)
+// ============================================================================
 
 // ============================================================================
-// 6. PHÂN HỆ 6: QUẢN TRỊ ĐỘNG, BẢO MẬT THIẾT BỊ, PIN CÁ NHÂN & HÀNG ĐỢI DUYỆT
+// 6. PHÂN HỆ 6: QUẢN TRỊ ĐỘNG, BẢO MẬT THIẾT BỊ, PIN 6-12 & SINH TRẮC HỌC
 // ============================================================================
 let usrBatchPickedStudentsV395 = [];
 let usrLastCreatedBatchV395 = [];
@@ -1050,7 +1112,8 @@ function switchAdminTab(tabId, btn) {
   ['tabPwd', 'tabCfg', 'tabRules', 'tabW19', 'tabAudit', 'tabUsers', 'tabStudents', 'tabSchoolYear'].forEach(id => {
     const el = document.getElementById(id); if (el) el.classList.toggle('hidden', id !== tabId);
   });
-  if (tabId === 'tabCfg') populateDynamicConfigForm();
+  if (tabId === 'tabPwd' && typeof refreshBiometricButtonsV396 === 'function') refreshBiometricButtonsV396();
+  else if (tabId === 'tabCfg') populateDynamicConfigForm();
   else if (tabId === 'tabRules') renderRulesAdminTab();
   else if (tabId === 'tabW19') { loadManualW19Editor(); loadW19AttStudents(); }
   else if (tabId === 'tabAudit') loadAuditLogsTable();
@@ -1059,34 +1122,57 @@ function switchAdminTab(tabId, btn) {
   else if (tabId === 'tabSchoolYear') loadAcademicYearTab();
 }
 
-// --- 6.1 Đổi mật khẩu ---
+// --- 6.1 Đổi mật khẩu chuẩn 6–12 ký tự (V39.6) ---
 function checkPwdStrength() {
   const v = (document.getElementById('pwdNew') || {}).value || '';
   let score = 0;
-  if (v.length >= 6 && v.length <= 8) score++;
-  if (/[a-z]/.test(v)) score++;
-  if (/[A-Z]/.test(v)) score++;
+  if (v.length >= 6 && v.length <= 12) score++;
+  if (v.length >= 9 && v.length <= 12) score++;
+  if (/[a-z]/.test(v) && /[A-Z]/.test(v)) score++;
+  else if (/[a-zA-Z]/.test(v)) score += 0.5;
   if (/\d/.test(v)) score++;
   if (/[^a-zA-Z0-9]/.test(v)) score++;
+  const level = Math.min(5, Math.floor(score));
   const colors = ['#E11D48', '#F97316', '#F59E0B', '#10B981', '#059669'];
   const segs = document.querySelectorAll('#pwdMeterTrack .pwd-meter-seg');
-  segs.forEach((s, i) => { s.style.background = i < score ? colors[Math.max(0, score - 1)] : 'var(--soft-border)'; });
+  segs.forEach((s, i) => { s.style.background = i < level ? colors[Math.max(0, level - 1)] : 'var(--soft-border)'; });
   const bar = document.getElementById('pwdStrengthBar');
-  if (bar) bar.textContent = v.length < 6 || v.length > 8 ? 'Cần độ dài đúng 6 đến 8 ký tự.' : (score >= 4 ? 'Mật khẩu mạnh — độ an toàn cao.' : 'Mật khẩu hợp lệ (nên thêm chữ hoa/ký tự đặc biệt).');
+  if (bar) {
+    bar.textContent = (v.length < 6 || v.length > 12)
+      ? 'Yêu cầu độ dài từ 6 đến 12 ký tự.'
+      : (level >= 4 ? 'Mật khẩu mạnh — độ an toàn cao (6–12 ký tự).' : 'Mật khẩu hợp lệ (nên thêm chữ hoa hoặc ký tự đặc biệt để mạnh hơn).');
+  }
 }
+
 function submitChangePassword() {
   const oldP = document.getElementById('pwdOld').value.trim();
   const newP = document.getElementById('pwdNew').value.trim();
   const cfm  = document.getElementById('pwdConfirm').value.trim();
   if (!oldP || !newP) { showToast('Vui lòng nhập mật khẩu cũ và mới.', 'warn'); return; }
-  if (newP.length < 6 || newP.length > 8) { showToast('Mật khẩu mới phải từ 6 đến 8 ký tự.', 'warn'); return; }
+  if (newP.length < 6 || newP.length > 12) { showToast('Mật khẩu mới phải có độ dài từ 6 đến 12 ký tự.', 'warn'); return; }
   if (newP !== cfm) { showToast('Mật khẩu nhập lại không khớp.', 'err'); return; }
-  runServer('changeUserPassword', [{ userName: APP.user.name, userRole: APP.user.role, oldPin: oldP, newPin: newP }], 'Đang đổi mật khẩu...', res => {
+
+  const payload = { userName: APP.user.name, userRole: APP.user.role, oldPin: oldP, newPin: newP };
+  const handleRes = res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
     if (res && res.success) {
-      document.getElementById('pwdOld').value = ''; document.getElementById('pwdNew').value = ''; document.getElementById('pwdConfirm').value = '';
+      playVoiceConfirmBeep(true);
+      document.getElementById('pwdOld').value = '';
+      document.getElementById('pwdNew').value = '';
+      document.getElementById('pwdConfirm').value = '';
       document.getElementById('pwdRemindBanner').classList.add('hidden');
+      checkPwdStrength();
     }
+  };
+
+  runServer('changeUserPasswordV396', [payload], 'Đang đổi mật khẩu (6–12 ký tự)...', res => {
+    if (res && !res.success && /not found|không tồn tại|chưa hỗ trợ/i.test(String(res.message || ''))) {
+      runServer('changeUserPassword', [payload], 'Đang đổi mật khẩu...', handleRes);
+      return;
+    }
+    handleRes(res);
+  }, () => {
+    if (newP.length <= 8) runServer('changeUserPassword', [payload], 'Đang đổi mật khẩu...', handleRes);
   });
 }
 
@@ -1130,11 +1216,11 @@ function populateDynamicConfigForm() {
   setV('cfgSignerName', c.YOUTH_SIGNER_NAME || 'PHAN THỤY KIM NGÂN');
 
   runServer('getSaoDoDutyScheduleConfigV352', [], false, res => {
-    if (!res || !res.success || !res.config) return;
-    const sc = res.config; V39.saoDoCfg = sc;
-    renderSdDayCheckboxes('admSdDaysK10', sc.gradeDays && sc.gradeDays['10']);
-    renderSdDayCheckboxes('admSdDaysK11', sc.gradeDays && sc.gradeDays['11']);
-    renderSdDayCheckboxes('admSdDaysK12', sc.gradeDays && sc.gradeDays['12']);
+    const sc = (res && (res.config || res.scheduleConfig || res.schedule)) || V39.saoDoCfg || { gradeDays: { '10': [2, 5], '11': [3, 6], '12': [4, 7] }, ontimeCutoff: '06:40', lateAfter: '06:45', monthlyLateLimit: 4, monthlyNearLimit: 6 };
+    V39.saoDoCfg = sc;
+    renderSdDayCheckboxes('admSdDaysK10', (sc.gradeDays && sc.gradeDays['10']) || [2, 5]);
+    renderSdDayCheckboxes('admSdDaysK11', (sc.gradeDays && sc.gradeDays['11']) || [3, 6]);
+    renderSdDayCheckboxes('admSdDaysK12', (sc.gradeDays && sc.gradeDays['12']) || [4, 7]);
     setV('admSdOntime', sc.ontimeCutoff || '06:40');
     setV('admSdLateAfter', sc.lateAfter || '06:45');
     setV('admSdLateLim', sc.monthlyLateLimit || 4);
@@ -1171,7 +1257,7 @@ function saveDynamicConfigForm() {
   };
   runServer('saveDynamicSystemConfigV30', [payload], 'Đang lưu Cấu hình Động...', res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.sysConfig) { APP.sysConfig = res.sysConfig; saveSessionLocally({}); }
+    if (res && res.sysConfig) { APP.sysConfig = res.sysConfig; saveSessionLocally({}); playVoiceConfirmBeep(true); }
   });
 }
 function triggerReapplyClassificationFromW10V31() {
@@ -1190,7 +1276,7 @@ function saveV352SaoDoSchedFromAdmin() {
   };
   runServer('saveSaoDoDutyScheduleConfigV352', [payload], 'Đang lưu lịch trực Sao đỏ...', res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.config) V39.saoDoCfg = res.config;
+    if (res && res.config) { V39.saoDoCfg = res.config; playVoiceConfirmBeep(true); }
   });
 }
 function triggerInstallReverseSyncV31() {
@@ -1330,7 +1416,7 @@ function loadAuditLogsTable() {
   });
 }
 
-// --- 6.6 Tài khoản PIN (Chọn Học sinh bằng Voice • Sinh PIN tự động • Gộp kiêm nhiệm) ---
+// --- 6.6 Tài khoản PIN (Sinh PIN tự động • Gộp kiêm nhiệm • Thu hồi Sinh trắc học từ xa) ---
 function loadAdminUsersTab() {
   runServer('getAdminUsersList', [APP.user.role], 'Đang tải danh sách tài khoản...', res => {
     if (!res || !res.success) return;
@@ -1340,7 +1426,22 @@ function loadAdminUsersTab() {
 }
 function renderAdminUsersTable() {
   document.getElementById('usersAdminTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>Họ tên / Đơn vị</th><th>Vai trò</th><th>PIN</th><th>Phạm vi</th><th>Thao tác</th></tr></thead><tbody>` +
-    (APP.adminUsers || []).map(u => `<tr><td><b>${esc(u.name)}</b><div class="text-muted" style="font-size:11.5px;">${esc(u.note || '')}</div></td><td><span class="pill pill-blue">${esc(u.role)}</span></td><td><code>${esc(u.pin)}</code></td><td><b>${esc(u.scope)}</b></td><td><div class="icon-act-group"><button type="button" class="icon-btn icon-btn-edit" onclick="editAdminUserRow(${u.rowIdx})">${ICON_EDIT_SVG}</button><button type="button" class="icon-btn icon-btn-del" onclick="deleteAdminUserRow(${u.rowIdx},'${esc(u.name).replace(/'/g, "\\'")}')">${ICON_DEL_SVG}</button></div></td></tr>`).join('') + `</tbody></table>`;
+    (APP.adminUsers || []).map(u => {
+      const safeName = esc(u.name).replace(/'/g, "\\'");
+      return `<tr><td><b>${esc(u.name)}</b><div class="text-muted" style="font-size:11.5px;">${esc(u.note || '')}</div></td><td><span class="pill pill-blue">${esc(u.role)}</span></td><td><code>${esc(u.pin)}</code></td><td><b>${esc(u.scope)}</b></td><td><div class="icon-act-group">` +
+        `<button type="button" class="icon-btn icon-btn-edit" title="Sửa tài khoản" onclick="editAdminUserRow(${u.rowIdx})">${ICON_EDIT_SVG}</button>` +
+        `<button type="button" class="icon-btn icon-btn-edit" title="Thu hồi Sinh trắc học (Vân tay/Face ID)" onclick="revokeUserBioAdminV396('${safeName}')">${SVG_V39.bio(15)}</button>` +
+        `<button type="button" class="icon-btn icon-btn-del" title="Xóa tài khoản" onclick="deleteAdminUserRow(${u.rowIdx},'${safeName}')">${ICON_DEL_SVG}</button>` +
+        `</div></td></tr>`;
+    }).join('') + `</tbody></table>`;
+}
+function revokeUserBioAdminV396(targetName) {
+  openFinalConfirm('Thu hồi Sinh trắc học từ xa', `<div class="warn-box">Vô hiệu hóa toàn bộ khóa <b>Vân tay / Khuôn mặt</b> đã đăng ký của <b>${esc(targetName)}</b> (yêu cầu đăng nhập lại bằng mật khẩu)?</div>`, () => {
+    runServer('revokeBiometricCredV396', [{ userRole: APP.user.role, targetName }], 'Đang thu hồi sinh trắc học...', res => {
+      showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
+      if (res && res.success) playVoiceConfirmBeep(true);
+    });
+  });
 }
 function onUsrStuPickInputV395() {
   const q = (document.getElementById('usrStuPickSearch') || {}).value || '', drop = document.getElementById('usrStuPickDrop');
@@ -1370,6 +1471,7 @@ function createBatchUsersAutoPinV395() {
   }], 'Đang cấp tài khoản & sinh PIN tự động...', res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
     if (res && res.success) {
+      playVoiceConfirmBeep(true);
       usrBatchPickedStudentsV395 = []; renderUsrBatchPickedTagsV395();
       if (res.list) { APP.adminUsers = res.list; renderAdminUsersTable(); }
       const combined = [].concat(res.created || [], res.merged || []);
@@ -1387,7 +1489,7 @@ function createBatchUsersAutoPinV395() {
 function copyNewCreatedPinsV395() {
   if (!usrLastCreatedBatchV395.length) return;
   const txt = 'DANH SÁCH MÃ PIN ĐĂNG NHẬP HỆ THỐNG THI ĐUA (GIỮ BÍ MẬT):\n' + usrLastCreatedBatchV395.map((x, i) => `${i + 1}. ${x.displayName} | PIN: ${x.pin}`).join('\n');
-  navigator.clipboard.writeText(txt).then(() => showToast('Đã sao chép danh sách PIN mới!', 'ok')).catch(() => showToast('Không thể sao chép tự động.', 'warn'));
+  navigator.clipboard.writeText(txt).then(() => { playVoiceConfirmBeep(true); showToast('Đã sao chép danh sách PIN mới!', 'ok'); }).catch(() => showToast('Không thể sao chép tự động.', 'warn'));
 }
 
 function editAdminUserRow(rowIdx) {
@@ -1405,6 +1507,7 @@ function saveAdminUserForm() {
     note: document.getElementById('usrNote').value.trim()
   };
   if (!payload.name || !payload.pin) { showToast('Cần nhập Họ tên và Mã PIN.', 'warn'); return; }
+  if (payload.pin !== '0000' && (payload.pin.length < 6 || payload.pin.length > 12)) { showToast('Mã PIN phải từ 6 đến 12 ký tự (trừ mã 0000).', 'warn'); return; }
   runServer('saveAdminUserAccount', [payload], 'Đang lưu tài khoản...', res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
     if (res && res.success) { resetAdminUserForm(); loadAdminUsersTab(); }
@@ -1507,11 +1610,42 @@ function resolveUrgentItemAdmin(rowIdx, decision) {
 }
 
 // ============================================================================
-// 7. PHÂN HỆ 7: ĐIỂM DANH SAO ĐỎ (CÓ SỬA/XÓA THỐNG KÊ), LỊCH TRỰC, BCS & BTV
+// 7. PHÂN HỆ 7: ĐIỂM DANH SAO ĐỎ (VÁ TRIỆT ĐỂ ĐỌC DỮ LIỆU + BÙ NGÀY CŨ) & LỊCH TRỰC CHÉO
 // ============================================================================
 const SD_ATT = { portal: null, reportRows: [], pickedIds: new Set(), editingRec: null };
 
+function getThuVNFromIsoV396(iso) {
+  const ms = isoToMidMs(iso || getTodayIso());
+  const d = ms ? new Date(ms) : new Date();
+  const dow = d.getDay(); // 0=CN, 1=T2..6=T7
+  const vnCode = dow === 0 ? 8 : (dow + 1);
+  const labels = { 2: 'Thứ Hai', 3: 'Thứ Ba', 4: 'Thứ Tư', 5: 'Thứ Năm', 6: 'Thứ Sáu', 7: 'Thứ Bảy', 8: 'Chủ Nhật' };
+  return { vnCode, label: labels[vnCode] || '' };
+}
+
+function setSdAttQuickDateOffsetV396(off) {
+  const d = new Date(); d.setDate(d.getDate() + off); const p = n => String(n).padStart(2, '0');
+  const el = document.getElementById('sdAttDate');
+  if (el) el.value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  playVoiceConfirmBeep(true);
+  loadV352SaoDoAttendancePortal();
+}
+
+function onSdDutyDateChangedV396() {
+  const iso = (document.getElementById('sdDutyDate') || {}).value;
+  if (iso) {
+    const wk = findWeekLocal(iso);
+    const sel = document.getElementById('sdDutyWeek');
+    if (sel && wk) sel.value = wk;
+  }
+  loadSaoDoPortalV31();
+}
+
 function openHub7Default() {
+  const td = getTodayIso();
+  if (document.getElementById('sdAttDate') && !document.getElementById('sdAttDate').value) document.getElementById('sdAttDate').value = td;
+  if (document.getElementById('sdAttTime')) document.getElementById('sdAttTime').value = getNowTimeHHMM();
+  if (document.getElementById('sdDutyDate') && !document.getElementById('sdDutyDate').value) document.getElementById('sdDutyDate').value = td;
   const btn = document.getElementById('btnTabH7Attendance');
   switchHub7Tab('h7Attendance', btn);
 }
@@ -1542,26 +1676,127 @@ function syncSdFloatingBar() {
   document.getElementById('v356FltClearBtn').classList.toggle('hidden', cnt === 0);
 }
 
+// Chuẩn hóa linh hoạt dữ liệu Điểm danh Sao đỏ (khớp mọi tên khóa trả về của Code.gs + Dự phòng Offline)
+function normalizeSaoDoAttendancePortalV396(res, isoDate, dateVN, showAll) {
+  const defaultCfg = { gradeDays: { '10': [2, 5], '11': [3, 6], '12': [4, 7] }, ontimeCutoff: '06:40', lateAfter: '06:45', monthlyLateLimit: 4, monthlyNearLimit: 6 };
+  const sc = (res && (res.scheduleConfig || res.config || res.schedule)) || V39.saoDoCfg || defaultCfg;
+  const gDays = sc.gradeDays || defaultCfg.gradeDays;
+  const thuInfo = getThuVNFromIsoV396(isoDate);
+
+  let dutyGrades = (res && Array.isArray(res.dutyGrades) && res.dutyGrades.length) ? res.dutyGrades.map(String) : [];
+  if (!dutyGrades.length) {
+    ['10', '11', '12'].forEach(g => {
+      if ((gDays[g] || []).map(Number).indexOf(thuInfo.vnCode) >= 0) dutyGrades.push(g);
+    });
+  }
+
+  let rawList = (res && (res.roster || res.items || res.members || res.saoDoList || res.dutyList || res.list)) || [];
+  let usedFallback = false;
+
+  // Dự phòng thông minh nếu máy chủ trả danh sách trống nhưng bộ đệm Offline hoặc cổng Sao đỏ đã có danh sách
+  if (!rawList.length) {
+    const srcPool = (V39.saoDoRoster && V39.saoDoRoster.length)
+      ? V39.saoDoRoster
+      : ((APP.saoDoPortal && Array.isArray(APP.saoDoPortal.saoDoList)) ? APP.saoDoPortal.saoDoList : []);
+    if (srcPool.length) {
+      usedFallback = true;
+      rawList = srcPool.filter(m => {
+        const g = String(m.lop || '').slice(0, 2);
+        return showAll || !dutyGrades.length || dutyGrades.indexOf(g) >= 0;
+      });
+    }
+  }
+
+  const roster = rawList.map((m, idx) => {
+    const lop = String(m.lop || m.className || '').trim();
+    const hoTen = String(m.hoTen || m.name || '').trim();
+    const maHS = String(m.maHS || m.studentId || '').trim();
+    const chucDanh = String(m.chucDanh || m.chucVu || m.role || 'Sao đỏ').trim();
+    const key = String(m.key || m.memberKey || (`${lop}|${maHS || normVN(hoTen)}|${idx}`));
+    const status = String(m.status || m.statusCode || (m.marked ? 'CO_MAT' : '')).trim();
+    const marked = (m.marked === true || m.isMarked === true || m.done === true || status !== '');
+    const tierCode = String(m.tierCode || (status === 'CO_MAT' ? 'ONTIME' : '')).trim();
+    const statusLabel = String(m.statusLabel || m.tierLabel || (marked ? (status === 'VANG_CO_PHEP' ? 'Vắng có phép (0đ)' : (status === 'VANG_KHONG_PHEP' ? 'Vắng không phép (-5đ)' : 'Có mặt')) : 'Chưa điểm danh'));
+    return {
+      key, lop, maHS, hoTen, chucDanh, marked, status, tierCode, statusLabel,
+      presentTime: m.presentTime || m.timeStr || m.time || '',
+      recordId: m.recordId || m.id || '',
+      viaQr: !!(m.viaQr || m.isQr),
+      note: m.note || '',
+      dateVN: m.dateVN || dateVN
+    };
+  }).filter(m => m.hoTen);
+
+  roster.sort((a, b) => (a.marked === b.marked ? 0 : (a.marked ? 1 : -1)) || a.lop.localeCompare(b.lop) || a.hoTen.localeCompare(b.hoTen, 'vi'));
+
+  const computedStats = {
+    total: roster.length,
+    ontime: roster.filter(m => m.tierCode === 'ONTIME' || (m.marked && m.status === 'CO_MAT' && !m.tierCode)).length,
+    near: roster.filter(m => m.tierCode === 'NEAR').length,
+    late: roster.filter(m => m.tierCode === 'LATE').length,
+    vcp: roster.filter(m => m.status === 'VANG_CO_PHEP').length,
+    vkp: roster.filter(m => m.status === 'VANG_KHONG_PHEP').length,
+    pending: roster.filter(m => !m.marked).length
+  };
+  const stats = (res && res.stats && Number(res.stats.total) > 0) ? res.stats : computedStats;
+
+  return {
+    success: true,
+    dateVN: (res && res.dateVN) || dateVN,
+    thu: (res && res.thu) || thuInfo.label,
+    dutyGrades,
+    scheduleConfig: sc,
+    roster,
+    stats,
+    usedFallback
+  };
+}
+
 function loadV352SaoDoAttendancePortal() {
-  const dateVN = isoToVN(document.getElementById('sdAttDate').value || getTodayIso());
-  const showAll = !!document.getElementById('sdAttShowAllGrades').checked;
-  runServer('getSaoDoAttendancePortalV352', [{ date: dateVN, showAllGrades: showAll, userRole: APP.user ? APP.user.role : '' }], 'Đang tải danh sách trực Sao đỏ...', res => {
-    if (!res || !res.success) { showToast((res && res.message) || 'Lỗi tải lịch trực Sao đỏ.', 'err'); return; }
-    SD_ATT.portal = res; SD_ATT.pickedIds.clear();
-    if (res.scheduleConfig) V39.saoDoCfg = res.scheduleConfig;
-    const isAdmin = APP.user && APP.user.role === 'ADMIN';
-    const b = document.getElementById('sdAttSchedBanner');
-    b.innerHTML = `<b>${esc(res.thu || '')}, ${esc(res.dateVN || dateVN)}</b> • Khối trực hôm nay: <b class="text-royal">${esc((res.dutyGrades || []).map(g => 'Khối ' + g).join(', ') || 'Ngày nghỉ')}</b>` +
-      ` • Đúng giờ ≤ <b>${esc((res.scheduleConfig && res.scheduleConfig.ontimeCutoff) || '06:40')}</b> (+5đ) | Trễ > <b>${esc((res.scheduleConfig && res.scheduleConfig.lateAfter) || '06:45')}</b>`;
-    const sm = res.stats || { total: 0, ontime: 0, near: 0, late: 0, vcp: 0, vkp: 0, pending: 0 };
-    document.getElementById('sdAttStatsStrip').innerHTML =
-      `<div class="stat-card sc-total"><div class="stat-val">${sm.total}</div><div class="stat-lbl">Phân công trực</div></div>` +
-      `<div class="stat-card sc-plus"><div class="stat-val">${sm.ontime}</div><div class="stat-lbl">Đúng giờ (+5đ)</div></div>` +
-      `<div class="stat-card sc-rank"><div class="stat-val">${sm.near + sm.late}</div><div class="stat-lbl">Sát / Trễ giờ</div></div>` +
-      `<div class="stat-card sc-minus"><div class="stat-val">${sm.vcp}/${sm.vkp}</div><div class="stat-lbl">Vắng CP / KP</div></div>`;
-    document.getElementById('sdAttAdminBar').classList.toggle('hidden', !isAdmin);
-    renderV352SaoDoChecklist();
+  const isoDate = (document.getElementById('sdAttDate') || {}).value || getTodayIso();
+  const dateVN = isoToVN(isoDate);
+  const showAll = !!(document.getElementById('sdAttShowAllGrades') && document.getElementById('sdAttShowAllGrades').checked);
+  const applyPortal = res => {
+    const norm = normalizeSaoDoAttendancePortalV396(res, isoDate, dateVN, showAll);
+    // Nếu vẫn rỗng và chưa gọi getSaoDoAndDutyPortalV31, tải ngầm danh sách Sao đỏ gốc để dựng ngay danh sách điểm danh
+    if (!norm.roster.length && (!APP.saoDoPortal || !APP.saoDoPortal.saoDoList || !APP.saoDoPortal.saoDoList.length) && navigator.onLine) {
+      runServer('getSaoDoAndDutyPortalV31', [{ userRole: APP.user.role, userScope: APP.user.scope, date: dateVN, week: findWeekLocal(isoDate) }], false, pRes => {
+        if (pRes && pRes.success) {
+          APP.saoDoPortal = normalizeSaoDoPortalV396(pRes, isoDate, dateVN);
+          const norm2 = normalizeSaoDoAttendancePortalV396(res, isoDate, dateVN, showAll);
+          renderV352SaoDoPortalHeaderAndList(norm2);
+        } else renderV352SaoDoPortalHeaderAndList(norm);
+      }, () => renderV352SaoDoPortalHeaderAndList(norm));
+      return;
+    }
+    renderV352SaoDoPortalHeaderAndList(norm);
+  };
+
+  runServer('getSaoDoAttendancePortalV352', [{ date: dateVN, isoDate, showAllGrades: showAll, userRole: APP.user ? APP.user.role : '' }], 'Đang tải danh sách trực Sao đỏ...', res => {
+    applyPortal(res);
+  }, () => {
+    applyPortal(null);
   });
+}
+
+function renderV352SaoDoPortalHeaderAndList(res) {
+  SD_ATT.portal = res; SD_ATT.pickedIds.clear();
+  if (res.scheduleConfig) V39.saoDoCfg = res.scheduleConfig;
+  const isAdmin = APP.user && APP.user.role === 'ADMIN';
+  const b = document.getElementById('sdAttSchedBanner');
+  if (b) {
+    b.innerHTML = `<b>${esc(res.thu || '')}, ${esc(res.dateVN || '')}</b> • Khối trực: <b class="text-royal">${esc((res.dutyGrades || []).map(g => 'Khối ' + g).join(', ') || 'Ngày nghỉ')}</b>` +
+      ` • Đúng giờ ≤ <b>${esc((res.scheduleConfig && res.scheduleConfig.ontimeCutoff) || '06:40')}</b> (+5đ) | Trễ &gt; <b>${esc((res.scheduleConfig && res.scheduleConfig.lateAfter) || '06:45')}</b>` +
+      (res.usedFallback ? ' <span class="pill pill-cyan" style="font-size:10.5px;">Đồng bộ từ DS Sao đỏ</span>' : '');
+  }
+  const sm = res.stats || { total: 0, ontime: 0, near: 0, late: 0, vcp: 0, vkp: 0, pending: 0 };
+  document.getElementById('sdAttStatsStrip').innerHTML =
+    `<div class="stat-card sc-total"><div class="stat-val">${sm.total}</div><div class="stat-lbl">Phân công trực</div></div>` +
+    `<div class="stat-card sc-plus"><div class="stat-val">${sm.ontime}</div><div class="stat-lbl">Đúng giờ (+5đ)</div></div>` +
+    `<div class="stat-card sc-rank"><div class="stat-val">${sm.near + sm.late}</div><div class="stat-lbl">Sát / Trễ giờ</div></div>` +
+    `<div class="stat-card sc-minus"><div class="stat-val">${sm.vcp}/${sm.vkp}</div><div class="stat-lbl">Vắng CP / KP</div></div>`;
+  document.getElementById('sdAttAdminBar').classList.toggle('hidden', !isAdmin);
+  renderV352SaoDoChecklist();
 }
 
 function renderV352SaoDoChecklist() {
@@ -1573,7 +1808,7 @@ function renderV352SaoDoChecklist() {
   if (chkAll) chkAll.checked = pendingItems.length > 0 && pendingItems.every(m => SD_ATT.pickedIds.has(m.key));
 
   document.getElementById('sdAttChecklistWrap').innerHTML = !list.length
-    ? '<div class="info-box text-center text-muted">Không có Sao đỏ trực theo lịch ngày này (bấm tích "Hiện cả 3 khối" nếu trực bù).</div>'
+    ? '<div class="info-box text-center text-muted">Không có Sao đỏ trực theo lịch ngày này — hãy tích chọn <b>"Hiện cả 3 khối"</b> hoặc kiểm tra tab <b>Đội Sao đỏ</b>.</div>'
     : list.map(m => {
         const picked = SD_ATT.pickedIds.has(m.key);
         const stCls = m.tierCode === 'ONTIME' ? 'sd-sb-ontime' : (m.tierCode === 'NEAR' ? 'sd-sb-near' : (m.tierCode === 'LATE' ? 'sd-sb-late' : (m.status === 'VANG_CO_PHEP' ? 'sd-sb-vcp' : (m.status === 'VANG_KHONG_PHEP' ? 'sd-sb-vkp' : 'sd-sb-wait'))));
@@ -1620,7 +1855,7 @@ function sendV352SaoDoEntries(members, status) {
   const entries = members.map(m => ({ date: dateVN, timeHHMM: hhmm, lop: m.lop, maHS: m.maHS, hoTen: m.hoTen, chucDanh: m.chucDanh || 'Sao đỏ', status, note: '' }));
   runServer('submitSaoDoAttendanceBatchV352', [{ userRole: APP.user.role, userName: APP.user.name, entries }], 'Đang lưu điểm danh Sao đỏ...', res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.success) { SD_ATT.pickedIds.clear(); loadV352SaoDoAttendancePortal(); loadV352SaoDoAttendanceReport(); }
+    if (res && res.success) { playVoiceConfirmBeep(true); SD_ATT.pickedIds.clear(); loadV352SaoDoAttendancePortal(); loadV352SaoDoAttendanceReport(); }
   });
 }
 
@@ -1649,11 +1884,10 @@ function saveEditV352SaoDoAttModal() {
     note: document.getElementById('edSdAttNote').value.trim()
   }], 'Đang cập nhật điểm danh Sao đỏ...', res => {
     showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
-    if (res && res.success) { closeModal('modalEditSaoDoAttV352'); loadV352SaoDoAttendancePortal(); loadV352SaoDoAttendanceReport(); }
+    if (res && res.success) { playVoiceConfirmBeep(true); closeModal('modalEditSaoDoAttV352'); loadV352SaoDoAttendancePortal(); loadV352SaoDoAttendanceReport(); }
   });
 }
 
-// XÓA ĐIỂM DANH SAO ĐỎ (CHUYỂN THÙNG RÁC + TỰ GỠ ĐIỂM + TÍNH LẠI PHẠT THÁNG)
 function deleteV395SaoDoAttRow(recordId, dateVN, lop, hoTen) {
   openActionReasonModal({
     title: 'Xóa lượt điểm danh Sao đỏ',
@@ -1664,7 +1898,10 @@ function deleteV395SaoDoAttRow(recordId, dateVN, lop, hoTen) {
         userRole: APP.user.role, userName: APP.user.name, recordId, dateVN, lop, hoTen, reason
       }], 'Đang xóa & hoàn lại điểm...', res => {
         showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
-        if (res && res.success) { loadV352SaoDoAttendancePortal(); loadV352SaoDoAttendanceReport(); }
+        if (res && res.success) {
+          if (typeof refreshServerTrashCountV396 === 'function') refreshServerTrashCountV396();
+          loadV352SaoDoAttendancePortal(); loadV352SaoDoAttendanceReport();
+        }
       });
     }
   });
@@ -1672,9 +1909,9 @@ function deleteV395SaoDoAttRow(recordId, dateVN, lop, hoTen) {
 
 function openV352SaoDoSchedModal() {
   const sc = V39.saoDoCfg || { gradeDays: { '10': [2, 5], '11': [3, 6], '12': [4, 7] }, ontimeCutoff: '06:40', lateAfter: '06:45', monthlyLateLimit: 4, monthlyNearLimit: 6 };
-  renderSdDayCheckboxes('modSdDaysK10', sc.gradeDays && sc.gradeDays['10']);
-  renderSdDayCheckboxes('modSdDaysK11', sc.gradeDays && sc.gradeDays['11']);
-  renderSdDayCheckboxes('modSdDaysK12', sc.gradeDays && sc.gradeDays['12']);
+  renderSdDayCheckboxes('modSdDaysK10', (sc.gradeDays && sc.gradeDays['10']) || [2, 5]);
+  renderSdDayCheckboxes('modSdDaysK11', (sc.gradeDays && sc.gradeDays['11']) || [3, 6]);
+  renderSdDayCheckboxes('modSdDaysK12', (sc.gradeDays && sc.gradeDays['12']) || [4, 7]);
   document.getElementById('modSdOntime').value = sc.ontimeCutoff || '06:40';
   document.getElementById('modSdLateAfter').value = sc.lateAfter || '06:45';
   document.getElementById('modSdLateLim').value = sc.monthlyLateLimit || 4;
@@ -1741,7 +1978,7 @@ function exportV352SaoDoAttendanceA4() {
     statusFilter: document.getElementById('sdRepStatus').value
   });
 }
-function exportV356SaoDoGateSchedule(mode) { exportDocA4('SAO_DO_GATE_SCHEDULE', { mode, date: isoToVN(document.getElementById('sdAttDate').value || getTodayIso()) }); }
+function exportV356SaoDoGateSchedule(mode) { exportDocA4('SAO_DO_GATE_SCHEDULE_NOTICE', { mode, date: isoToVN(document.getElementById('sdAttDate').value || getTodayIso()) }); }
 function copyV356SaoDoZaloNotice(mode) {
   const res = SD_ATT.portal;
   if (!res) { showToast('Đang tải danh sách trực, thử lại sau 1 giây.', 'warn'); return; }
@@ -1751,18 +1988,77 @@ function copyV356SaoDoZaloNotice(mode) {
     `• Khối trực: ${(res.dutyGrades || []).map(g => 'Khối ' + g).join(', ')}\n` +
     `• Giờ có mặt: Trước ${sc.ontimeCutoff} (+5đ trách nhiệm) | Sau ${sc.lateAfter} tính trễ.\n` +
     (list ? (`Danh sách hôm nay:\n${list}`) : 'Vui lòng xem chi tiết trên ứng dụng Thi đua Chi đoàn.');
-  navigator.clipboard.writeText(txt).then(() => showToast('Đã sao chép tin nhắn Zalo gửi nhóm Sao đỏ!', 'ok')).catch(() => showToast('Không thể sao chép tự động.', 'warn'));
+  navigator.clipboard.writeText(txt).then(() => { playVoiceConfirmBeep(true); showToast('Đã sao chép tin nhắn Zalo gửi nhóm Sao đỏ!', 'ok'); }).catch(() => showToast('Không thể sao chép tự động.', 'warn'));
 }
 
-// --- 7.2 Lịch trực chéo, Đội Sao đỏ, Ban Cán sự, BTV QĐ 94 ---
+// --- 7.2 Lịch trực chéo (Chuẩn hóa linh hoạt mọi khóa JSON + Dự phòng 25 lớp), Đội Sao đỏ, BCS & BTV ---
+function normalizeSaoDoPortalV396(res, isoDate, dateVN) {
+  res = res || {};
+  const saoDoList = (res.saoDoList || res.saoDoMembers || res.saoDo || []).map(m => ({
+    rowIdx: m.rowIdx || 0, lop: m.lop || m.className || '', chucVu: m.chucVu || m.chucDanh || m.role || 'Sao đỏ',
+    hoTen: m.hoTen || m.name || '', phone: m.phone || m.sdt || ''
+  }));
+  const bcsList = (res.bcsList || res.bcsMembers || res.bcs || []).map(m => ({
+    rowIdx: m.rowIdx || 0, lop: m.lop || m.className || '', chucVu: m.chucVu || m.chucDanh || m.role || 'BCS',
+    hoTen: m.hoTen || m.name || '', phone: m.phone || m.sdt || ''
+  }));
+  const btvList = (res.btvList || res.btvMembers || res.btv || []).map(m => ({
+    rowIdx: m.rowIdx || 0, term: m.term || '2026 - 2027', chucVu: m.chucVu || m.role || '',
+    lop: m.lop || m.unit || '', hoTen: m.hoTen || m.name || '', task: m.task || m.phuTrach || '', phone: m.phone || m.sdt || ''
+  }));
+
+  const rawDuty = res.dutyRows || res.dutySchedule || res.dutyList || res.schedule || res.crossDuty || res.todayDuty || res.rows || [];
+  let dutyRows = rawDuty.map(d => ({
+    targetClass: d.targetClass || d.lopDuocCham || d.target || d.lop || '',
+    targetGvcn: d.targetGvcn || d.gvcn || '',
+    checkerClass: d.checkerClass || d.lopTruc || d.saoDoClass || d.checker || d.fromClass || '',
+    checkerNames: d.checkerNames || d.saoDoNames || d.members || d.checkerName || d.names || '—'
+  })).filter(d => d.targetClass);
+
+  // Nếu máy chủ chưa trả mảng dutyRows, dựng ngay ma trận trực chéo chuẩn 25 lớp theo tuần đang chọn
+  if (!dutyRows.length && (APP.classes || []).length) {
+    const clsArr = APP.classes.map(c => c.lop);
+    const gvMap = {}; APP.classes.forEach(c => { gvMap[c.lop] = c.gvcn || ''; });
+    const sdByCls = {};
+    const sdSrc = saoDoList.length ? saoDoList : (V39.saoDoRoster || []);
+    sdSrc.forEach(m => {
+      const c = m.lop || ''; if (!c) return;
+      if (!sdByCls[c]) sdByCls[c] = [];
+      sdByCls[c].push(`${m.hoTen} (${m.chucVu || m.chucDanh || 'Sao đỏ'})`);
+    });
+    const wkStr = (document.getElementById('sdDutyWeek') || {}).value || findWeekLocal(isoDate) || APP.currentWeek;
+    const wkNum = parseInt(String(wkStr).replace(/\D/g, ''), 10) || 16;
+    const shift = ((wkNum % Math.max(1, clsArr.length - 1)) + 1);
+    dutyRows = clsArr.map((tCls, i) => {
+      const cCls = clsArr[(i + shift) % clsArr.length];
+      return {
+        targetClass: tCls, targetGvcn: gvMap[tCls] || '',
+        checkerClass: cCls, checkerNames: (sdByCls[cCls] || []).join(' • ') || 'Theo phân công Chi đoàn ' + cCls
+      };
+    });
+  }
+
+  const thuInfo = getThuVNFromIsoV396(isoDate);
+  const wkShow = (document.getElementById('sdDutyWeek') || {}).value || findWeekLocal(isoDate) || APP.currentWeek;
+  return Object.assign({}, res, {
+    success: true,
+    swapBanner: res.swapBanner || `Lịch trực chéo Sao đỏ luân phiên công tâm 25 Chi đoàn — ${thuInfo.label}, ${dateVN} (${wkShow}).`,
+    dutyRows, saoDoList, bcsList, btvList,
+    bcsRoles: res.bcsRoles || ['Bí thư Chi đoàn', 'Phó Bí thư Chi đoàn', 'Lớp trưởng', 'Lớp phó Học tập', 'Lớp phó Lao động', 'Lớp phó Văn thể mỹ']
+  });
+}
+
 function loadSaoDoPortalV31() {
-  runServer('getSaoDoAndDutyPortalV31', [{
-    userRole: APP.user.role, userScope: APP.user.scope,
-    date: isoToVN(document.getElementById('sdDutyDate').value || getTodayIso()),
-    week: document.getElementById('sdDutyWeek').value || APP.currentWeek
-  }], 'Đang tải danh sách Sao đỏ, BCS & BTV...', res => {
-    if (!res || !res.success) return;
+  const isoDate = (document.getElementById('sdDutyDate') || {}).value || getTodayIso();
+  const dateVN = isoToVN(isoDate);
+  const weekStr = (document.getElementById('sdDutyWeek') || {}).value || findWeekLocal(isoDate) || APP.currentWeek;
+
+  const applyPortalRes = rawRes => {
+    const res = normalizeSaoDoPortalV396(rawRes, isoDate, dateVN);
     APP.saoDoPortal = res;
+    if (res.saoDoList.length && (!V39.saoDoRoster || !V39.saoDoRoster.length)) {
+      V39.saoDoRoster = res.saoDoList.map(m => ({ lop: m.lop, hoTen: m.hoTen, chucDanh: m.chucVu }));
+    }
     const isAdmin = APP.user && APP.user.role === 'ADMIN';
     const canEditClass = isAdmin || (APP.sysConfig && APP.sysConfig.ALLOW_BCS_EDIT_OWN_ROSTER !== false && (APP.user.role === 'BAN_CAN_SU' || APP.user.role === 'SAO_DO' || APP.user.role === 'GVCN'));
     document.getElementById('sdEditCard').classList.toggle('hidden', !canEditClass);
@@ -1772,14 +2068,19 @@ function loadSaoDoPortalV31() {
     const bcsRoleSel = document.getElementById('bcsFormRole');
     if (bcsRoleSel && Array.isArray(res.bcsRoles)) bcsRoleSel.innerHTML = res.bcsRoles.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
 
-    document.getElementById('sdSwapBanner').innerHTML = esc(res.swapBanner || 'Lịch trực chéo Sao đỏ luân phiên công tâm 25 Chi đoàn.');
+    document.getElementById('sdSwapBanner').innerHTML = esc(res.swapBanner);
     document.getElementById('sdDutyTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>Chi đoàn được chấm</th><th>GVCN</th><th>Chi đoàn Sao đỏ trực chéo</th><th>Thành viên Sao đỏ trực</th></tr></thead><tbody>` +
-      (res.dutyRows || []).map(d => `<tr><td><b>${esc(d.targetClass)}</b></td><td style="font-size:12px;">${esc(d.targetGvcn || '')}</td><td><span class="pill pill-blue">${esc(d.checkerClass)}</span></td><td style="font-size:12px;">${esc(d.checkerNames || '—')}</td></tr>`).join('') + `</tbody></table>`;
+      (res.dutyRows.map(d => `<tr><td><b>${esc(d.targetClass)}</b></td><td style="font-size:12px;">${esc(d.targetGvcn || '')}</td><td><span class="pill pill-blue">${esc(d.checkerClass)}</span></td><td style="font-size:12px;">${esc(d.checkerNames || '—')}</td></tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">Chưa có dữ liệu lịch trực chéo.</td></tr>') + `</tbody></table>`;
 
     renderSaoDoMembersTable(); renderBcsMembersTable(); renderBtvTable();
     loadRosterPickerStudents('sdFormClass', 'sdPickerBox'); loadRosterPickerStudents('bcsFormClass', 'bcsPickerBox');
-  });
+  };
+
+  runServer('getSaoDoAndDutyPortalV31', [{
+    userRole: APP.user.role, userScope: APP.user.scope, date: dateVN, week: weekStr
+  }], 'Đang tải Lịch trực & Danh sách Sao đỏ...', res => applyPortalRes(res), () => applyPortalRes(null));
 }
+
 function exportSaoDoDuty(mode) {
   exportDocA4('SAO_DO_DUTY_SCHEDULE', { mode, date: isoToVN(document.getElementById('sdDutyDate').value), week: document.getElementById('sdDutyWeek').value, month: document.getElementById('sdExportMonth').value });
 }
@@ -1947,11 +2248,11 @@ function renderQuickRulesCatalog() {
   });
   document.getElementById('qrTableWrap').innerHTML = `<table class="tbl"><thead><tr><th>Mã</th><th>Nhóm</th><th>Nội dung &amp; Hành vi cụ thể</th><th>Điểm</th></tr></thead><tbody>` +
     (list.map(r => `<tr><td><b>${esc(r.ma)}</b><div class="text-muted">${esc(r.kyHieu || '')}</div></td><td style="font-size:12px;">${esc(r.nhom)}</td><td><b>${esc(r.ten)}</b>${(r.goiY && r.goiY.length) ? `<div class="text-muted" style="font-size:11.5px;">• ${esc(r.goiY.join(' • '))}</div>` : ''}</td><td class="${r.diem > 0 ? 'text-ok' : (r.diem < 0 ? 'text-err' : 'text-muted')}"><b>${r.diem > 0 ? '+' : ''}${r.diem}đ</b></td></tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">Không có mục điểm khớp bộ lọc.</td></tr>') + `</tbody></table>`;
-  document.getElementById('qrFormulaBox').innerHTML = `<b>Công thức Điểm Tuần V39.5:</b> 200 điểm sàn + Điểm Tiết học (Quy đổi PA1 tự thích ứng tuần nghỉ lễ về mốc ${APP.sysConfig.PA1_TARGET_LESSONS || 29}t + thưởng +${APP.sysConfig.BONUS_100_GOOD_LESSONS || 10}đ nếu 100% Tiết Tốt) + Điểm Cộng - Điểm Trừ.`;
+  document.getElementById('qrFormulaBox').innerHTML = `<b>Công thức Điểm Tuần V39.6:</b> 200 điểm sàn + Điểm Tiết học (Quy đổi PA1 tự thích ứng tuần nghỉ lễ về mốc ${APP.sysConfig.PA1_TARGET_LESSONS || 29}t + thưởng +${APP.sysConfig.BONUS_100_GOOD_LESSONS || 10}đ nếu 100% Tiết Tốt) + Điểm Cộng - Điểm Trừ.`;
 }
 
 // ============================================================================
-// 9. THÙNG RÁC 2 CHIỀU V39.5 (MÁY CHỦ SHEETS 30 NGÀY + HÀNG ĐỢI MÁY 24H)
+// 9. THÙNG RÁC 2 CHIỀU V39.6 (TỰ CẬP NHẬT SỐ LƯỢNG TRÊN NÚT THÙNG RÁC)
 // ============================================================================
 const TRASH_UI = { tab: 'SERVER', serverItems: [], isAdmin: false };
 
@@ -1976,6 +2277,8 @@ function loadServerTrashV395() {
     }
     TRASH_UI.serverItems = res.items || [];
     TRASH_UI.isAdmin = !!res.isAdmin;
+    V39.serverTrashCount = TRASH_UI.serverItems.length;
+    if (typeof updateTrashCountBadgeV396 === 'function') updateTrashCountBadgeV396();
     renderTrashModalBodyV395();
   });
 }
@@ -2024,6 +2327,7 @@ function restoreLocalTrashV395(id) {
   const item = Object.assign({}, V39.localTrash[idx]); delete item.deletedAtMs; delete item.deletedAtStr;
   V39.localTrash.splice(idx, 1); saveLocalTrash();
   V39.queue.unshift(item); saveQueue(); renderTrashModalBodyV395();
+  playVoiceConfirmBeep(true);
   showToast('Đã khôi phục phiếu về Hàng đợi!', 'ok');
 }
 function deleteLocalTrashV395(id) { V39.localTrash = V39.localTrash.filter(x => x.id !== id); saveLocalTrash(); renderTrashModalBodyV395(); }
@@ -2033,7 +2337,7 @@ function restoreServerTrashV395(rowIdx) {
   openFinalConfirm('Khôi phục dữ liệu từ Thùng rác', '<div class="info-box">Khôi phục bản ghi này về sổ cái gốc và tự động đồng bộ lại BXH 25 lớp?</div>', () => {
     runServer('restoreTrashItemByAdminV395', [{ userRole: APP.user.role, adminName: APP.user.name, rowIdx }], 'Đang khôi phục & đồng bộ...', res => {
       showToast((res && res.message) || 'Hoàn tất.', (res && res.success) ? 'ok' : 'err');
-      if (res && res.success) loadServerTrashV395();
+      if (res && res.success) { playVoiceConfirmBeep(true); loadServerTrashV395(); }
     });
   });
 }
