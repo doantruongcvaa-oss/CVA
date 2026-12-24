@@ -3428,3 +3428,73 @@ window.V39_CORE = {
 
 window.APP = APP;
 window.V39 = V39;
+
+
+// === V39.6.3 PATCH: KHÓA CHỐNG VÒNG LẶP CẬP NHẬT LIÊN TỤC ===
+async function applyAppUpdateNowV395(targetBuild) {
+  showLoading('Đang cập nhật lên phiên bản mới nhất...', 'Phiên đăng nhập và Hàng đợi Offline vẫn được giữ nguyên 100%');
+  try {
+    const b = targetBuild || window._cvaLastRemoteBuild || '';
+    if (b) sessionStorage.setItem('CVA_UPD_TRIED_BUILD', String(b));
+  } catch (e) {}
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) {
+        try { if (r.waiting) r.waiting.postMessage({ type: 'SKIP_WAITING' }); await r.unregister(); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  setTimeout(() => {
+    const cleanUrl = window.location.origin + window.location.pathname + '?v=' + Date.now();
+    window.location.replace(cleanUrl);
+  }, 350);
+}
+
+async function checkAppUpdateV395(manualClick) {
+  if (IS_NATIVE_GAS || updateCheckInFlight) return;
+  if (!navigator.onLine) {
+    if (manualClick) showToast('Đang ngoại tuyến — không thể kiểm tra bản mới lúc này.', 'warn');
+    return;
+  }
+  updateCheckInFlight = true;
+  try {
+    const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('no-ver');
+    const info = await res.json();
+    const remoteBuild = String((info && info.build) || '').trim();
+    window._cvaLastRemoteBuild = remoteBuild;
+    const hasNew = !!(remoteBuild && remoteBuild !== String(APP_BUILD_ID).trim());
+    if (!hasNew) {
+      try { sessionStorage.removeItem('CVA_UPD_TRIED_BUILD'); } catch (e) {}
+      if (manualClick) showToast(`Bạn đang dùng phiên bản mới nhất (${APP_VER_SHORT})!`, 'ok');
+      return;
+    }
+    let triedBuild = '';
+    try { triedBuild = sessionStorage.getItem('CVA_UPD_TRIED_BUILD') || ''; } catch (e) {}
+    if (!manualClick && triedBuild === remoteBuild) {
+      const ban = document.getElementById('v395UpdateBanner');
+      if (ban) ban.classList.add('hidden');
+      return;
+    }
+    if (manualClick || !isUserBusyEditingV395()) {
+      showToast(`Phát hiện bản mới ${info.version || ''} — đang tự động cập nhật...`, 'ok');
+      setTimeout(() => applyAppUpdateNowV395(remoteBuild), 700);
+      return;
+    }
+    const ban = document.getElementById('v395UpdateBanner');
+    if (ban) {
+      document.getElementById('v395UpdTitle').textContent = `Đã có phiên bản mới ${info.version || 'V39.6'}!`;
+      document.getElementById('v395UpdSub').textContent = info.summary || 'Bấm Cập nhật để nhận tính năng mới (giữ nguyên Hàng đợi).';
+      ban.classList.remove('hidden');
+    }
+  } catch (e) {
+    if (manualClick) showToast('Không kết nối được máy chủ cập nhật — thử lại sau nhé.', 'warn');
+  } finally {
+    updateCheckInFlight = false;
+  }
+}
