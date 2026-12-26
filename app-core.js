@@ -2161,49 +2161,67 @@ async function syncOfflineCatalogV39(silent, forcePublic) {
   const btn = document.getElementById('v39CatStatus');
   if (btn && !silent) btn.textContent = 'Đang nạp...';
   const isLoggedStaff = !forcePublic && !!(APP.sessionToken && APP.user && APP.user.role !== 'HOC_SINH');
-  const action = isLoggedStaff ? 'get_offline_catalog' : 'get_public_catalog';
-  if (!silent) showToast(isLoggedStaff ? 'Đang cập nhật 1.045 HS, Sao đỏ & Quy chế...' : 'Đang cập nhật Danh mục Quy chế & 25 Lớp...', 'warn');
-  try {
-    const url = getApiUrl() + '?action=' + action + (!silent ? '&refresh=1' : '') + '&t=' + Date.now();
-    const resp = await fetch(url, { method: 'GET', credentials: 'omit', redirect: 'follow', cache: 'no-store' });
-    const data = await resp.json();
-    if (data && data.success) {
+
+  if (!isLoggedStaff) {
+    if (!silent) showToast('Đang cập nhật Danh mục Quy chế & 25 Lớp...', 'warn');
+    try {
+      const resp = await fetch(getApiUrl() + '?action=get_public_catalog&t=' + Date.now(), {
+        method: 'GET', credentials: 'omit', redirect: 'follow', cache: 'no-store'
+      });
+      const data = await resp.json();
+      if (data && data.success) {
+        if (Array.isArray(data.rules) && data.rules.length) APP.rules = data.rules;
+        if (data.saoDoScheduleConfig) V39.saoDoCfg = data.saoDoScheduleConfig;
+        buildLocalIndexes(Object.assign({}, JSON.parse(localStorage.getItem(K_CATALOG) || '{}'), {
+          rules: data.rules, saoDoScheduleConfig: data.saoDoScheduleConfig
+        }));
+      }
+    } catch (e) {}
+    return;
+  }
+
+  if (!silent) showToast('Đang cập nhật 1.045 HS, Sao đỏ & Quy chế (kênh mã hóa)...', 'warn');
+  runServer('getOfflineCatalogV39', [{ forceRefresh: !silent }], false, data => {
+    if (data && data.success && (data.studentsByClass || data.classes)) {
       data._savedAt = Date.now();
       data.syncedAt = data._savedAt;
+      if (!data.classes && data.studentsByClass) data.classes = data.studentsByClass;
+      if (!data.studentsByClass && data.classes) data.studentsByClass = data.classes;
       if (Array.isArray(data.rules) && data.rules.length) APP.rules = data.rules;
       if (data.saoDoScheduleConfig) V39.saoDoCfg = data.saoDoScheduleConfig;
-      if (data.studentsByClass || data.classes) {
-        if (!data.classes && data.studentsByClass) data.classes = data.studentsByClass;
-        if (!data.studentsByClass && data.classes) data.studentsByClass = data.classes;
-        try { localStorage.setItem(K_CATALOG, JSON.stringify(data)); } catch (e) {}
-        buildLocalIndexes(data);
-        if (!silent) {
-          triggerSensoryFeedbackV396(true);
-          showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh (25 lớp) sẵn sàng Offline!`, 'ok');
-        }
-        return;
+      try { localStorage.setItem(K_CATALOG, JSON.stringify(data)); } catch (e) {}
+      buildLocalIndexes(data);
+      if (!silent) {
+        triggerSensoryFeedbackV396(true);
+        showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh (25 lớp) sẵn sàng Offline!`, 'ok');
       }
-      buildLocalIndexes(Object.assign({}, JSON.parse(localStorage.getItem(K_CATALOG) || '{}'), data));
       return;
     }
-  } catch (e) {}
-  // Dự phòng qua RPC compact index nếu mạng chặn GET
-  runServer('getCompactSearchIndexV34', [], false, alt => {
-    if (alt && alt.success && Array.isArray(alt.students)) {
-      const byCls = {};
-      alt.students.forEach(s => {
-        const c = s.lop || s.c || ''; if (!c) return;
-        if (!byCls[c]) byCls[c] = [];
-        byCls[c].push({ maHS: s.maHS || s.id || '', hoTen: s.hoTen || s.n || '', ngaySinh: s.ngaySinh || s.d || '' });
-      });
-      const catObj = { studentsByClass: byCls, classes: byCls, rules: APP.rules || [], _savedAt: Date.now(), syncedAt: Date.now() };
-      try { localStorage.setItem(K_CATALOG, JSON.stringify(catObj)); } catch (e) {}
-      buildLocalIndexes(catObj);
-      if (!silent) { triggerSensoryFeedbackV396(true); showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh Offline!`, 'ok'); }
-    } else if (!silent) {
+    // Dự phòng qua compact index (xử lý đúng cả dạng mảng [maHS, hoTen, lop, ngaySinh] lẫn Object)
+    runServer('getCompactSearchIndexV34', [!silent], false, alt => {
+      if (alt && alt.success && Array.isArray(alt.students)) {
+        const byCls = {};
+        alt.students.forEach(s => {
+          const isArr = Array.isArray(s);
+          const maHS = isArr ? String(s[0] || '') : String(s.maHS || s.id || '');
+          const hoTen = isArr ? String(s[1] || '') : String(s.hoTen || s.n || '');
+          const c = isArr ? String(s[2] || '') : String(s.lop || s.c || '');
+          const dob = isArr ? String(s[3] || '') : String(s.ngaySinh || s.d || '');
+          if (!c || !hoTen) return;
+          if (!byCls[c]) byCls[c] = [];
+          byCls[c].push({ maHS, hoTen, ngaySinh: dob });
+        });
+        const catObj = { studentsByClass: byCls, classes: byCls, rules: APP.rules || [], _savedAt: Date.now(), syncedAt: Date.now() };
+        try { localStorage.setItem(K_CATALOG, JSON.stringify(catObj)); } catch (e) {}
+        buildLocalIndexes(catObj);
+        if (!silent) { triggerSensoryFeedbackV396(true); showToast(`Đã cập nhật ${V39.studentsFlat.length} học sinh Offline!`, 'ok'); }
+      } else if (!silent) {
+        if (btn) btn.textContent = V39.studentsFlat.length ? `${V39.studentsFlat.length} HS` : 'Nạp DS';
+        showToast('Không thể cập nhật dữ liệu lúc này — thử lại sau nhé.', 'err');
+      }
+    }, () => {
       if (btn) btn.textContent = V39.studentsFlat.length ? `${V39.studentsFlat.length} HS` : 'Nạp DS';
-      showToast('Không thể cập nhật dữ liệu lúc này — thử lại sau nhé.', 'err');
-    }
+    });
   }, () => {
     if (btn) btn.textContent = V39.studentsFlat.length ? `${V39.studentsFlat.length} HS` : 'Nạp DS';
     if (!silent) showToast('Không thể cập nhật dữ liệu lúc này.', 'err');
