@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * ĐOÀN TRƯỜNG THPT CHU VĂN AN A — SCANNER PRO V39.0 (CLEAN 4-TIER CASCADE)
- * - Thác 4 tầng: QR (Ưu tiên #1) -> Mã vạch 1D -> OCR Số dưới mã vạch -> OCR Tên + NS
- * - Nạp lười Tesseract 'vie' (mở Camera tức thì, không nặng máy)
- * - 0 MutationObserver toàn trang • Nối thẳng RAM window.V39_CORE
- * - Khung ngắm đẩy cao + dải Zoom 1x/1.5x/2x/2.5x ngay dưới khung quét
+ * ĐOÀN TRƯỜNG THPT CHU VĂN AN A — SCANNER PRO V39.7 (UNIFIED 3-MODE ENGINE)
+ * - 3 chế độ đồng nhất: Camera tự động • Chụp ảnh máy (tự nén/xoay) • Quét nhiều ảnh
+ * - Thác 4 tầng: QR (Ưu tiên #1) -> Mã vạch 1D -> 4 số dưới mã vạch -> Tên đỏ + NS
+ * - Đồng bộ âm báo & rung theo Cài đặt người dùng (V39.soundMode)
+ * - Thanh tiến trình quét hàng loạt + Khung chốt nhanh 1 chạm cho ảnh mờ
  * ============================================================================
  */
-(function initCvaScannerProV39() {
+(function initCvaScannerProV397() {
   'use strict';
 
   const K_LENS = 'CVA_V37_LENS_ID';
@@ -22,7 +22,7 @@
   ]);
 
   const S = {
-    active: false, busy: false, ocrRunning: false,
+    active: false, busy: false, ocrRunning: false, fileBusy: false,
     stream: null, track: null, loopTimer: null,
     nativeQr: null, native1D: null, wasmDet: null, wasmProm: null,
     ocrNumWorker: null, ocrNumProm: null,
@@ -56,6 +56,9 @@
     if (workC.width !== w || workC.height !== h) { workC.width = w; workC.height = h; }
     return { c: workC, x: workX };
   }
+  function nextFrameYield() {
+    return new Promise(r => setTimeout(r, 16));
+  }
 
   function warmAudio() {
     try {
@@ -65,17 +68,26 @@
       if (S.audioCtx.state === 'suspended') S.audioCtx.resume().catch(() => {});
     } catch (e) {}
   }
+
+  // Đồng bộ 100% âm bíp & rung với Cài đặt (BOTH | VIBRATE | OFF)
   function beep(ok) {
+    if (typeof window.triggerSensoryFeedbackV396 === 'function') {
+      window.triggerSensoryFeedbackV396(ok !== false);
+      return;
+    }
+    const mode = (window.V39 && window.V39.soundMode) || 'BOTH';
+    if (mode === 'OFF') return;
+    try { if (navigator.vibrate) navigator.vibrate(ok ? [35, 25, 35] : [80]); } catch (e) {}
+    if (mode === 'VIBRATE') return;
     try {
       warmAudio();
       if (S.audioCtx) {
         const o = S.audioCtx.createOscillator(), g = S.audioCtx.createGain();
-        o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = ok ? 1180 : 280; g.gain.value = 0.16;
+        o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = ok ? 1180 : 280; g.gain.value = 0.14;
         o.connect(g); g.connect(S.audioCtx.destination); o.start();
         setTimeout(() => { try { o.stop(); } catch (e) {} }, 125);
       }
     } catch (e) {}
-    try { if (navigator.vibrate) navigator.vibrate(ok ? 65 : [45, 35, 45]); } catch (e) {}
   }
 
   // ==================== 1. CÁC BỘ GIẢI MÃ TẦNG 1 (QR) & TẦNG 2 (MÃ VẠCH 1D) ====================
@@ -174,23 +186,33 @@
     return { c, x };
   }
 
-  // TẦNG 1: Ưu tiên quét Mã QR trước (góc phải thẻ + toàn khung)
-  async function tryTier1Qr(src, sw, sh, roi) {
-    let hit = await detectWith(S.nativeQr, src);
+  // TẦNG 1: Ưu tiên quét Mã QR (toàn ảnh + vùng góc phải thẻ + jsQR dự phòng)
+  async function tryTier1Qr(src, sw, sh, roi, isFullPhoto) {
+    let hit = (await detectWith(S.nativeQr, src)) || (isFullPhoto ? await detectWith(S.wasmDet, src) : null);
     if (hit && findStu(hit.raw)) return { stu: findStu(hit.raw), tag: 'QR' };
 
-    const qrX = Math.floor(roi.x + roi.w * 0.60);
-    const qrS = Math.max(100, Math.min(sw - qrX, Math.floor(roi.w * 0.40)));
-    const qrH = Math.min(sh - roi.y, Math.max(qrS, Math.floor(roi.h * 0.62)));
+    const qrX = Math.floor(roi.x + roi.w * 0.56);
+    const qrS = Math.max(100, Math.min(sw - qrX, Math.floor(roi.w * 0.44)));
+    const qrH = Math.min(sh - roi.y, Math.max(qrS, Math.floor(roi.h * 0.64)));
     const { c, x } = buildQrCropCanvas(src, qrX, roi.y, qrS, qrH, false);
     hit = (await detectWith(S.nativeQr, c)) || (await detectWith(S.wasmDet, c));
     if (hit && findStu(hit.raw)) return { stu: findStu(hit.raw), tag: 'QR' };
 
     if (typeof window.jsQR === 'function') {
       try {
-        const j = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' });
+        const j = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
         if (j && j.data && findStu(j.data)) return { stu: findStu(j.data), tag: 'QR' };
       } catch (e) {}
+      // Với ảnh chụp toàn khung, thử jsQR thêm trên toàn ảnh thu gọn 720px phòng thẻ đặt lệch
+      if (isFullPhoto) {
+        const tw = Math.min(720, sw), th = Math.max(200, Math.round(tw * (sh / Math.max(1, sw))));
+        const fullC = getWorkC(tw, th);
+        fullC.x.drawImage(src, 0, 0, sw, sh, 0, 0, tw, th);
+        try {
+          const j2 = window.jsQR(fullC.x.getImageData(0, 0, tw, th).data, tw, th, { inversionAttempts: 'attemptBoth' });
+          if (j2 && j2.data && findStu(j2.data)) return { stu: findStu(j2.data), tag: 'QR' };
+        } catch (e2) {}
+      }
     }
     return null;
   }
@@ -200,7 +222,7 @@
     let hit = await detectWith(S.native1D, src);
     if (hit && findStu(hit.raw)) return { stu: findStu(hit.raw), tag: 'Mã vạch' };
 
-    const cw = Math.min(920, Math.max(300, roi.w));
+    const cw = Math.min(960, Math.max(300, roi.w));
     const ch = Math.max(150, Math.floor(cw * (roi.h / Math.max(1, roi.w))));
     const { c, x } = getWorkC(cw, ch);
     x.drawImage(src, roi.x, roi.y, roi.w, roi.h, 0, 0, cw, ch);
@@ -228,7 +250,7 @@
       try {
         await loadTesseractOnce();
         const w = await window.Tesseract.createWorker('eng', 1);
-        await w.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '7' });
+        await w.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '6' });
         S.ocrNumWorker = w;
         return w;
       } catch (e) { S.ocrNumProm = null; return null; }
@@ -293,20 +315,19 @@
     return c;
   }
 
-  // TẦNG 3: Đọc nhanh dãy số dưới mã vạch (chỉ 0-9 -> rất nhanh)
-  async function tryTier3BarcodeDigits(src, roi) {
+  // TẦNG 3: Đọc nhanh dãy số dưới mã vạch (chỉ 0-9)
+  async function tryTier3BarcodeDigits(src, roi, isFullPhoto) {
     const wNum = await ensureNumOcrWorker();
     if (!wNum) return null;
-    // Dải dưới cùng của khung thẻ (nơi in dãy số Mã HS dưới mã vạch)
-    const sx = Math.floor(roi.x + roi.w * 0.10);
-    const sy = Math.floor(roi.y + roi.h * 0.68);
-    const sw = Math.max(120, Math.floor(roi.w * 0.80));
-    const sh = Math.max(40, Math.floor(roi.h * 0.30));
-    const c = buildSoftEnhancedCanvas(src, sx, sy, sw, sh, 680, 'GRAY');
+    const sx = isFullPhoto ? roi.x : Math.floor(roi.x + roi.w * 0.08);
+    const sy = isFullPhoto ? Math.floor(roi.y + roi.h * 0.55) : Math.floor(roi.y + roi.h * 0.66);
+    const sw = isFullPhoto ? roi.w : Math.max(120, Math.floor(roi.w * 0.84));
+    const sh = isFullPhoto ? Math.max(60, Math.floor(roi.h * 0.43)) : Math.max(40, Math.floor(roi.h * 0.32));
+    const c = buildSoftEnhancedCanvas(src, sx, sy, sw, sh, 740, 'GRAY');
     try {
       const r = await wNum.recognize(c);
       const raw = (r && r.data && r.data.text) ? r.data.text : '';
-      const nums = (raw.match(/\d{4,12}/g) || []).filter(n => !/^(200\d|201\d|202\d)$/.test(n));
+      const nums = (raw.match(/\d{4,12}/g) || []).filter(n => !/^(200\d|201\d|202\d)$/.test(n) && !(n.length === 10 && /^0[35789]/.test(n)));
       if (!nums.length) return null;
       const students = getStudents();
       for (const n of nums) {
@@ -362,7 +383,7 @@
     const scored = [];
     for (const s of students) {
       let score = 0;
-      const stuWords = s.words || normVN(s.hoTen).split(' ').filter(Boolean);
+      const stuWords = s.tokens || s.words || normVN(s.hoTen).split(' ').filter(Boolean);
       if (ocrWords.length >= 2 && stuWords.length >= 2) {
         let sumSim = 0, strongHits = 0;
         for (const sw of stuWords) {
@@ -398,7 +419,7 @@
     if (!worker) return { ok: false, top: [], sig: null };
 
     const nameC = isFullPhoto
-      ? buildSoftEnhancedCanvas(src, roi.x, roi.y, roi.w, roi.h, 920, 'RED_INK')
+      ? buildSoftEnhancedCanvas(src, roi.x, roi.y, roi.w, roi.h, 960, 'RED_INK')
       : buildSoftEnhancedCanvas(src, Math.floor(roi.x + roi.w * 0.26), Math.floor(roi.y + roi.h * 0.22), Math.max(100, Math.floor(roi.w * 0.72)), Math.max(50, Math.floor(roi.h * 0.40)), 720, 'RED_INK');
     const rName = await worker.recognize(nameC);
     const nameText = (rName && rName.data && rName.data.text) ? rName.data.text : '';
@@ -410,7 +431,7 @@
     }
 
     const metaC = isFullPhoto
-      ? buildSoftEnhancedCanvas(src, roi.x, roi.y, roi.w, roi.h, 920, 'BLUE_INK')
+      ? buildSoftEnhancedCanvas(src, roi.x, roi.y, roi.w, roi.h, 960, 'BLUE_INK')
       : buildSoftEnhancedCanvas(src, Math.floor(roi.x + roi.w * 0.26), Math.floor(roi.y + roi.h * 0.44), Math.max(100, Math.floor(roi.w * 0.72)), Math.max(60, Math.floor(roi.h * 0.50)), 740, 'BLUE_INK');
     const rMeta = await worker.recognize(metaC);
     const metaText = (rMeta && rMeta.data && rMeta.data.text) ? rMeta.data.text : '';
@@ -445,18 +466,17 @@
         <span style="background:#10B981;color:#FFF;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:900;">Chốt</span>
       </div>`).join('');
     w.querySelectorAll('.cp-suggest-card').forEach(card => {
-      card.onclick = () => { const c = candidates[Number(card.getAttribute('data-sidx'))]; clearSuggestions(); if (c && c.stu) commitMatchedStudent(c.stu, 'Chọn nhanh'); };
+      card.onclick = () => { const c = candidates[Number(card.getAttribute('data-sidx'))]; clearSuggestions(); if (c && c.stu) commitMatchedStudent(c.stu, 'Chọn nhanh', false); };
     });
   }
 
-  function commitMatchedStudent(stu, sourceTag) {
+  function commitMatchedStudent(stu, sourceTag, skipCooldown) {
     if (!stu) return false;
     const now = Date.now();
-    // Dọn bớt map chống phình bộ nhớ
-    if (S.recentScans.size > 60) {
-      S.recentScans.forEach((ts, k) => { if (now - ts > 10000) S.recentScans.delete(k); });
+    if (S.recentScans.size > 80) {
+      S.recentScans.forEach((ts, k) => { if (now - ts > 15000) S.recentScans.delete(k); });
     }
-    if (now - (S.recentScans.get(stu.maHS) || 0) < 3500) return false;
+    if (!skipCooldown && (now - (S.recentScans.get(stu.maHS) || 0) < 3500)) return false;
     S.recentScans.set(stu.maHS, now);
 
     beep(true); flashHit(); clearSuggestions();
@@ -499,13 +519,13 @@
     return diff;
   }
 
-  // Chạy thác 4 tầng trên 1 ảnh tĩnh (Live Quét ngay / Chụp nhanh / Quét nhiều ảnh)
+  // Chạy thác 4 tầng trên 1 nguồn ảnh (Live Quét ngay / Chụp nhanh / Quét nhiều ảnh)
   async function runFull4TierCascadeOnSource(src, sw, sh, roiOpt, isFullPhoto) {
     await ensureDetectors();
-    const roi = roiOpt || { x: Math.floor(sw * 0.04), y: Math.floor(sh * 0.04), w: Math.floor(sw * 0.92), h: Math.floor(sh * 0.92) };
+    const roi = roiOpt || { x: Math.floor(sw * 0.03), y: Math.floor(sh * 0.03), w: Math.floor(sw * 0.94), h: Math.floor(sh * 0.94) };
 
     // TẦNG 1: QR
-    const t1 = await tryTier1Qr(src, sw, sh, roi);
+    const t1 = await tryTier1Qr(src, sw, sh, roi, isFullPhoto);
     if (t1 && t1.stu) return { ok: true, auto: true, top: [{ stu: t1.stu, score: 100 }], tag: t1.tag };
 
     // TẦNG 2: Mã vạch 1D
@@ -514,10 +534,10 @@
 
     // TẦNG 3: Đọc 4 số dưới mã vạch
     if (S.active) setStatus('Đang đọc dãy số dưới mã vạch...');
-    const t3 = await tryTier3BarcodeDigits(src, roi);
+    const t3 = await tryTier3BarcodeDigits(src, roi, isFullPhoto);
     if (t3 && t3.top && t3.top.length) return { ok: true, auto: t3.auto, top: t3.top, tag: t3.tag };
 
-    // TẦNG 4: Đọc Họ tên chữ đỏ + Ngày sinh (Nạp lười Tesseract 'vie')
+    // TẦNG 4: Đọc Họ tên chữ đỏ + Ngày sinh
     if (S.active) setStatus('Đang đọc Họ tên & Ngày sinh...');
     return await tryTier4NameAndDob(src, sw, sh, roi, isFullPhoto);
   }
@@ -534,7 +554,7 @@
 
       const res = await runFull4TierCascadeOnSource(c, c.width, c.height, roi, false);
       if (!S.active) return false;
-      if (res.ok && res.auto && res.top[0]) { commitMatchedStudent(res.top[0].stu, res.tag); return true; }
+      if (res.ok && res.auto && res.top[0]) { commitMatchedStudent(res.top[0].stu, res.tag, false); return true; }
       if (res.ok && res.top.length) { beep(true); showSuggestions(res.top); setStatus(`Tìm thấy: ${res.top[0].stu.hoTen} — chạm để chốt`); return true; }
       const seen = res.sig && res.sig.rawPreview ? res.sig.rawPreview : '';
       if (seen) setStatus(`Thấy "${seen}" — đưa gần & thẳng thẻ hơn`);
@@ -557,7 +577,11 @@
       if (!ok) { beep(false); showInCamToast('Chưa khớp học sinh — giữ thẻ rõ nét hoặc gõ 4 số cuối!', true); }
       if (btn) btn.disabled = false;
     };
-    document.getElementById('cpBtnGallery').onclick = () => { const f = document.getElementById('v39BatchImg'); if (f) f.click(); };
+    // Nối đúng nút Thư viện ảnh trong Camera tới #v39MultiPhotoInp
+    document.getElementById('cpBtnGallery').onclick = () => {
+      const f = document.getElementById('v39MultiPhotoInp');
+      if (f) f.click();
+    };
     document.getElementById('cpModeSel').onchange = e => {
       const mainSel = document.getElementById('v39CamModeSel');
       if (mainSel) mainSel.value = e.target.value;
@@ -587,7 +611,7 @@
       drop.innerHTML = hits.length
         ? hits.map((s, i) => `<div class="cp-digits-row" data-di="${i}"><div><b>${escH(s.hoTen)}</b><div style="font-size:11px;color:#94A3B8;">${escH(s.maHS)}${s.ngaySinh ? ' • ' + escH(s.ngaySinh) : ''}</div></div><span style="background:#0284C7;color:#FFF;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800;">${escH(s.lop)}</span></div>`).join('')
         : `<div style="padding:10px;text-align:center;color:#94A3B8;font-size:12px;">Không tìm thấy mã chứa "${escH(dig)}"</div>`;
-      drop.querySelectorAll('.cp-digits-row').forEach((el, i) => { el.onclick = () => { inp.value = ''; drop.classList.add('hidden'); commitMatchedStudent(hits[i], '4 số cuối'); }; });
+      drop.querySelectorAll('.cp-digits-row').forEach((el, i) => { el.onclick = () => { inp.value = ''; drop.classList.add('hidden'); commitMatchedStudent(hits[i], '4 số cuối', false); }; });
     };
   }
 
@@ -629,18 +653,16 @@
         try {
           const vw = vid.videoWidth, vh = vid.videoHeight, roi = getCardCropRect(vw, vh);
           let found = null;
-          // Lượt 0 & 2: Ưu tiên QR trước; Lượt 1: Mã vạch 1D
-          if (S.passNum !== 1) found = await tryTier1Qr(vid, vw, vh, roi);
+          if (S.passNum !== 1) found = await tryTier1Qr(vid, vw, vh, roi, false);
           else found = await tryTier2Barcode(vid, roi);
 
           if (found && found.stu) {
             S.stableSince = 0;
-            commitMatchedStudent(found.stu, found.tag);
+            commitMatchedStudent(found.stu, found.tag, false);
           } else {
             const mot = measureMotion(vid), now = Date.now();
             if (mot < 11) {
               if (!S.stableSince) S.stableSince = now;
-              // Giữ thẻ yên 0.85s mà QR + Mã vạch chưa ăn -> tự chuyển sang Tầng 3 (4 số) & Tầng 4 (Tên)
               if ((now - S.stableSince) >= 850 && (now - S.lastOcrAt) >= 2400 && (now - S.openedAt) >= 950) {
                 S.stableSince = 0; S.busy = false;
                 await runLiveCascadeOcr(false);
@@ -665,7 +687,7 @@
     clearSuggestions();
   }
 
-  async function openProCamera(forceMode) {
+  async function startProCamera(forceMode) {
     if (window.APP && window.APP.user && window.APP.user.role === 'HOC_SINH') {
       if (typeof window.openHub === 'function') window.openHub(9);
       return;
@@ -714,30 +736,100 @@
     openCameraStream(id);
   }
 
-  // ==================== 5. CHỤP ẢNH THẺ ĐỌC NHANH & QUÉT NHIỀU ẢNH THƯ VIỆN ====================
-  async function decodeImageFile4Tier(file) {
-    let src = null, w = 0, h = 0, cleanup = () => {};
+  // ==================== 5. CHỤP ẢNH BẰNG CAMERA MÁY & QUÉT NHIỀU ẢNH HÀNG LOẠT ====================
+  // Tự thu gọn ảnh 12MP–48MP về khung chuẩn max 1600px (tránh tràn bộ nhớ điện thoại)
+  async function loadNormalizedCanvasFromFile(file, maxDim) {
+    const cap = maxDim || 1600;
+    let rawSrc = null, rw = 0, rh = 0, release = () => {};
     if (typeof createImageBitmap === 'function') {
-      try { const bmp = await createImageBitmap(file); src = bmp; w = bmp.width; h = bmp.height; cleanup = () => { try { bmp.close(); } catch (e) {} }; } catch (e) {}
+      try {
+        const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        rawSrc = bmp; rw = bmp.width; rh = bmp.height;
+        release = () => { try { bmp.close(); } catch (e) {} };
+      } catch (e1) {
+        try {
+          const bmp2 = await createImageBitmap(file);
+          rawSrc = bmp2; rw = bmp2.width; rh = bmp2.height;
+          release = () => { try { bmp2.close(); } catch (e) {} };
+        } catch (e2) {}
+      }
     }
-    if (!src) {
-      src = await new Promise(res => {
+    if (!rawSrc) {
+      rawSrc = await new Promise(resolve => {
         const u = URL.createObjectURL(file), img = new Image();
-        img.onload = () => { cleanup = () => URL.revokeObjectURL(u); res(img); };
-        img.onerror = () => { URL.revokeObjectURL(u); res(null); };
+        img.onload = () => { release = () => URL.revokeObjectURL(u); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(u); resolve(null); };
         img.src = u;
       });
-      if (src) { w = src.naturalWidth; h = src.naturalHeight; }
+      if (rawSrc) { rw = rawSrc.naturalWidth; rh = rawSrc.naturalHeight; }
     }
-    if (!src) return { ok: false, top: [] };
-    try { return await runFull4TierCascadeOnSource(src, w, h, null, true); }
-    finally { cleanup(); }
+    if (!rawSrc || !rw || !rh) return null;
+
+    const scale = Math.min(1, cap / Math.max(rw, rh));
+    const tw = Math.max(160, Math.round(rw * scale));
+    const th = Math.max(160, Math.round(rh * scale));
+    const c = document.createElement('canvas'); c.width = tw; c.height = th;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, tw, th);
+    ctx.drawImage(rawSrc, 0, 0, rw, rh, 0, 0, tw, th);
+    release();
+    return c;
   }
 
-  function showRescueModal(candidates) {
+  function rotateCanvas90(srcC, turns) {
+    const t = ((turns % 4) + 4) % 4;
+    if (t === 0) return srcC;
+    const w = srcC.width, h = srcC.height;
+    const c = document.createElement('canvas');
+    c.width = (t % 2 === 1) ? h : w;
+    c.height = (t % 2 === 1) ? w : h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate((t * Math.PI) / 2);
+    ctx.drawImage(srcC, -w / 2, -h / 2);
+    return c;
+  }
+
+  async function decodeImageFile4Tier(file) {
+    const baseC = await loadNormalizedCanvasFromFile(file, 1600);
+    if (!baseC) return { ok: false, top: [] };
+
+    // Lượt 1: Đọc đúng chiều ảnh gốc (4 tầng đầy đủ)
+    let res = await runFull4TierCascadeOnSource(baseC, baseC.width, baseC.height, null, true);
+    if (res && res.ok && res.auto && res.top && res.top[0]) return res;
+
+    // Lượt 2: Nếu chưa ăn chắc chắn (thẻ chụp dọc / xoay ngang ngược), thử xoay 90° & 270° cho QR + Mã vạch
+    let bestUncertain = (res && res.ok && res.top && res.top.length) ? res : null;
+    for (const turn of [1, 3, 2]) {
+      const rotC = rotateCanvas90(baseC, turn);
+      const roi = { x: Math.floor(rotC.width * 0.03), y: Math.floor(rotC.height * 0.03), w: Math.floor(rotC.width * 0.94), h: Math.floor(rotC.height * 0.94) };
+      const t1 = await tryTier1Qr(rotC, rotC.width, rotC.height, roi, true);
+      if (t1 && t1.stu) return { ok: true, auto: true, top: [{ stu: t1.stu, score: 100 }], tag: t1.tag + ' (tự xoay)' };
+      const t2 = await tryTier2Barcode(rotC, roi);
+      if (t2 && t2.stu) return { ok: true, auto: true, top: [{ stu: t2.stu, score: 100 }], tag: t2.tag + ' (tự xoay)' };
+      // Nếu ảnh đứng dọc (chiều cao > chiều rộng), thử thêm OCR chữ sau khi xoay ngang lần đầu
+      if (!bestUncertain && turn === 1 && baseC.height > baseC.width) {
+        const t3 = await tryTier3BarcodeDigits(rotC, roi, true);
+        if (t3 && t3.top && t3.top.length) {
+          if (t3.auto) return { ok: true, auto: true, top: t3.top, tag: t3.tag };
+          bestUncertain = { ok: true, auto: false, top: t3.top, tag: t3.tag };
+        }
+        if (!bestUncertain) {
+          const t4 = await tryTier4NameAndDob(rotC, rotC.width, rotC.height, roi, true);
+          if (t4 && t4.ok && t4.top && t4.top.length) {
+            if (t4.auto) return t4;
+            bestUncertain = t4;
+          }
+        }
+      }
+    }
+    return bestUncertain || { ok: false, top: [] };
+  }
+
+  function showRescueModal(candidates, fileName) {
     const mod = document.getElementById('cvaProRescueModal'); if (!mod) return;
     mod.innerHTML = `<div class="cp-rescue-box">
-      <div class="flex-between mb-2"><b style="font-size:14px;color:var(--primary-dark);">Đã đọc được thẻ — chạm để chốt</b>
+      <div class="flex-between mb-2"><b style="font-size:14px;color:var(--primary-dark);">Đã đọc được thẻ${fileName ? (' • ' + escH(fileName)) : ''} — chạm để chốt</b>
       <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('cvaProRescueModal').classList.add('hidden')">✕</button></div>
       <div style="display:flex;flex-direction:column;gap:7px;">${candidates.slice(0, 3).map((c, i) => `
         <div class="stu-item" data-ri="${i}" style="border:1.5px solid var(--soft-border);border-radius:12px;padding:10px;">
@@ -745,35 +837,144 @@
           <div class="text-muted" style="font-size:11.5px;">NS: ${escH(c.stu.ngaySinh || '---')} • Mã: ${escH(c.stu.maHS)} • Khớp ${c.score}%</div></div>
           <span class="btn btn-ok btn-sm">Chọn</span></div>`).join('')}</div></div>`;
     mod.querySelectorAll('.stu-item').forEach((el, i) => {
-      el.onclick = () => { mod.classList.add('hidden'); commitMatchedStudent(candidates[i].stu, 'OCR Ảnh chụp'); };
+      el.onclick = () => { mod.classList.add('hidden'); commitMatchedStudent(candidates[i].stu, 'Ảnh chụp (chốt tay)', true); };
     });
     mod.classList.remove('hidden');
   }
 
-  window.triggerV39FastPhotoScan = function () {
-    const inp = document.getElementById('v39FastSnapInput');
-    if (inp) inp.click();
-  };
-  window.onV39FastSnapFile = async function (ev) {
-    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
-    if (typeof window.showLoading === 'function') window.showLoading('Đang đọc thẻ (QR → Mã vạch → Số → Tên)...');
-    const res = await decodeImageFile4Tier(f);
-    if (typeof window.hideLoading === 'function') window.hideLoading();
-    if (res.ok && res.auto && res.top[0]) commitMatchedStudent(res.top[0].stu, res.tag || 'Ảnh chụp');
-    else if (res.ok && res.top.length) { beep(true); showRescueModal(res.top); }
-    else { beep(false); if (typeof window.showToast === 'function') window.showToast('Ảnh quá mờ/lóa — hãy gõ 4 số cuối mã thẻ hoặc bấm Micro đọc tên!', 'err'); }
-  };
-  window.onV39BatchImg = async function (ev) {
-    const files = Array.from(ev.target.files || []); ev.target.value = ''; if (!files.length) return;
-    if (typeof window.showToast === 'function') window.showToast(`Đang đọc ${files.length} ảnh thẻ...`, 'warn');
-    let ok = 0;
-    for (const f of files) {
-      const res = await decodeImageFile4Tier(f);
-      if (res.ok && res.top && res.top[0]) { commitMatchedStudent(res.top[0].stu, res.tag || 'Thư viện'); ok++; }
-    }
-    if (typeof window.showToast === 'function') window.showToast(`Đã đọc thành công ${ok}/${files.length} ảnh thẻ!`, ok > 0 ? 'ok' : 'err');
-  };
+  function showBatchAmbiguousModal(items) {
+    const mod = document.getElementById('cvaProRescueModal'); if (!mod || !items.length) return;
+    mod.innerHTML = `<div class="cp-rescue-box" style="max-height:78vh;overflow-y:auto;">
+      <div class="flex-between mb-2"><b style="font-size:14px;color:var(--primary-dark);">Còn ${items.length} ảnh hơi mờ — chạm để chốt nhanh</b>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('cvaProRescueModal').classList.add('hidden')">Đóng</button></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">${items.map((it, idx) => {
+        const c = it.candidates[0];
+        return `<div class="stu-item" id="v397AmbRow_${idx}" style="border:1.5px solid var(--soft-border);border-radius:12px;padding:9px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:800;font-size:13.5px;">${escH(c.stu.hoTen)} <span class="pill pill-cyan">${escH(c.stu.lop)}</span></div>
+            <div class="text-muted" style="font-size:11px;">Ảnh #${it.imgIndex} • NS: ${escH(c.stu.ngaySinh || '---')} • Khớp ${c.score}%</div>
+          </div>
+          <button type="button" class="btn btn-ok btn-sm" data-bi="${idx}">Chốt</button></div>`;
+      }).join('')}</div></div>`;
+    mod.querySelectorAll('button[data-bi]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.getAttribute('data-bi'));
+        const it = items[idx];
+        if (it && it.candidates[0]) {
+          commitMatchedStudent(it.candidates[0].stu, 'Thư viện (chốt tay)', true);
+          const row = document.getElementById('v397AmbRow_' + idx);
+          if (row) row.remove();
+          if (!mod.querySelector('button[data-bi]')) mod.classList.add('hidden');
+        }
+      };
+    });
+    mod.classList.remove('hidden');
+  }
 
-  window.openProCamera = openProCamera;
+  function updateBatchScanProgUI(vis, lbl, pct) {
+    const box = document.getElementById('v397BatchScanProg'); if (!box) return;
+    box.classList.toggle('hidden', !vis);
+    if (!vis) return;
+    const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    const lEl = document.getElementById('v397BatchScanLbl');
+    const pEl = document.getElementById('v397BatchScanPct');
+    const fEl = document.getElementById('v397BatchScanFill');
+    if (lEl) lEl.textContent = lbl || 'Đang đọc ảnh...';
+    if (pEl) pEl.textContent = p + '%';
+    if (fEl) fEl.style.width = p + '%';
+  }
+
+  // HÀM CẦU NỐI CHÍNH CHO CẢ 2 Ô INPUT (#v39QuickPhotoInp & #v39MultiPhotoInp)
+  async function handleProFileScan(inputEl, modeHint) {
+    const files = Array.from((inputEl && inputEl.files) || []);
+    if (inputEl) inputEl.value = '';
+    if (!files.length) return;
+    if (S.fileBusy) {
+      if (typeof window.showToast === 'function') window.showToast('Đang đọc ảnh trước đó, đợi vài giây nhé!', 'warn');
+      return;
+    }
+
+    S.fileBusy = true;
+    warmAudio();
+    if (S.active) stopProCamera();
+
+    try {
+      if (window.V39_CORE && typeof window.V39_CORE.ensureCatalogReady === 'function') {
+        await window.V39_CORE.ensureCatalogReady();
+      }
+      if (!getStudents().length) {
+        if (typeof window.showToast === 'function') window.showToast('Chưa tải được danh sách 1.045 HS — hãy bấm "Cập nhật dữ liệu" trước nhé!', 'warn');
+        return;
+      }
+
+      const isSingleSnap = files.length === 1 && modeHint !== 'BATCH';
+      if (isSingleSnap) {
+        if (typeof window.showLoading === 'function') window.showLoading('Đang đọc thẻ học sinh...', 'Ưu tiên QR → Mã vạch → 4 số → Tên đỏ & Ngày sinh');
+        await nextFrameYield();
+        const res = await decodeImageFile4Tier(files[0]);
+        if (typeof window.hideLoading === 'function') window.hideLoading();
+
+        if (res && res.ok && res.auto && res.top && res.top[0]) {
+          commitMatchedStudent(res.top[0].stu, res.tag || 'Ảnh chụp', true);
+        } else if (res && res.ok && res.top && res.top.length) {
+          beep(true);
+          showRescueModal(res.top, '');
+        } else {
+          beep(false);
+          if (typeof window.showToast === 'function') window.showToast('Ảnh chụp hơi mờ hoặc lóa sáng — hãy chụp gần thẻ hơn, hoặc gõ 4 số cuối mã HS!', 'err');
+        }
+        return;
+      }
+
+      // CHẾ ĐỘ QUÉT NHIỀU ẢNH HÀNG LOẠT (BATCH GALLERY)
+      const total = files.length;
+      const seenInBatch = new Set();
+      const ambiguousList = [];
+      let okCount = 0, dupCount = 0, failCount = 0;
+
+      updateBatchScanProgUI(true, `Đang chuẩn bị đọc ${total} ảnh thẻ...`, 4);
+      for (let i = 0; i < total; i++) {
+        const pct = Math.max(6, Math.round(((i + 0.3) / total) * 100));
+        updateBatchScanProgUI(true, `Đang đọc ảnh ${i + 1}/${total} (đã nhận ${okCount} thẻ)...`, pct);
+        await nextFrameYield();
+
+        const res = await decodeImageFile4Tier(files[i]);
+        if (res && res.ok && res.auto && res.top && res.top[0]) {
+          const st = res.top[0].stu;
+          if (seenInBatch.has(st.maHS)) {
+            dupCount++;
+          } else {
+            seenInBatch.add(st.maHS);
+            commitMatchedStudent(st, (res.tag || 'Thư viện') + ` #${i + 1}`, true);
+            okCount++;
+          }
+        } else if (res && res.ok && res.top && res.top.length) {
+          ambiguousList.push({ imgIndex: i + 1, candidates: res.top });
+        } else {
+          failCount++;
+        }
+        updateBatchScanProgUI(true, `Đã xử lý ${i + 1}/${total} ảnh (nhận ${okCount} thẻ)...`, Math.round(((i + 1) / total) * 100));
+      }
+
+      setTimeout(() => updateBatchScanProgUI(false), 1200);
+      const parts = [`Đã nhận tự động ${okCount}/${total} thẻ`];
+      if (dupCount) parts.push(`bỏ qua ${dupCount} ảnh trùng`);
+      if (ambiguousList.length) parts.push(`${ambiguousList.length} ảnh cần chốt tay`);
+      if (failCount) parts.push(`${failCount} ảnh quá mờ`);
+      if (typeof window.showToast === 'function') window.showToast(parts.join(' • ') + '.', okCount > 0 ? 'ok' : (ambiguousList.length ? 'warn' : 'err'));
+      if (ambiguousList.length) showBatchAmbiguousModal(ambiguousList);
+    } catch (err) {
+      if (typeof window.hideLoading === 'function') window.hideLoading();
+      updateBatchScanProgUI(false);
+      if (typeof window.showToast === 'function') window.showToast('Lỗi đọc ảnh thẻ: ' + ((err && err.message) || 'Thử lại nhé!'), 'err');
+    } finally {
+      S.fileBusy = false;
+    }
+  }
+
+  // Xuất đồng nhất các hàm cầu nối toàn cục
+  window.startProCamera = startProCamera;
+  window.openProCamera = startProCamera;
   window.stopProCamera = stopProCamera;
+  window.handleProFileScan = handleProFileScan;
 })();
