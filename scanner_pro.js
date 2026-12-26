@@ -470,7 +470,7 @@
     });
   }
 
-  function commitMatchedStudent(stu, sourceTag, skipCooldown) {
+  function commitMatchedStudent(stu, sourceTag, skipCooldown, forcedMode) {
     if (!stu) return false;
     const now = Date.now();
     if (S.recentScans.size > 80) {
@@ -480,7 +480,7 @@
     S.recentScans.set(stu.maHS, now);
 
     beep(true); flashHit(); clearSuggestions();
-    const cpMode = S.active ? (document.getElementById('cpModeSel') || {}).value : null;
+    const cpMode = forcedMode || (S.active ? (document.getElementById('cpModeSel') || {}).value : null);
     if (cpMode === 'SHEET' && S.active) stopProCamera();
     if (window.V39_CORE && typeof window.V39_CORE.commitStudent === 'function') {
       window.V39_CORE.commitStudent(stu, sourceTag, cpMode);
@@ -945,7 +945,7 @@
             dupCount++;
           } else {
             seenInBatch.add(st.maHS);
-            commitMatchedStudent(st, (res.tag || 'Thư viện') + ` #${i + 1}`, true);
+            commitMatchedStudent(st, (res.tag || 'Thư viện') + ` #${i + 1}`, true, 'PIN');
             okCount++;
           }
         } else if (res && res.ok && res.top && res.top.length) {
