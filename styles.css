@@ -1301,3 +1301,110 @@ body.theme-gaming .cp-z-btn.active { color: #070B19; }
   .v39-pin-bar { font-size: 12.8px; padding: 10px 11px; }
   .v395-digits-hero { padding: 8px 10px; gap: 10px; }
 }
+
+
+/* ============================================================================
+   V39.7 PATCH: NGĂN GỢI Ý GỌN 1 HÀNG 6 NHÓM (CÓ DẤU X), KHUNG GẬP QUÉT THẺ,
+   XÁC NHẬN LƯU XANH, VOICE PREVIEW & NÚT SỬA/XÓA TRONG TÌM KIẾM VẠN NĂNG
+   ============================================================================ */
+
+/* 1. Dải 6 nút Nhóm gợi ý gọn đúng 1 hàng ngang (vuốt ngang mượt trên di động) */
+.v397-cat-tabs {
+  display: flex; align-items: center; gap: 6px;
+  overflow-x: auto; padding: 2px 1px 6px; margin-bottom: 4px;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.v397-cat-tabs::-webkit-scrollbar { display: none; }
+
+.v397-cat-tab {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 11px; min-height: 32px; border-radius: 999px;
+  border: 1.4px solid var(--soft-border); background: var(--card); color: var(--primary-dark);
+  font-family: var(--font-head); font-size: 11.8px; font-weight: 800;
+  cursor: pointer; white-space: nowrap; transition: transform .12s ease, background .15s ease;
+}
+.v397-cat-tab:active { transform: scale(0.95); }
+.v397-cat-tab.active {
+  background: var(--btn-grad); color: #FFFFFF; border-color: transparent; box-shadow: var(--btn-shadow);
+}
+.v397-cat-tab.plus-tab { border-color: #A7F3D0; color: #065F46; background: #ECFDF5; }
+.v397-cat-tab.plus-tab.active { background: linear-gradient(135deg, #10B981, #059669); color: #FFFFFF; border-color: transparent; }
+.v397-cat-tab.warn-tab { border-color: #FECDD3; color: #9F1239; background: #FFF1F2; }
+.v397-cat-tab.warn-tab.active { background: linear-gradient(135deg, #F43F5E, #E11D48); color: #FFFFFF; border-color: transparent; }
+body.theme-gaming .v397-cat-tab.plus-tab { background: rgba(0,255,157,0.12); border-color: #00FF9D; color: #00FF9D; }
+body.theme-gaming .v397-cat-tab.warn-tab { background: rgba(255,59,107,0.14); border-color: #FF3B6B; color: #FF8AA4; }
+
+/* Ngăn bung gợi ý bên dưới hàng 6 nút Nhóm */
+.v397-drawer-panel {
+  background: var(--card); border: 1.4px solid var(--soft-border);
+  border-radius: 12px; padding: 8px 9px; margin-bottom: 7px;
+  animation: v397FadeIn .16s ease-out;
+}
+@keyframes v397FadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.v397-drawer-hd {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  margin-bottom: 4px; font-size: 11.2px; font-weight: 800; color: var(--muted);
+}
+
+/* Thẻ gợi ý có dấu X nhỏ ở nhóm Hay dùng để người dùng tự ẩn bớt mục ít dùng */
+.v397-chip-wrap { display: inline-flex; align-items: center; }
+.chip.has-x { padding-right: 6px; gap: 6px; }
+.v397-chip-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; border-radius: 50%; border: none;
+  background: rgba(15, 23, 42, 0.11); color: currentColor;
+  font-size: 11px; font-weight: 900; line-height: 1; cursor: pointer; padding: 0;
+}
+.v397-chip-x:hover, .v397-chip-x:active { background: #E11D48; color: #FFFFFF; }
+body.theme-gaming .v397-chip-x { background: rgba(255,255,255,0.18); }
+
+/* 2. Khung gập 1 dòng "Đổi lỗi tạm thời" trên Tab Quét thẻ */
+.v39-cam-override-box.v397-collapsible {
+  padding: 0; overflow: hidden; border-style: solid; border-color: var(--soft-border);
+}
+.v397-cam-ov-hd {
+  width: 100%; border: none; background: var(--soft-bg); color: var(--primary-dark);
+  padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-family: var(--font-head); font-size: 12px; font-weight: 800; cursor: pointer; text-align: left;
+}
+.v397-cam-ov-hd .v397-chev {
+  display: inline-block; transition: transform .18s ease; font-size: 13px; flex-shrink: 0;
+}
+.v397-cam-ov-hd.open .v397-chev { transform: rotate(180deg); }
+.v397-cam-ov-body { padding: 9px 10px; border-top: 1px dashed var(--soft-border); background: var(--card-alt); }
+
+/* 3. Thanh hiển thị câu Voice "Máy nghe được: ..." */
+.v397-voice-heard {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; margin-bottom: 8px; border-radius: 10px;
+  background: var(--soft-bg); border: 1px dashed var(--primary);
+  font-size: 11.8px; color: var(--primary-dark);
+}
+.v397-voice-heard b { color: var(--primary); }
+
+/* 4. Thanh xác nhận xanh nổi ngay dưới 2 nút Lưu (giúp HS biết chắc phiếu đã lưu/lên sổ) */
+.v397-save-confirm {
+  margin-top: 8px; padding: 8px 11px; border-radius: 11px;
+  background: #ECFDF5; border: 1.5px solid #6EE7B7; color: #065F46;
+  font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  animation: v397FadeIn .18s ease-out;
+}
+.v397-save-confirm.queued { background: #FFFBEB; border-color: #FCD34D; color: #92400E; }
+body.theme-gaming .v397-save-confirm { background: rgba(0,255,157,0.12); border-color: #00FF9D; color: #00FF9D; }
+body.theme-gaming .v397-save-confirm.queued { background: rgba(255,184,0,0.14); border-color: #FFB800; color: #FDE68A; }
+
+/* 5. Nút Sửa / Xóa mini ngay trong bảng Tìm kiếm Vạn năng AI */
+.v397-spot-item-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 3px 0; border-bottom: 1px dashed var(--table-border);
+}
+.v397-spot-item-row:last-child { border-bottom: none; }
+.v397-mini-act {
+  width: 26px; height: 26px; border-radius: 7px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; border: 1px solid transparent; flex-shrink: 0;
+}
+.v397-mini-act.edit { background: var(--btn-outline-bg); border-color: var(--btn-outline-bd); color: var(--btn-outline-text); }
+.v397-mini-act.del  { background: #FFF1F2; border-color: #FDA4AF; color: #E11D48; }
+body.theme-gaming .v397-mini-act.edit { background: rgba(0,240,255,0.14); border-color: #00F0FF; color: #00F0FF; }
+body.theme-gaming .v397-mini-act.del  { background: rgba(255,59,107,0.16); border-color: #FF3B6B; color: #FF6B8B; }
