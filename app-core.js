@@ -9,7 +9,7 @@
 
 const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyva-bKyTZne9bCjjFqT-T00N4spYTqDqEH5iaoF4eSOXVxoqWOa8iILPC-Zi76u4ZCxg/exec';
 const APP_VER_SHORT = 'V39.7';
-const APP_BUILD_ID  = '20261226-01';
+const APP_BUILD_ID  = '20261226-02';
 const AUTO_SYNC_INSURANCE_MS = 4 * 60 * 60 * 1000; // Bảo hiểm tự gửi giỏ chờ sau 4 tiếng
 
 const K_API          = 'CVA_V39_API_URL';
@@ -932,6 +932,7 @@ function runServer(fnName, args, loadingMsg, onSuccess, onFail) {
       if (res && res.authExpired) {
         localStorage.removeItem(K_SESSION); APP.sessionToken = '';
         showToast(res.message || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.', 'warn');
+        if (onFail) onFail(new Error('AUTH_EXPIRED'));
         doLogout(true); return;
       }
       if ((fnName === 'verifyPinLogin' || fnName === 'verifyBiometricLoginV396') && res && res.success) {
@@ -3171,6 +3172,9 @@ async function syncV39QueueAll(silent, onlyExpired4h, includeHeld) {
       const res = await sendOneQueueItemPromise(it);
       if (res && (res.success || res.duplicateIgnored || res.queuedForAdmin)) {
         if (res.duplicateIgnored) dupIgnoredCount++; else okCount++;
+        if (res.skippedCount > 0 && Array.isArray(res.skippedDetails) && res.skippedDetails.length) {
+          showToast('Đã chặn mục trùng/vắng: ' + res.skippedDetails.slice(0, 2).join('; '), 'warn');
+        }
         V39.queue = V39.queue.filter(x => x.id !== it.id);
         V39.history.unshift(Object.assign({}, it, {
           syncedAt: getNowTimeHHMM(),
@@ -3336,6 +3340,7 @@ function saveEditQueueItemV395() {
   it.dateVN = isoToVN(it.isoDate); it.week = findWeekLocal(it.isoDate);
   it.timeHHMM = document.getElementById('eqTimeInp').value || it.timeHHMM;
   it.note = document.getElementById('eqNoteInp').value.trim();
+  delete it.lastError;
   saveQueue(); closeModal('modalEditQueueV395'); triggerSensoryFeedbackV396(true);
   showToast('Đã cập nhật phiếu trong Giỏ chờ!', 'ok');
 }
@@ -3463,7 +3468,7 @@ function runOmniSearchQueryV396(spec) {
   if (!spec) return;
   closeModal('modalV35Search');
   SPOT_STATE.kind = 'OMNI'; SPOT_STATE.spec = Object.assign({}, spec); SPOT_STATE.period = spec.periodType || 'WEEK';
-  document.getElementById('spotModalTitle').textContent = spec.displayTitle || 'Tổng hợp Tìm kiếm Vạn năng AI';
+  document.getElementById('spotModalTitle').textContent = stu.hoTen ? `${stu.hoTen} • Lớp ${stu.lop || '---'}` : `Mã HS ${stu.maHS || ''}`;
   document.getElementById('btnSpotCopyZaloV396').classList.add('hidden');
   document.getElementById('btnSpotGoNativeV34').classList.add('hidden');
   syncSpotPeriodButtonsV396();
@@ -3607,11 +3612,12 @@ function loadStudentSpotlightDataV396() {
   }], false, res => {
     const body = document.getElementById('spotModalBody');
     if (!res || !res.success) { body.innerHTML = `<div class="warn-box">${esc((res && res.message) || 'Không tải được dữ liệu học sinh.')}</div>`; return; }
-    if (res.student && res.student.hoTen) {
-  Object.assign(stu, res.student);
-  document.getElementById('spotModalTitle').textContent = `${stu.hoTen} • Lớp ${stu.lop || '---'}`;
-}
+    if (res.student && (res.student.hoTen || res.student.lop)) {
+      Object.assign(stu, res.student);
+    }
     const rows = res.rows || res.records || [];
+    if (!stu.hoTen && rows.length && rows[0].hoTen) { stu.hoTen = rows[0].hoTen; if (!stu.lop) stu.lop = rows[0].lop || ''; }
+    document.getElementById('spotModalTitle').textContent = `${stu.hoTen || ('Mã HS ' + stu.maHS)} • Lớp ${stu.lop || '---'}`;
     const sm = res.summary || {};
     const plusVal = sm.plusPts !== undefined ? sm.plusPts : (res.plus || 0);
     const minusVal = sm.minusPts !== undefined ? sm.minusPts : (res.minus || 0);
