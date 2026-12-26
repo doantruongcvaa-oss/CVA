@@ -3177,6 +3177,11 @@ async function syncV39QueueAll(silent, onlyExpired4h, includeHeld) {
           serverNote: res.duplicateIgnored ? 'Đã tồn tại (bỏ qua trùng)' : (res.queuedForAdmin ? 'Chuyển Admin duyệt' : 'Đã lên sổ điểm')
         }));
         saveQueue(); saveHistory();
+      } else if (res && res.message && /khóa sổ|không có quyền|không hợp lệ/i.test(String(res.message))) {
+        it.holdForReview = true;
+        it.lastError = String(res.message);
+        saveQueue();
+        showToast('Không thể gửi phiếu: ' + res.message, 'err');
       }
     }
     SyncProgV396.finish(okCount + dupIgnoredCount, total);
@@ -3242,6 +3247,7 @@ function renderHub10Queue() {
             </div></div>
             <div class="text-muted" style="font-size:11.5px;">${esc(it.dateVN)} lúc ${esc(it.timeHHMM)} • ${esc(it.week || '')}${it.note ? (' • Ghi chú: ' + esc(it.note)) : ''}<span class="${it.holdForReview ? 'text-royal' : 'text-warn'}">${esc(cdStr)}</span></div>
             <div class="chip-wrap">${chipsHtml}</div>
+            ${it.lastError ? `<div class="text-err mt-1" style="font-size:11.5px;">⚠ ${esc(it.lastError)}</div>` : ''}
           </div>`;
         }).join('');
   }
@@ -3435,6 +3441,10 @@ function onV35SpotInput() {
     const c = clsM[0].toUpperCase();
     html += `<div class="v39-drop-row" onclick="closeModal('modalV35Search');if(typeof openClassDrilldown==='function')openClassDrilldown('${c}');"><div><b>Chi tiết thi đua Chi đoàn ${c}</b></div><span class="pill pill-blue">Xem lớp</span></div>`;
   }
+  const rawDig = q.replace(/\D/g, '');
+if (APP.user && APP.user.role === 'HOC_SINH' && rawDig.length >= 6 && rawDig.length <= 12 && !stuHits.length) {
+  html += `<div class="v39-drop-row" style="background:var(--soft-bg);border:1.5px solid var(--primary);border-radius:12px;margin-bottom:8px;" onclick="closeModal('modalV35Search');openStudentSpotlightV34({maHS:'${rawDig}',hoTen:'Mã HS ${rawDig}',lop:''});"><div><b class="text-royal">Tra cứu điểm cá nhân Mã HS ${rawDig}</b><div class="text-muted" style="font-size:11.5px;">Xem điểm cộng, điểm trừ &amp; chuyên cần của riêng bạn (NĐ 13)</div></div><span class="pill pill-blue">Xem ngay →</span></div>`;
+}
   if (stuHits.length) {
     html += `<div class="lbl mt-1">Học sinh (${stuHits.length}):</div>` +
       stuHits.map((s, i) => `<div class="v39-drop-row" data-spstu="${i}"><div><b>${esc(s.hoTen)}</b><div class="text-muted" style="font-size:11px;">Mã: ${esc(s.maHS)} • NS: ${esc(s.ngaySinh || '---')}</div></div><span class="pill pill-cyan">${esc(s.lop)}</span></div>`).join('');
@@ -3597,6 +3607,10 @@ function loadStudentSpotlightDataV396() {
   }], false, res => {
     const body = document.getElementById('spotModalBody');
     if (!res || !res.success) { body.innerHTML = `<div class="warn-box">${esc((res && res.message) || 'Không tải được dữ liệu học sinh.')}</div>`; return; }
+    if (res.student && res.student.hoTen) {
+  Object.assign(stu, res.student);
+  document.getElementById('spotModalTitle').textContent = `${stu.hoTen} • Lớp ${stu.lop || '---'}`;
+}
     const rows = res.rows || res.records || [];
     const sm = res.summary || {};
     const plusVal = sm.plusPts !== undefined ? sm.plusPts : (res.plus || 0);
