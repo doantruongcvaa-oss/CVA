@@ -1,11 +1,11 @@
-const CACHE_NAME = 'thidua-cva-v396-clean-r2';
+const CACHE_NAME = 'thidua-cva-v397-clean-r1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=396',
-  './app-core.js?v=396',
-  './app-hubs.js?v=396',
-  './scanner_pro.js?v=395',
+  './styles.css?v=3970',
+  './app-core.js?v=3970',
+  './app-hubs.js?v=3970',
+  './scanner_pro.js?v=3970',
   './manifest.json?v=5',
   './logo.png?v=5'
 ];
@@ -59,7 +59,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Ưu tiên tải bản mới nhất từ mạng cho các tệp ứng dụng (mất mạng mới dùng cache)
+  // Ưu tiên tải bản mới nhất khi có mạng; mất mạng tự dùng bản đệm Offline
   if (event.request.mode === 'navigate' || reqUrl.startsWith(self.location.origin)) {
     event.respondWith(
       fetch(new Request(event.request, { cache: 'no-store' }))
